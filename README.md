@@ -1,6 +1,8 @@
   Highly Available and Scalable Web Application Infrastructure on AWS
 An end-to-end AWS CloudOps project demonstrating multi-Availability Zone hosting, load balancing, automatic recovery, CPU-based scaling, infrastructure monitoring, and HTTPS access through a custom domain.
-Visit the live website
+Visit the live website (availability depends on running AWS resources)
+
+**Recorded demo:** [Watch the implementation and website demonstration](Video/Project1_AWS_CloudOps_Live_Website_Demo.mp4). This records a previous successful test; it is not a current uptime guarantee.
 > **Project status:** Core infrastructure implemented and successfully tested. Custom-domain HTTPS/TLS deployment completed. The live website is hosted at **https://cloudproject.projectstackhub.com**.
 Project Overview
 This project deploys a lightweight HTML website using Apache HTTP Server on Amazon EC2 behind an Application Load Balancer (ALB). An EC2 Auto Scaling Group manages instances across two AWS Availability Zones, allowing the application to recover from instance failures and adjust capacity in response to CPU utilization.
