@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Step 0.3 user terminal confirmed main and feature branch read access and tracker HTTP access; feature HEAD matched prior tracker commit. Local write authentication not tested. Stage 0 remains in progress.
+
 - 2026-12-23: Recorded Step 0.2.1 dependency query evidence; no resource modifications; formal audits pending.
 
 - 2026-12-23: Recorded Step 0.2 preliminary inventory evidence (15 successful queries); dependency checks pending.
