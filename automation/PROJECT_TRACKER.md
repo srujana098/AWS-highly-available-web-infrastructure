@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Reviewed official AWS Fargate, VPC, ELB, WAF, PrivateLink pricing and ECR endpoint documentation plus HashiCorp S3 backend docs. Proposed NAT-free private tasks using ECR API/DKR and Logs interface endpoints across two AZs plus S3 gateway endpoint. Illustrative 12-hour estimate USD 2.10 before tax; regional unit prices, monitoring dependencies and actual provider compatibility remain pending. WAF pricing changes February 1, 2027; use current schedule for December tests. Native S3 lockfile and versioning confirmed in documentation. No AWS changes. Sources: https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html ; https://aws.amazon.com/privatelink/pricing/ ; https://aws.amazon.com/waf/pricing/ ; https://developer.hashicorp.com/terraform/language/backend/s3 .
+
 - 2026-12-23: Owner approved INR 500 target project budget. This is not a hard AWS spending cap or authorization to apply an unreviewed plan. Current pricing, taxes, test duration and cleanup must be reviewed before provisioning; seek approval if estimated cost exceeds target.
 
 - 2026-12-23: Step 0.6.1 two Cost Explorer queries succeeded. Estimated account-wide unblended net cost for Dec 1–23 (end exclusive) approximately USD 0; tiny signed residuals observed. Gross charges, credits, current-day usage, final invoice and new deployment pricing not established. No AWS infrastructure changes; billing API requests may incur charges.
