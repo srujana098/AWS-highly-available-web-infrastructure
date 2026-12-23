@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Step 0.5.1 seven configuration queries succeeded: zero IAM OIDC providers and returned CloudTrail trails, one SNS topic, ECR BASIC scanning with empty rules, six available standard AZs, Fargate On-Demand and Spot quota 30 vCPUs each, Container Insights disabled in effective account settings. Proposed two 0.25-vCPU/512-MiB On-Demand tasks subject to cost and testing. Preserve account-wide settings and existing SNS. No AWS modifications. Official documentation compatibility, account confirmation, cost and budget approval remain pending.
+
 - 2026-12-23: Step 0.4.1 DNS evidence: Cloudflare authoritative nameservers identified; application CNAME resolves to old load balancer hostname but A/AAAA queries return NXDOMAIN. Both ACM live validation CNAME checks passed. Existing stale DNS is a documented baseline defect; no cutover until new endpoint health and HTTPS verified and owner approves. Stage 0 acceptance requires explicit disposition of this dependency; do not claim defect fixed. Certificate renewal eligibility recheck after attachment.
 
 - 2026-12-23: Step 0.4 partial evidence: two matching issued RSA-2048 certificates, DNS validation SUCCESS in ACM, expiry 2027-05-12, renewal INELIGIBLE while unused. Route 53 hosted zone count zero. Live DNS check incomplete because dig unavailable; validation records and DNS authority pending. No certificate or DNS changes.
