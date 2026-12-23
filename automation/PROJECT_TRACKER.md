@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Step 0.5.4 preliminary IAM simulation returned allowed for all 26 requested actions, zero implicit/explicit denies. Wildcard resource simulation is not exhaustive authorization or least-privilege proof; resource-specific conditions, additional deployment and cleanup actions remain to be validated. No IAM changes or AWS resource creation.
+
 - 2026-12-23: Step 0.5.3 owner-entered intended AWS account matched STS account; IAM user identity confirmed; account ID redacted; project region us-east-1. Deployment authorization remains unverified. No AWS changes.
 
 - 2026-12-23: Step 0.5.2 terminal evidence confirms Terraform 1.17.2 linux_amd64 at /usr/local/bin/terraform, checkpoint reports 1.17.3, Docker client/server linux/amd64. Retain installed version provisionally; release notes/security review and actual AWS provider initialization/validation pending. No upgrade or AWS modifications.
