@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Step 0.4.1 DNS evidence: Cloudflare authoritative nameservers identified; application CNAME resolves to old load balancer hostname but A/AAAA queries return NXDOMAIN. Both ACM live validation CNAME checks passed. Existing stale DNS is a documented baseline defect; no cutover until new endpoint health and HTTPS verified and owner approves. Stage 0 acceptance requires explicit disposition of this dependency; do not claim defect fixed. Certificate renewal eligibility recheck after attachment.
+
 - 2026-12-23: Step 0.4 partial evidence: two matching issued RSA-2048 certificates, DNS validation SUCCESS in ACM, expiry 2027-05-12, renewal INELIGIBLE while unused. Route 53 hosted zone count zero. Live DNS check incomplete because dig unavailable; validation records and DNS authority pending. No certificate or DNS changes.
 
 - 2026-12-23: Step 0.3 user terminal confirmed main and feature branch read access and tracker HTTP access; feature HEAD matched prior tracker commit. Local write authentication not tested. Stage 0 remains in progress.
