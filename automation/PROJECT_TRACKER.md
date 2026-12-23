@@ -44,7 +44,8 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 
 - Repository README and file inventory previously reviewed; separate feature branch and initial PLAN.md created.
 - Fargate scope proposed; implementation not yet started.
-- Pending: local tool checks, AWS identity and live resource inventory, DNS dependencies, networking design and cost review, explicit budget approval.
+- Step 0.1: user-provided terminal output confirms Ubuntu x86_64, Terraform 1.17.2, Docker client/server 29.9.3, AWS CLI 2.41.1, Git 2.53.0, Python 3.14.4 and successful STS authentication. Default region ap-south-1; use explicit us-east-1 for this project. Terraform update notice 1.17.3 requires compatibility review. Account ownership and permissions not yet verified.
+- Pending: live resource inventory, account confirmation, DNS dependencies, networking design and cost review, explicit budget approval.
 - No new AWS infrastructure has been created by this workflow.
 - Formal audit results: all ten pending.
 - Bug register: not yet assessed.
@@ -56,4 +57,5 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Recorded Step 0.1 terminal evidence; Stage 0 remains in progress, formal audits pending.
 - 2026-12-23: Initialized tracker with ten-stage Fargate roadmap and strict audit gates; zero accepted stages.
