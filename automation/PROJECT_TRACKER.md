@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Step 0.5.3 owner-entered intended AWS account matched STS account; IAM user identity confirmed; account ID redacted; project region us-east-1. Deployment authorization remains unverified. No AWS changes.
+
 - 2026-12-23: Step 0.5.2 terminal evidence confirms Terraform 1.17.2 linux_amd64 at /usr/local/bin/terraform, checkpoint reports 1.17.3, Docker client/server linux/amd64. Retain installed version provisionally; release notes/security review and actual AWS provider initialization/validation pending. No upgrade or AWS modifications.
 
 - 2026-12-23: Step 0.5.1 seven configuration queries succeeded: zero IAM OIDC providers and returned CloudTrail trails, one SNS topic, ECR BASIC scanning with empty rules, six available standard AZs, Fargate On-Demand and Spot quota 30 vCPUs each, Container Insights disabled in effective account settings. Proposed two 0.25-vCPU/512-MiB On-Demand tasks subject to cost and testing. Preserve account-wide settings and existing SNS. No AWS modifications. Official documentation compatibility, account confirmation, cost and budget approval remain pending.
