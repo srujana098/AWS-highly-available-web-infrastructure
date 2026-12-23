@@ -46,7 +46,8 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Fargate scope proposed; implementation not yet started.
 - Step 0.1: user-provided terminal output confirms Ubuntu x86_64, Terraform 1.17.2, Docker client/server 29.9.3, AWS CLI 2.41.1, Git 2.53.0, Python 3.14.4 and successful STS authentication. Default region ap-south-1; use explicit us-east-1 for this project. Terraform update notice 1.17.3 requires compatibility review. Account ownership and permissions not yet verified.
 - Step 0.2: all 15 preliminary inventory queries succeeded. us-east-1: 2 VPCs, 10 subnets, no EC2 instances or ELBv2 load balancers returned, 1 ASG with min/max/desired 0, no NAT gateways, 1 VPC endpoint, 0 ECS clusters, 0 ECR repositories, 2 issued ACM certificates, 1 CloudFormation stack, 0 Elastic IPs, 4 metric alarms, 0 regional WAF ACLs. S3 list returned 1 bucket (account-level). Ownership, endpoint type, certificate match, other resources and actual charges remain unverified.
-- Pending: detailed dependency inventory, account confirmation, DNS dependencies, networking design and cost review, explicit budget approval.
+- Step 0.2.1: all ten dependency queries succeeded. Original project VPC and default VPC present; S3 gateway endpoint available; original ASG at zero capacity; two issued unused certificates for project hostname; separate AI security stack UPDATE_COMPLETE; two AI-related alarms OK and two inactive ASG alarms INSUFFICIENT_DATA; no EBS volumes, ENIs or owned snapshots returned; one Bedrock knowledge base. Preserve all existing resources. Certificate expiry/renewal, DNS, endpoint associations and actual charges remain unverified.
+- Pending: account confirmation, certificate/DNS validation, networking design and cost review, explicit budget approval.
 - No new AWS infrastructure has been created by this workflow.
 - Formal audit results: all ten pending.
 - Bug register: not yet assessed.
@@ -57,6 +58,8 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 Update this file after implementation, testing, bug fixes and audit reviews during each work session. Record date, stage, status, audit results, bug IDs and resolution, evidence links (sanitized), verified costs and owner approval. Reconcile summary counts with stage register. This is a manually maintained tracker, not an automated live monitor.
 
 ## Change log
+
+- 2026-12-23: Recorded Step 0.2.1 dependency query evidence; no resource modifications; formal audits pending.
 
 - 2026-12-23: Recorded Step 0.2 preliminary inventory evidence (15 successful queries); dependency checks pending.
 
