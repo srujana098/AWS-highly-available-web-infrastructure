@@ -1,0 +1,59 @@
+# Secure and Automated AWS Container Infrastructure — Project Tracker
+
+Last updated: 2026-12-23 (IST)
+
+This tracker is the current proposed Fargate upgrade roadmap and supersedes the earlier eight-stage EC2-oriented roadmap in PLAN.md. The original project and main branch remain unchanged.
+
+| Metric | Count |
+|---|---:|
+| Total stages | 10 |
+| Completed / accepted | 0 |
+| In progress | 1 |
+| Not started | 9 |
+| Verified completion | 0% |
+| Planned audit reviews (minimum) | 100 |
+| Formal audit reviews signed off | 0 |
+| Known unresolved bugs | Not yet assessed |
+| AWS upgrade expenditure | Not yet verified |
+| Budget | INR 500 proposed; explicit confirmation pending |
+
+## Stage register
+
+| Stage | Scope | Status | Audit reviews signed off | Acceptance gate |
+|---|---|---|---|---|
+| 0 | Pre-flight audit and prerequisites | IN PROGRESS | 0/10 | Identity, tools, live inventory, DNS, budget verified |
+| 1 | Terraform and S3 remote state | NOT STARTED | 0/10 | Secure backend, locking, fmt and validate |
+| 2 | Docker and ECR security | NOT STARTED | 0/10 | Local HTTP 200, image push, scan and policies verified |
+| 3 | VPC, ECS Fargate, load balancing and ACM | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS verified |
+| 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
+| 5 | GitHub Actions and OIDC | NOT STARTED | 0/10 | Secure automated deployment verified |
+| 6 | WAF and IAM hardening | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
+| 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
+| 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests and drift review pass |
+| 9 | Documentation and final review | NOT STARTED | 0/10 | Evidence, cleanup and owner approval |
+
+## Scope (25 items)
+
+Terraform; Docker; ECR; ECS; Fargate; GitHub Actions; OIDC; ECS automatic rollback; ECR vulnerability scanning; ECR immutable tags; CloudWatch Container Insights; EventBridge; WAF; Terraform remote state with locking; ECR lifecycle policies; AWS Budgets; VPC; Application Load Balancer; ACM; IAM; CloudWatch; SNS; S3; CloudTrail; Application Auto Scaling.
+
+## Mandatory audit protocol
+
+For each stage record ten reviews: requirements, configuration, dependencies, functionality, negative testing, security, reliability, cost, regression, final acceptance. Record PASS, FAIL, PENDING or justified N/A with evidence. Never mark a stage complete with unresolved known bugs or missing applicable acceptance evidence. Fix and retest, repeat reviews, and obtain owner approval before starting the next stage. Verify current official documentation and pricing before chargeable deployment. Do not publish credentials, state, sensitive logs or account identifiers.
+
+## Stage 0 evidence and blockers
+
+- Repository README and file inventory previously reviewed; separate feature branch and initial PLAN.md created.
+- Fargate scope proposed; implementation not yet started.
+- Pending: local tool checks, AWS identity and live resource inventory, DNS dependencies, networking design and cost review, explicit budget approval.
+- No new AWS infrastructure has been created by this workflow.
+- Formal audit results: all ten pending.
+- Bug register: not yet assessed.
+- Next stage: blocked until Stage 0 acceptance.
+
+## Update policy
+
+Update this file after implementation, testing, bug fixes and audit reviews during each work session. Record date, stage, status, audit results, bug IDs and resolution, evidence links (sanitized), verified costs and owner approval. Reconcile summary counts with stage register. This is a manually maintained tracker, not an automated live monitor.
+
+## Change log
+
+- 2026-12-23: Initialized tracker with ten-stage Fargate roadmap and strict audit gates; zero accepted stages.
