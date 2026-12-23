@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Step 0.4 partial evidence: two matching issued RSA-2048 certificates, DNS validation SUCCESS in ACM, expiry 2027-05-12, renewal INELIGIBLE while unused. Route 53 hosted zone count zero. Live DNS check incomplete because dig unavailable; validation records and DNS authority pending. No certificate or DNS changes.
+
 - 2026-12-23: Step 0.3 user terminal confirmed main and feature branch read access and tracker HTTP access; feature HEAD matched prior tracker commit. Local write authentication not tested. Stage 0 remains in progress.
 
 - 2026-12-23: Recorded Step 0.2.1 dependency query evidence; no resource modifications; formal audits pending.
