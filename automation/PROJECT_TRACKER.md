@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-23: Owner approved INR 500 target project budget. This is not a hard AWS spending cap or authorization to apply an unreviewed plan. Current pricing, taxes, test duration and cleanup must be reviewed before provisioning; seek approval if estimated cost exceeds target.
+
 - 2026-12-23: Step 0.6.1 two Cost Explorer queries succeeded. Estimated account-wide unblended net cost for Dec 1–23 (end exclusive) approximately USD 0; tiny signed residuals observed. Gross charges, credits, current-day usage, final invoice and new deployment pricing not established. No AWS infrastructure changes; billing API requests may incur charges.
 
 - 2026-12-23: Step 0.5.4 preliminary IAM simulation returned allowed for all 26 requested actions, zero implicit/explicit denies. Wildcard resource simulation is not exhaustive authorization or least-privilege proof; resource-specific conditions, additional deployment and cleanup actions remain to be validated. No IAM changes or AWS resource creation.
