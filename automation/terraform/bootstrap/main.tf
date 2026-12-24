@@ -9,10 +9,10 @@ terraform {
 }
 
 variable "expected_account_id" {
-  type = string
+  type      = string
   sensitive = true
   validation {
-    condition = can(regex("^[0-9]{12}$", var.expected_account_id))
+    condition     = can(regex("^[0-9]{12}$", var.expected_account_id))
     error_message = "Enter the intended 12-digit AWS account ID."
   }
 }
@@ -22,18 +22,18 @@ variable "state_bucket_name" {
 }
 
 provider "aws" {
-  region = "us-east-1"
+  region              = "us-east-1"
   allowed_account_ids = [var.expected_account_id]
   default_tags {
     tags = {
-      Project = "secure-container-infrastructure"
+      Project   = "secure-container-infrastructure"
       ManagedBy = "Terraform"
     }
   }
 }
 
 resource "aws_s3_bucket" "state" {
-  bucket = var.state_bucket_name
+  bucket        = var.state_bucket_name
   force_destroy = false
   lifecycle {
     prevent_destroy = true
@@ -41,10 +41,10 @@ resource "aws_s3_bucket" "state" {
 }
 
 resource "aws_s3_bucket_public_access_block" "state" {
-  bucket = aws_s3_bucket.state.id
-  block_public_acls = true
-  block_public_policy = true
-  ignore_public_acls = true
+  bucket                  = aws_s3_bucket.state.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
   restrict_public_buckets = true
 }
 
@@ -76,11 +76,11 @@ resource "aws_s3_bucket_policy" "tls" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Sid = "DenyInsecureTransport"
-      Effect = "Deny"
+      Sid       = "DenyInsecureTransport"
+      Effect    = "Deny"
       Principal = "*"
-      Action = "s3:*"
-      Resource = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/*"]
+      Action    = "s3:*"
+      Resource  = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/*"]
       Condition = { Bool = { "aws:SecureTransport" = "false" } }
     }]
   })
