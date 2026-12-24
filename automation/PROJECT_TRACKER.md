@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-24: BUG-002 closed after fresh synchronized checkout fmt retest passed. Read-only lockfile initialization installed signed AWS provider 6.75.0; validate and intended account match passed. Saved bootstrap plan reports exactly six create-only actions: S3 bucket, ownership, TLS policy, public access block, encryption and versioning. No change/delete actions or apply. Detailed plan security review, Stage 0 disposition and provisioning authorization remain pending.
+
 - 2026-12-24: Fresh checkout format gate failed on bootstrap/main.tf; BUG-002 formatting synchronization mismatch. Corrected provider source alignment to match owner-provided formatted output. Retest pending; plan not executed and no AWS changes.
 
 - 2026-12-24: Seven local Git exclusion/tracking tests passed. Synchronized formatted Terraform configuration and user-generated provider lock file to feature branch. Fresh checkout verification and plan review pending. No provisioning; Stage 0 acceptance remains open.
