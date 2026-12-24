@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-24: Fresh checkout format gate failed on bootstrap/main.tf; BUG-002 formatting synchronization mismatch. Corrected provider source alignment to match owner-provided formatted output. Retest pending; plan not executed and no AWS changes.
+
 - 2026-12-24: Seven local Git exclusion/tracking tests passed. Synchronized formatted Terraform configuration and user-generated provider lock file to feature branch. Fresh checkout verification and plan review pending. No provisioning; Stage 0 acceptance remains open.
 
 - 2026-12-24: Foundation draft cloned and locally formatted; signed AWS provider 6.75.0 installed; bootstrap terraform validate and fmt check passed. Local changes main.tf, workload/backend.tf and new bootstrap/.terraform.lock.hcl remain to synchronize. No apply or AWS provisioning. Stage 0 acceptance remains open; Stage 1 draft only.
