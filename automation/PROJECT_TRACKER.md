@@ -67,6 +67,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-003 connectivity retest passed: /usr/bin/docker, default context, client/server 29.10.2, Desktop 4.103.0, Linux x86_64. Connectivity restored; exact original root cause unconfirmed. Full prerequisite rerun required before closure; container build compatibility pending.
+
 - 2026-12-25: BUG-003 OPEN: Stage 2 prerequisite audit stopped at Docker client 29.9.3 connection failure to dockerDesktopLinuxEngine named pipe. Git sync and branch checks passed; later checks not executed. Docker Desktop stopped or endpoint/context misconfiguration suspected, not confirmed. Start Desktop, verify engine, rerun full prerequisite audit before closure. No AWS modifications.
 
 - 2026-12-25: Owner explicitly approved Stage 2 start. Stage 2 in progress; prerequisites, Apache container, Terraform ECR, immutable tags, scan/remediation, lifecycle, push/pull, regression and ten audit reviews pending. No additional AWS provisioning authorized by this tracker update.
