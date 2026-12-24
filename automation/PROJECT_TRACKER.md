@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 20% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 20 |
-| Known unresolved bugs | 2 (BUG-001 DNS; BUG-003 Docker connectivity) |
+| Known unresolved bugs | 1 (BUG-001 DNS) |
 | AWS upgrade expenditure | S3 provisioned; account-wide S3 estimated USD 0.0000041257; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -66,6 +66,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: Stage 2.1 full prerequisite retest completed all ten sections. BUG-003 closed within connectivity scope; exact original cause unconfirmed. Docker client/server 29.10.2 Linux x86_64; no running containers; existing images/volumes preserved; Terraform validation and backend ownership passed; ECR inventory empty, BASIC scan rules empty; port 18080 available. No AWS modifications. Stage 2.2 next.
 
 - 2026-12-25: BUG-003 connectivity retest passed: /usr/bin/docker, default context, client/server 29.10.2, Desktop 4.103.0, Linux x86_64. Connectivity restored; exact original root cause unconfirmed. Full prerequisite rerun required before closure; container build compatibility pending.
 
