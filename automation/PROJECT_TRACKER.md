@@ -23,18 +23,22 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 |---|---|---|---|---|
 | 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
-| 2 | Docker and ECR security | IN PROGRESS | 0/10 | Local HTTP 200, image push, scan and policies verified |
-| 3 | VPC, ECS Fargate, load balancing and ACM | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS verified; BUG-001 fixed, tested, retested and closed |
+| 2 | Docker, ECR security and local Trivy | IN PROGRESS | 0/10 | Local HTTP 200, image push, ECR and Trivy scans and policies verified |
+| 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions and OIDC | NOT STARTED | 0/10 | Secure automated deployment verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov and Gitleaks | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF and IAM hardening | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
-| 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests and drift review pass |
+| 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
 | 9 | Documentation and final review | NOT STARTED | 0/10 | Evidence, cleanup and owner approval |
 
-## Scope (25 items)
+## Scope (28 items)
 
-Terraform; Docker; ECR; ECS; Fargate; GitHub Actions; OIDC; ECS automatic rollback; ECR vulnerability scanning; ECR immutable tags; CloudWatch Container Insights; EventBridge; WAF; Terraform remote state with locking; ECR lifecycle policies; AWS Budgets; VPC; Application Load Balancer; ACM; IAM; CloudWatch; SNS; S3; CloudTrail; Application Auto Scaling.
+Terraform; Docker; ECR; ECS; Fargate; GitHub Actions; OIDC; ECS automatic rollback; ECR vulnerability scanning; ECR immutable tags; CloudWatch Container Insights; EventBridge; WAF; Terraform remote state with locking; ECR lifecycle policies; AWS Budgets; VPC; Application Load Balancer; ACM; IAM; CloudWatch; SNS; S3; CloudTrail; Application Auto Scaling; Trivy; Checkov; Gitleaks.
+
+## Owner-approved DevSecOps extension
+
+Owner approved Trivy, Checkov and Gitleaks on 2026-12-25. Retain original 25 items, ten stages, 100 minimum reviews and INR 500 budget target. Stage 2 local Trivy scan; Stage 3 Checkov review before infrastructure apply; Stage 5 integrate all three into GitHub Actions with OIDC, pinned tool versions, least privilege, explicit failure gates and deployment approval; Stage 6 remediate findings; Stage 8 demonstrate blocked insecure deployments using safe synthetic fixtures; Stage 9 document evidence. Scan thresholds and justified exceptions must be reviewed before acceptance. No additional tools installed or workflows deployed by this scope update. ECR saved plan apply remains pending.
 
 ## Mandatory audit protocol
 
@@ -66,6 +70,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: Owner approved scope extension from 25 to 28 items (Trivy, Checkov, Gitleaks); ten stages and audit minimum unchanged. CI/CD remains Stage 5, not yet implemented. No AWS changes.
 
 - 2026-12-25: Stage 2.4 saved ECR plan passed formatting, signed AWS provider 6.75.0 initialization, validation, account/backend guard, exact two create-only resources, immutable tags, AES256, scan on push, force_delete false, both lifecycle rules and plan exclusions. Apply and live verification pending. No ECR provisioned yet.
 
