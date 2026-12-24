@@ -8,3 +8,7 @@
 *.tfbackend
 crash.log
 crash.*.log
+
+# Private Terraform plan and diagnostic output
+plan-output.txt
+*.log
