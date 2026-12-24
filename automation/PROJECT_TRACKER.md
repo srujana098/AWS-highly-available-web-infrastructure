@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 20% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 20 |
-| Known unresolved bugs | 1 (BUG-001 DNS) |
+| Known unresolved bugs | 2 (BUG-001 DNS; BUG-005 ECR collision) |
 | AWS upgrade expenditure | S3 provisioned; account-wide S3 estimated USD 0.0000041257; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -70,6 +70,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: BUG-005 OPEN: ECR apply safety guard detected existing project1-secure-apache repository despite earlier empty inventory. Saved plan/account/security checks passed; script stopped before apply. Ownership, creation time, live configuration, images and workload state reconciliation pending. No deletion, import or modification authorized by this diagnostic step.
 
 - 2026-12-25: Owner approved scope extension from 25 to 28 items (Trivy, Checkov, Gitleaks); ten stages and audit minimum unchanged. CI/CD remains Stage 5, not yet implemented. No AWS changes.
 
