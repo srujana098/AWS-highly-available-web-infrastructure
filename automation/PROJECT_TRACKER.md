@@ -1,6 +1,6 @@
 # Secure and Automated AWS Container Infrastructure — Project Tracker
 
-Last updated: 2026-12-23 (IST)
+Last updated: 2026-12-24 (IST)
 
 This tracker is the current proposed Fargate upgrade roadmap and supersedes the earlier eight-stage EC2-oriented roadmap in PLAN.md. The original project and main branch remain unchanged.
 
@@ -13,9 +13,9 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 0% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 0 |
-| Known unresolved bugs | Not yet assessed |
-| AWS upgrade expenditure | Not yet verified |
-| Budget | INR 500 proposed; explicit confirmation pending |
+| Known unresolved bugs | 1 baseline DNS defect (BUG-001) |
+| AWS upgrade expenditure | No infrastructure provisioned; billing API charges possible |
+| Budget | INR 500 owner-approved target |
 
 ## Stage register
 
@@ -47,10 +47,10 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Step 0.1: user-provided terminal output confirms Ubuntu x86_64, Terraform 1.17.2, Docker client/server 29.9.3, AWS CLI 2.41.1, Git 2.53.0, Python 3.14.4 and successful STS authentication. Default region ap-south-1; use explicit us-east-1 for this project. Terraform update notice 1.17.3 requires compatibility review. Account ownership and permissions not yet verified.
 - Step 0.2: all 15 preliminary inventory queries succeeded. us-east-1: 2 VPCs, 10 subnets, no EC2 instances or ELBv2 load balancers returned, 1 ASG with min/max/desired 0, no NAT gateways, 1 VPC endpoint, 0 ECS clusters, 0 ECR repositories, 2 issued ACM certificates, 1 CloudFormation stack, 0 Elastic IPs, 4 metric alarms, 0 regional WAF ACLs. S3 list returned 1 bucket (account-level). Ownership, endpoint type, certificate match, other resources and actual charges remain unverified.
 - Step 0.2.1: all ten dependency queries succeeded. Original project VPC and default VPC present; S3 gateway endpoint available; original ASG at zero capacity; two issued unused certificates for project hostname; separate AI security stack UPDATE_COMPLETE; two AI-related alarms OK and two inactive ASG alarms INSUFFICIENT_DATA; no EBS volumes, ENIs or owned snapshots returned; one Bedrock knowledge base. Preserve all existing resources. Certificate expiry/renewal, DNS, endpoint associations and actual charges remain unverified.
-- Pending: account confirmation, certificate/DNS validation, networking design and cost review, explicit budget approval.
+- Account match, IAM simulation, provider preflight and owner budget approval recorded. Cloudflare access owner-attested only. Private endpoint design proposed; exact pricing and runtime connectivity remain to be validated.
 - No new AWS infrastructure has been created by this workflow.
-- Formal audit results: all ten pending.
-- Bug register: not yet assessed.
+- Audit reviews 1–7 and 9 pass within preflight scope; audit 8 conditional on pricing validation; audit 10 pending. No formal stage signoff.
+- BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner disposition required.
 - Next stage: blocked until Stage 0 acceptance.
 
 ## Update policy
@@ -58,6 +58,8 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 Update this file after implementation, testing, bug fixes and audit reviews during each work session. Record date, stage, status, audit results, bug IDs and resolution, evidence links (sanitized), verified costs and owner approval. Reconcile summary counts with stage register. This is a manually maintained tracker, not an automated live monitor.
 
 ## Change log
+
+- 2026-12-24: Stage 0.8 eight checks passed: local region guard rejects ap-south-1 and accepts us-east-1; Bedrock KB ACTIVE, security stack UPDATE_COMPLETE, original ASG 0/0/0, ECS and load balancer counts zero, main HEAD bea8ff67f6fbf64b2902bb461e48f7ce4a613155 unchanged. Selected-resource regression only; no end-to-end chatbot test. Reconciled tracker summary. Cost and final acceptance remain open.
 
 - 2026-12-24: Stage 0.7 evidence review: requirements, configuration, dependency preflight, functional preflight, security preflight and reliability design reviewed as pass within preflight scope; cost conditional pass (12-hour planning estimate USD 2.65 before assumed tax, INR 281.43 at assumed INR 90/USD and 18% tax). AWS reference https://docs.aws.amazon.com/solutions/latest/distributed-load-testing-on-aws/cost.html ; https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html . Negative testing, regression and final acceptance pending. BUG-001 remains open; no DNS change. No formal stage signoff or AWS provisioning.
 
