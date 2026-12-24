@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-24: Stage 0.7 evidence review: requirements, configuration, dependency preflight, functional preflight, security preflight and reliability design reviewed as pass within preflight scope; cost conditional pass (12-hour planning estimate USD 2.65 before assumed tax, INR 281.43 at assumed INR 90/USD and 18% tax). AWS reference https://docs.aws.amazon.com/solutions/latest/distributed-load-testing-on-aws/cost.html ; https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html . Negative testing, regression and final acceptance pending. BUG-001 remains open; no DNS change. No formal stage signoff or AWS provisioning.
+
 - 2026-12-24: Local provider preflight passed fmt, init without backend, signed HashiCorp AWS provider v6.75.0 installation and validate on Terraform v1.17.2 linux_amd64. Lock file generated. Pin provider provisionally and commit lock file with actual configuration; resource-level validation remains pending. No AWS resources created.
 
 - 2026-12-23: Owner confirmed Cloudflare DNS edit access. Access is owner-attested, not independently tested. BUG-001 stale CNAME remains open; preserve existing DNS until new target health and TLS validation, followed by approved cutover. No DNS changes.
