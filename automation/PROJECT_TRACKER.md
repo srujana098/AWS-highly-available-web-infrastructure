@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-24: Foundation draft cloned and locally formatted; signed AWS provider 6.75.0 installed; bootstrap terraform validate and fmt check passed. Local changes main.tf, workload/backend.tf and new bootstrap/.terraform.lock.hcl remain to synchronize. No apply or AWS provisioning. Stage 0 acceptance remains open; Stage 1 draft only.
+
 - 2026-12-24: Non-provisioning Stage 1 draft created under automation/terraform: bootstrap/main.tf (account guard, dedicated S3 bucket, SSE-S3, versioning, public access block, ownership controls, TLS-only policy, prevent_destroy), .gitignore, workload/backend.tf (native lockfile). Draft only; formatting, validation, plan, lockfile and backend initialization pending. Stage 0 acceptance remains open; no AWS changes.
 
 - 2026-12-24: Clarified remaining gates: exact deployment pricing and owner disposition of BUG-001 remain open. Non-provisioning Stage 1 design preparation may be drafted without claiming Stage 0 acceptance; no apply or DNS changes. Preserve existing resources and INR 500 target.
