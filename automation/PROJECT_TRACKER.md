@@ -63,6 +63,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 
 ## Change log
 
+- 2026-12-25: Authorized HTTPS retrieval succeeded (200); unsigned HTTP rejected (403); no remote state modification. HTTP rejection does not independently isolate TLS deny policy from public access restrictions. Selected existing-project regression and ten formal Stage 1 audits remain pending.
+
 - 2026-12-25: Local security update synchronized; six sensitive path exclusions and tracked filename check passed; private bootstrap backup verified byte-for-byte; bootstrap plan exit 0 and six managed resources retained. Plan-output exclusion gap fixed and retested. Backup is same-machine only; tracked filename check is not a history/content secret scan. TLS enforcement, selected regression and formal Stage 1 acceptance pending.
 
 - 2026-12-25: Actual workload S3 backend initialized successfully; seven backend safety checks plus ownership, formatting, validation and metadata Git exclusion passed. Workload state not yet written. No additional AWS infrastructure provisioned. Bootstrap drift, local artifact protection, TLS enforcement and formal Stage 1 acceptance pending.
