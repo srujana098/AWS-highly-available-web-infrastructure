@@ -67,6 +67,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Apache manifest preflight passed; official 2.4.72-alpine Linux AMD64 manifest pinned. Added automation/app Dockerfile, static HTML preserving original heading, and allowlist .dockerignore. Non-root UID/GID 65534, port 8080, PID under /tmp; runtime and scan verification pending. No AWS provisioning.
+
 - 2026-12-25: Stage 2.1 full prerequisite retest completed all ten sections. BUG-003 closed within connectivity scope; exact original cause unconfirmed. Docker client/server 29.10.2 Linux x86_64; no running containers; existing images/volumes preserved; Terraform validation and backend ownership passed; ECR inventory empty, BASIC scan rules empty; port 18080 available. No AWS modifications. Stage 2.2 next.
 
 - 2026-12-25: BUG-003 connectivity retest passed: /usr/bin/docker, default context, client/server 29.10.2, Desktop 4.103.0, Linux x86_64. Connectivity restored; exact original root cause unconfirmed. Full prerequisite rerun required before closure; container build compatibility pending.
