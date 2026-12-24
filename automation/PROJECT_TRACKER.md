@@ -14,7 +14,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 10 |
 | Known unresolved bugs | 1 baseline DNS defect (BUG-001) |
-| AWS upgrade expenditure | No infrastructure provisioned; billing API charges possible |
+| AWS upgrade expenditure | S3 backend provisioned; actual charges pending |
 | Budget | INR 500 owner-approved target |
 
 ## Stage register
@@ -48,10 +48,10 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Step 0.2: all 15 preliminary inventory queries succeeded. us-east-1: 2 VPCs, 10 subnets, no EC2 instances or ELBv2 load balancers returned, 1 ASG with min/max/desired 0, no NAT gateways, 1 VPC endpoint, 0 ECS clusters, 0 ECR repositories, 2 issued ACM certificates, 1 CloudFormation stack, 0 Elastic IPs, 4 metric alarms, 0 regional WAF ACLs. S3 list returned 1 bucket (account-level). Ownership, endpoint type, certificate match, other resources and actual charges remain unverified.
 - Step 0.2.1: all ten dependency queries succeeded. Original project VPC and default VPC present; S3 gateway endpoint available; original ASG at zero capacity; two issued unused certificates for project hostname; separate AI security stack UPDATE_COMPLETE; two AI-related alarms OK and two inactive ASG alarms INSUFFICIENT_DATA; no EBS volumes, ENIs or owned snapshots returned; one Bedrock knowledge base. Preserve all existing resources. Certificate expiry/renewal, DNS, endpoint associations and actual charges remain unverified.
 - Account match, IAM simulation, provider preflight and owner budget approval recorded. Cloudflare access owner-attested only. Private endpoint design proposed; exact pricing and runtime connectivity remain to be validated.
-- No new AWS infrastructure has been created by this workflow.
+- Stage 1: one dedicated S3 bucket and five associated configurations provisioned; actual charges pending.
 - Stage 0 accepted: ten preflight reviews signed off within preflight scope; S3 cost reviewed; full deployment pricing remains a mandatory Stage 3 gate; owner-approved BUG-001 deferral.
 - BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner approved deferral to Stage 3 on 2026-12-24; mandatory closure before Stage 3 acceptance.
-- Stage 1 in progress; saved bootstrap plan passed security review; provisioning authorized by owner.
+- Stage 1 in progress; bootstrap apply succeeded; live security, backend initialization, locking and formal audits pending.
 
 ## Update policy
 
@@ -62,6 +62,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 Owner approved deferral on 2026-12-24. Preserve current DNS until replacement target health and TLS are verified. Obtain cutover approval, update Cloudflare CNAME, verify authoritative and recursive DNS, HTTPS hostname/certificate and HTTP 200, application availability and selected existing-project regression. Record evidence, repeat failed tests after fixes, and close BUG-001 only after all applicable tests pass. Stage 3 cannot be accepted while BUG-001 remains open.
 
 ## Change log
+
+- 2026-12-24: Owner terminal confirms account and saved-plan gates passed, bootstrap apply completed with 6 added, 0 changed, 0 destroyed; all six expected addresses in local state. One S3 bucket and five associated configurations created. Bucket identifier omitted from public tracker. Live security, backend locking, drift, regression and formal Stage 1 acceptance pending. Preserve local bootstrap state and protect plan artifacts. Actual charges pending.
 
 - 2026-12-24: Stage 0 accepted with ten preflight reviews and owner-approved BUG-001 deferral. S3 cost estimate USD 0.00077 for 0.01 GB-month, 100 writes and 100 reads, excluding additional usage; AWS references https://aws.amazon.com/s3/pricing/ and https://docs.aws.amazon.com/solutions/latest/live-streaming-on-aws-with-amazon-s3/cost-example-1.html . Full deployment cost validation remains a mandatory Stage 3 gate. Stage 1 in progress, owner authorized proceeding with reviewed bootstrap plan; no apply performed yet.
 
