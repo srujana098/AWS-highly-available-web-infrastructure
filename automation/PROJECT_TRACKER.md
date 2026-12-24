@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-24: Non-provisioning Stage 1 draft created under automation/terraform: bootstrap/main.tf (account guard, dedicated S3 bucket, SSE-S3, versioning, public access block, ownership controls, TLS-only policy, prevent_destroy), .gitignore, workload/backend.tf (native lockfile). Draft only; formatting, validation, plan, lockfile and backend initialization pending. Stage 0 acceptance remains open; no AWS changes.
+
 - 2026-12-24: Clarified remaining gates: exact deployment pricing and owner disposition of BUG-001 remain open. Non-provisioning Stage 1 design preparation may be drafted without claiming Stage 0 acceptance; no apply or DNS changes. Preserve existing resources and INR 500 target.
 
 - 2026-12-24: Stage 0.8 eight checks passed: local region guard rejects ap-south-1 and accepts us-east-1; Bedrock KB ACTIVE, security stack UPDATE_COMPLETE, original ASG 0/0/0, ECS and load balancer counts zero, main HEAD bea8ff67f6fbf64b2902bb461e48f7ce4a613155 unchanged. Selected-resource regression only; no end-to-end chatbot test. Reconciled tracker summary. Cost and final acceptance remain open.
