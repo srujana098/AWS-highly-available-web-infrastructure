@@ -63,6 +63,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 
 ## Change log
 
+- 2026-12-25: Stage 1 selected regression passed 8/8, including Bedrock KB ACTIVE, security stack UPDATE_COMPLETE, original ASG unchanged, no unexpected ECS/ELB, original main unchanged, six bootstrap resources and no-change test backend. Consolidated audit assessment: 1–7 and 9 pass within tested scope; 8 cost review and 10 final acceptance pending. No full chatbot E2E, independent backup, or historical state restoration claimed. BUG-001 remains mandatory Stage 3 closure.
+
 - 2026-12-25: Authorized HTTPS retrieval succeeded (200); unsigned HTTP rejected (403); no remote state modification. HTTP rejection does not independently isolate TLS deny policy from public access restrictions. Selected existing-project regression and ten formal Stage 1 audits remain pending.
 
 - 2026-12-25: Local security update synchronized; six sensitive path exclusions and tracked filename check passed; private bootstrap backup verified byte-for-byte; bootstrap plan exit 0 and six managed resources retained. Plan-output exclusion gap fixed and retested. Backup is same-machine only; tracked filename check is not a history/content secret scan. TLS enforcement, selected regression and formal Stage 1 acceptance pending.
