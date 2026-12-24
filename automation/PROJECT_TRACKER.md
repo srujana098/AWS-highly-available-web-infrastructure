@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 20% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 20 |
-| Known unresolved bugs | 2 (BUG-001 DNS; BUG-004 Apache permissions) |
+| Known unresolved bugs | 1 (BUG-001 DNS) |
 | AWS upgrade expenditure | S3 provisioned; account-wide S3 estimated USD 0.0000041257; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -66,6 +66,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: BUG-004 CLOSED after 12/12 local acceptance checks. stage2-v2 build succeeded; root-owned HTML mode 0644 readable but not writable by UID 65534; HTTP 200 and original heading verified; all capabilities dropped, no-new-privileges enabled, privileged false; logs reviewed. Steps 2.2 and 2.3 accepted within local scope. ECR scan pending. No AWS changes. Step 2.4 next.
 
 - 2026-12-25: BUG-004 OPEN: Docker build passed, Apache started, HTTP health check returned 403 with index.html permission denied. Dockerfile corrected to COPY --chown=0:0 --chmod=0644; non-root runtime retained. Full rebuild and runtime retest pending. No AWS changes.
 
