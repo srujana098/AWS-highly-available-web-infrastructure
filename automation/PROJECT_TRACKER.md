@@ -24,7 +24,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 0 | Pre-flight audit and prerequisites | IN PROGRESS | 0/10 | Identity, tools, live inventory, DNS, budget verified |
 | 1 | Terraform and S3 remote state | NOT STARTED | 0/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker and ECR security | NOT STARTED | 0/10 | Local HTTP 200, image push, scan and policies verified |
-| 3 | VPC, ECS Fargate, load balancing and ACM | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS verified |
+| 3 | VPC, ECS Fargate, load balancing and ACM | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions and OIDC | NOT STARTED | 0/10 | Secure automated deployment verified |
 | 6 | WAF and IAM hardening | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
@@ -50,14 +50,20 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Account match, IAM simulation, provider preflight and owner budget approval recorded. Cloudflare access owner-attested only. Private endpoint design proposed; exact pricing and runtime connectivity remain to be validated.
 - No new AWS infrastructure has been created by this workflow.
 - Audit reviews 1–7 and 9 pass within preflight scope; audit 8 conditional on pricing validation; audit 10 pending. No formal stage signoff.
-- BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner disposition required.
+- BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner approved deferral to Stage 3 on 2026-12-24; mandatory closure before Stage 3 acceptance.
 - Next stage: blocked until Stage 0 acceptance.
 
 ## Update policy
 
 Update this file after implementation, testing, bug fixes and audit reviews during each work session. Record date, stage, status, audit results, bug IDs and resolution, evidence links (sanitized), verified costs and owner approval. Reconcile summary counts with stage register. This is a manually maintained tracker, not an automated live monitor.
 
+## BUG-001 mandatory Stage 3 closure gate
+
+Owner approved deferral on 2026-12-24. Preserve current DNS until replacement target health and TLS are verified. Obtain cutover approval, update Cloudflare CNAME, verify authoritative and recursive DNS, HTTPS hostname/certificate and HTTP 200, application availability and selected existing-project regression. Record evidence, repeat failed tests after fixes, and close BUG-001 only after all applicable tests pass. Stage 3 cannot be accepted while BUG-001 remains open.
+
 ## Change log
+
+- 2026-12-24: Owner approved BUG-001 deferral and instructed mandatory fix, test, retest and closure at Stage 3. No DNS changes yet. Owner authorized proceeding subject to final plan security and cost review.
 
 - 2026-12-24: BUG-002 closed after fresh synchronized checkout fmt retest passed. Read-only lockfile initialization installed signed AWS provider 6.75.0; validate and intended account match passed. Saved bootstrap plan reports exactly six create-only actions: S3 bucket, ownership, TLS policy, public access block, encryption and versioning. No change/delete actions or apply. Detailed plan security review, Stage 0 disposition and provisioning authorization remain pending.
 
