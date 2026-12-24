@@ -1,0 +1,7 @@
+FROM docker.io/library/httpd:2.4-alpine@sha256:53f4a610db4925afda1d4a41fd34e528961ca1584c86d03539c833984446b964
+RUN sed -i 's/^Listen 80$/Listen 8080/' conf/httpd.conf \
+    && printf '\nServerName localhost\nPidFile /tmp/httpd.pid\nServerTokens Prod\nServerSignature Off\n' >> conf/httpd.conf \
+    && httpd -t
+COPY index.html /usr/local/apache2/htdocs/index.html
+USER 65534:65534
+EXPOSE 8080
