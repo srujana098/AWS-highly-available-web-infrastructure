@@ -1,20 +1,20 @@
 # Secure and Automated AWS Container Infrastructure — Project Tracker
 
-Last updated: 2026-12-24 (IST)
+Last updated: 2026-12-25 (IST)
 
 This tracker is the current proposed Fargate upgrade roadmap and supersedes the earlier eight-stage EC2-oriented roadmap in PLAN.md. The original project and main branch remain unchanged.
 
 | Metric | Count |
 |---|---:|
 | Total stages | 10 |
-| Completed / accepted | 1 |
-| In progress | 1 |
+| Completed / accepted | 2 |
+| In progress | 0 |
 | Not started | 8 |
-| Verified completion | 10% |
+| Verified completion | 20% |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 10 |
+| Formal audit reviews signed off | 20 |
 | Known unresolved bugs | 1 baseline DNS defect (BUG-001) |
-| AWS upgrade expenditure | S3 backend provisioned; actual charges pending |
+| AWS upgrade expenditure | S3 provisioned; account-wide S3 estimated USD 0.0000041257; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
 ## Stage register
@@ -22,7 +22,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Stage | Scope | Status | Audit reviews signed off | Acceptance gate |
 |---|---|---|---|---|
 | 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
-| 1 | Terraform and S3 remote state | IN PROGRESS | 0/10 | Secure backend, locking, fmt and validate |
+| 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker and ECR security | NOT STARTED | 0/10 | Local HTTP 200, image push, scan and policies verified |
 | 3 | VPC, ECS Fargate, load balancing and ACM | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
@@ -51,7 +51,7 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Stage 1: one dedicated S3 bucket and five associated configurations provisioned; actual charges pending.
 - Stage 0 accepted: ten preflight reviews signed off within preflight scope; S3 cost reviewed; full deployment pricing remains a mandatory Stage 3 gate; owner-approved BUG-001 deferral.
 - BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner approved deferral to Stage 3 on 2026-12-24; mandatory closure before Stage 3 acceptance.
-- Stage 1 in progress; bootstrap apply succeeded; live security, backend initialization, locking and formal audits pending.
+- Stage 1 accepted within tested scope; Stage 2 awaits owner approval.
 
 ## Update policy
 
@@ -61,7 +61,13 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 Owner approved deferral on 2026-12-24. Preserve current DNS until replacement target health and TLS are verified. Obtain cutover approval, update Cloudflare CNAME, verify authoritative and recursive DNS, HTTPS hostname/certificate and HTTP 200, application availability and selected existing-project regression. Record evidence, repeat failed tests after fixes, and close BUG-001 only after all applicable tests pass. Stage 3 cannot be accepted while BUG-001 remains open.
 
+## Stage 1 acceptance
+
+All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
+
 ## Change log
+
+- 2026-12-25: Stage 1 accepted within tested scope; Cost Explorer reports estimated account net USD -0.0000002387 and S3 USD 0.0000041257, not project-specific. Ten reviews signed off; 2/10 stages and 20/100 reviews completed. Awaiting owner approval for Stage 2.
 
 - 2026-12-25: Stage 1 selected regression passed 8/8, including Bedrock KB ACTIVE, security stack UPDATE_COMPLETE, original ASG unchanged, no unexpected ECS/ELB, original main unchanged, six bootstrap resources and no-change test backend. Consolidated audit assessment: 1–7 and 9 pass within tested scope; 8 cost review and 10 final acceptance pending. No full chatbot E2E, independent backup, or historical state restoration claimed. BUG-001 remains mandatory Stage 3 closure.
 
