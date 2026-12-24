@@ -7,12 +7,12 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Metric | Count |
 |---|---:|
 | Total stages | 10 |
-| Completed / accepted | 0 |
+| Completed / accepted | 1 |
 | In progress | 1 |
-| Not started | 9 |
-| Verified completion | 0% |
+| Not started | 8 |
+| Verified completion | 10% |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 0 |
+| Formal audit reviews signed off | 10 |
 | Known unresolved bugs | 1 baseline DNS defect (BUG-001) |
 | AWS upgrade expenditure | No infrastructure provisioned; billing API charges possible |
 | Budget | INR 500 owner-approved target |
@@ -21,8 +21,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 
 | Stage | Scope | Status | Audit reviews signed off | Acceptance gate |
 |---|---|---|---|---|
-| 0 | Pre-flight audit and prerequisites | IN PROGRESS | 0/10 | Identity, tools, live inventory, DNS, budget verified |
-| 1 | Terraform and S3 remote state | NOT STARTED | 0/10 | Secure backend, locking, fmt and validate |
+| 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
+| 1 | Terraform and S3 remote state | IN PROGRESS | 0/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker and ECR security | NOT STARTED | 0/10 | Local HTTP 200, image push, scan and policies verified |
 | 3 | VPC, ECS Fargate, load balancing and ACM | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
@@ -49,9 +49,9 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Step 0.2.1: all ten dependency queries succeeded. Original project VPC and default VPC present; S3 gateway endpoint available; original ASG at zero capacity; two issued unused certificates for project hostname; separate AI security stack UPDATE_COMPLETE; two AI-related alarms OK and two inactive ASG alarms INSUFFICIENT_DATA; no EBS volumes, ENIs or owned snapshots returned; one Bedrock knowledge base. Preserve all existing resources. Certificate expiry/renewal, DNS, endpoint associations and actual charges remain unverified.
 - Account match, IAM simulation, provider preflight and owner budget approval recorded. Cloudflare access owner-attested only. Private endpoint design proposed; exact pricing and runtime connectivity remain to be validated.
 - No new AWS infrastructure has been created by this workflow.
-- Audit reviews 1–7 and 9 pass within preflight scope; audit 8 conditional on pricing validation; audit 10 pending. No formal stage signoff.
+- Stage 0 accepted: ten preflight reviews signed off within preflight scope; S3 cost reviewed; full deployment pricing remains a mandatory Stage 3 gate; owner-approved BUG-001 deferral.
 - BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner approved deferral to Stage 3 on 2026-12-24; mandatory closure before Stage 3 acceptance.
-- Next stage: blocked until Stage 0 acceptance.
+- Stage 1 in progress; saved bootstrap plan passed security review; provisioning authorized by owner.
 
 ## Update policy
 
@@ -62,6 +62,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 Owner approved deferral on 2026-12-24. Preserve current DNS until replacement target health and TLS are verified. Obtain cutover approval, update Cloudflare CNAME, verify authoritative and recursive DNS, HTTPS hostname/certificate and HTTP 200, application availability and selected existing-project regression. Record evidence, repeat failed tests after fixes, and close BUG-001 only after all applicable tests pass. Stage 3 cannot be accepted while BUG-001 remains open.
 
 ## Change log
+
+- 2026-12-24: Stage 0 accepted with ten preflight reviews and owner-approved BUG-001 deferral. S3 cost estimate USD 0.00077 for 0.01 GB-month, 100 writes and 100 reads, excluding additional usage; AWS references https://aws.amazon.com/s3/pricing/ and https://docs.aws.amazon.com/solutions/latest/live-streaming-on-aws-with-amazon-s3/cost-example-1.html . Full deployment cost validation remains a mandatory Stage 3 gate. Stage 1 in progress, owner authorized proceeding with reviewed bootstrap plan; no apply performed yet.
 
 - 2026-12-24: Saved bootstrap plan security review passed 11/11 checks and 2/2 static safeguards. Verified six create-only actions, dedicated bucket, force_destroy false, four public access restrictions, versioning, AES256, ownership, static prevent_destroy and TLS condition. Live enforcement and locking pending. Owner previously approved proceeding subject to cost/security review. No apply yet.
 
