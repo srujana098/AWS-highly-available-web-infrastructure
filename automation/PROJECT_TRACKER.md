@@ -59,6 +59,8 @@ Update this file after implementation, testing, bug fixes and audit reviews duri
 
 ## Change log
 
+- 2026-12-24: Local provider preflight passed fmt, init without backend, signed HashiCorp AWS provider v6.75.0 installation and validate on Terraform v1.17.2 linux_amd64. Lock file generated. Pin provider provisionally and commit lock file with actual configuration; resource-level validation remains pending. No AWS resources created.
+
 - 2026-12-23: Owner confirmed Cloudflare DNS edit access. Access is owner-attested, not independently tested. BUG-001 stale CNAME remains open; preserve existing DNS until new target health and TLS validation, followed by approved cutover. No DNS changes.
 
 - 2026-12-23: Reviewed official AWS Fargate, VPC, ELB, WAF, PrivateLink pricing and ECR endpoint documentation plus HashiCorp S3 backend docs. Proposed NAT-free private tasks using ECR API/DKR and Logs interface endpoints across two AZs plus S3 gateway endpoint. Illustrative 12-hour estimate USD 2.10 before tax; regional unit prices, monitoring dependencies and actual provider compatibility remain pending. WAF pricing changes February 1, 2027; use current schedule for December tests. Native S3 lockfile and versioning confirmed in documentation. No AWS changes. Sources: https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html ; https://aws.amazon.com/privatelink/pricing/ ; https://aws.amazon.com/waf/pricing/ ; https://developer.hashicorp.com/terraform/language/backend/s3 .
