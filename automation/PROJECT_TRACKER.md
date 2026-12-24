@@ -67,6 +67,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: ECR preflight passed, 15/15 simulated actions allowed, BASIC registry scan rules empty, no repositories, backend/account verified. Added workload provider pin and lockfile, private immutable ECR with AES256 and scan on push, lifecycle for untagged images after 7 days and five release-prefixed images. Deployment/rollback retention must be reviewed before production releases. Plan, pricing and apply pending; no AWS changes.
+
 - 2026-12-25: BUG-004 CLOSED after 12/12 local acceptance checks. stage2-v2 build succeeded; root-owned HTML mode 0644 readable but not writable by UID 65534; HTTP 200 and original heading verified; all capabilities dropped, no-new-privileges enabled, privileged false; logs reviewed. Steps 2.2 and 2.3 accepted within local scope. ECR scan pending. No AWS changes. Step 2.4 next.
 
 - 2026-12-25: BUG-004 OPEN: Docker build passed, Apache started, HTTP health check returned 403 with index.html permission denied. Dockerfile corrected to COPY --chown=0:0 --chmod=0644; non-root runtime retained. Full rebuild and runtime retest pending. No AWS changes.
