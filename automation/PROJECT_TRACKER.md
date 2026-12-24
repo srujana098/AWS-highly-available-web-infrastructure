@@ -8,8 +8,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 |---|---:|
 | Total stages | 10 |
 | Completed / accepted | 2 |
-| In progress | 0 |
-| Not started | 8 |
+| In progress | 1 |
+| Not started | 7 |
 | Verified completion | 20% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 20 |
@@ -23,7 +23,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 |---|---|---|---|---|
 | 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
-| 2 | Docker and ECR security | NOT STARTED | 0/10 | Local HTTP 200, image push, scan and policies verified |
+| 2 | Docker and ECR security | IN PROGRESS | 0/10 | Local HTTP 200, image push, scan and policies verified |
 | 3 | VPC, ECS Fargate, load balancing and ACM | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions and OIDC | NOT STARTED | 0/10 | Secure automated deployment verified |
@@ -51,7 +51,7 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Stage 1: one dedicated S3 bucket and five associated configurations provisioned; actual charges pending.
 - Stage 0 accepted: ten preflight reviews signed off within preflight scope; S3 cost reviewed; full deployment pricing remains a mandatory Stage 3 gate; owner-approved BUG-001 deferral.
 - BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner approved deferral to Stage 3 on 2026-12-24; mandatory closure before Stage 3 acceptance.
-- Stage 1 accepted within tested scope; Stage 2 awaits owner approval.
+- Stage 1 accepted within tested scope; Stage 2 owner-approved and in progress.
 
 ## Update policy
 
@@ -66,6 +66,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: Owner explicitly approved Stage 2 start. Stage 2 in progress; prerequisites, Apache container, Terraform ECR, immutable tags, scan/remediation, lifecycle, push/pull, regression and ten audit reviews pending. No additional AWS provisioning authorized by this tracker update.
 
 - 2026-12-25: Stage 1 accepted within tested scope; Cost Explorer reports estimated account net USD -0.0000002387 and S3 USD 0.0000041257, not project-specific. Ten reviews signed off; 2/10 stages and 20/100 reviews completed. Awaiting owner approval for Stage 2.
 
