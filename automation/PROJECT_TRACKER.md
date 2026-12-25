@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.9 DNS acceptance passed; owner evidence certificate-final-Zr3jsR confirms public HTTP 301 exact HTTPS destination, attached ACM ISSUED certificate for correct domain, unexpired until 2027-05-12T23:59:59Z, successful domain validation and renewal ELIGIBLE. Combined with prior authoritative and public DNS/HTTPS evidence, BUG-001 closed within tested scope. 20/20 recorded bugs resolved; Stage 3.10 formal audits pending, overall 3/10 stages and 30/100 formal audits. Renewal eligibility is not a guarantee of future renewal. Running charges continue.
+
 - 2026-12-25: BUG-020 missing dig prerequisite blocked DNS_ACCEPTANCE; sudo authentication unsuccessful. Owner executed Python standard-library direct nonrecursive DNS query alternative successfully against paityn.ns.cloudflare.com and toby.ns.cloudflare.com; both authoritative responses returned exact approved CNAME. BUG-020 audit blocker resolved via alternative, dig remains uninstalled. BUG-001 final public redirect destination and attached ACM renewal audit pending. 19/20 bugs resolved within scope; Stage 3 remains open.
 
 - 2026-12-25: Owner Cloudflare screenshots confirm scoped CNAME saved, DNS-only and Auto TTL retained; browser screenshot shows expected new application. Owner DNS_FINAL terminal output confirms Google public DNS exact target, HTTPS 200 with TLS validation and both expected content strings, HTTP 301 observed. Authoritative DNS and public redirect destination verification remain pending before BUG-001 closure. Stage 3 formal acceptance remains open; running charges continue.
