@@ -15,11 +15,21 @@ resource "aws_ecs_task_definition" "app" {
     cpu_architecture        = "X86_64"
   }
 
+  volume {
+    name = "apache-tmp"
+  }
+
   container_definitions = jsonencode([{
-    name      = "apache"
-    image     = "${aws_ecr_repository.app.repository_url}@sha256:1d097f969131f887134553d7bf662d943beb667a9cc15c577abd63e6a55ce4ff"
-    essential = true
-    user      = "65534:65534"
+    name                   = "apache"
+    image                  = "${aws_ecr_repository.app.repository_url}@sha256:1d097f969131f887134553d7bf662d943beb667a9cc15c577abd63e6a55ce4ff"
+    essential              = true
+    user                   = "65534:65534"
+    readonlyRootFilesystem = true
+    mountPoints = [{
+      sourceVolume  = "apache-tmp"
+      containerPath = "/tmp"
+      readOnly      = false
+    }]
     portMappings = [{
       containerPort = 8080
       protocol      = "tcp"
