@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Owner explicitly approved Stage 3.9 DNS cutover for cloudproject.projectstackhub.com only, to project1-container-web-876924567.us-east-1.elb.amazonaws.com, DNS-only CNAME. Manual Cloudflare edit and public DNS/TLS verification pending; BUG-001 remains open. Preserve all other DNS records.
+
 - 2026-12-25: Stage 3.8 initial runtime acceptance passed per owner evidence runtime-verify-RTDTcI: ECS stable desired/running 2 pending 0, one completed deployment, Fargate tasks in us-east-1a and us-east-1b with approved v4 digest, two healthy targets on 8080, active load balancer across two AZs, pre-cutover HTTPS 200 with valid TLS and expected content, HTTP 301 redirect. Stage 3.9 DNS cutover awaits explicit owner approval. No DNS mutations. Post-deployment security, drift, regression and ten formal audits remain pending. Running costs accrue.
 
 - 2026-12-25: Stage 3.8.2 saved workload plan apply succeeded per owner terminal evidence workload-deploy-zzYBAu: 56 added, 0 changed, 0 destroyed; 58 managed instances and required infrastructure tracked. Initial ECS service ACTIVE, desired 2, running 0, pending 0. Runtime acceptance pending; no failure inferred from initial snapshot. Stage 3 remains open. Running infrastructure charges now accrue. DNS cutover, post-apply drift, Project 2 regression and formal audits pending.
