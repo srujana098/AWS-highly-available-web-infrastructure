@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-018 closed within verified drift scope: fresh plans rocket-deploy-Qaglaw show only S3 parent policy/versioning refresh and null-to-empty tags on S3/ECR; live security and exact drift scope all ten checks passed in drift-retest-omp64Z. BUG-019 invalid S3 CLI operation corrected to get-public-access-block; all five API calls and validation passed. Fresh plans report 2 bootstrap and 56 workload creates, 6 and 2 no-ops respectively, no update/replacement/deletion actions. Full remaining plan comparison and checksum acceptance pending; Stage 3.7 remains open. No AWS mutations. 18/19 bugs closed; BUG-001 DNS remains deferred to Stage 3.9.
+
 - 2026-12-25: Live predeployment safety checks passed per owner terminal evidence live-predeploy-UssqUU: account matches state, both states unchanged, no existing state bucket notifications/lifecycle, approved v4 ECR digest unchanged, Bedrock KB ACTIVE, security stack UPDATE_COMPLETE, original ASG 0/0/0, ECS and ELB inventories empty. No AWS mutations. Selected regression only, not full drift or chatbot end-to-end test. Pricing, cleanup and refreshed plan review pending.
 
 - 2026-12-25: Predeployment backup verification passed per owner terminal output. Both saved plan SHA256 checks passed; bootstrap state 6 resources serial 7, workload state 2 resources serial 1; private local backup permissions 600 and both backup checksums passed. Backup timestamp 20261225T122018Z. No AWS mutations. Independent backup and saved-plan freshness not established by this test. Live bucket settings, pricing and cleanup review remain pending.
