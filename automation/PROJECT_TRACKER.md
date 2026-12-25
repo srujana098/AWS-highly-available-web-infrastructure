@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-015 final planning stopped on JSONDecodeError from successful zero-byte S3 notification response. Isolated retest bucket-retest-qaUcLQ verified expected bucket owner, empty notification output, NoSuchLifecycleConfiguration and corrected parsing. Combined planning regression pending; no plans generated in failed run, no AWS mutations.
+
 - 2026-12-25: Preliminary deployment IAM simulation 28/28 allowed for WAF, CloudWatch Logs, KMS, Flow Logs, PassRole and S3. Regional CloudWatch resource policies and WAF logging configurations both zero. Evidence deploy-audit-PoSev3/permissions.json SHA256 fa016faa08bb4aa70106c53d56ba5b6b004bf4a9e2b388a84027126cae3d5848. Wildcard simulation is not proof of resource-specific authorization or runtime log delivery. No AWS mutations. Final plans, cost and residual Checkov review pending.
 
 - 2026-12-25: V4 final verification passed: Git sync, recursive fmt, both Terraform validates, exact ECS digest, temporary ECR authentication directory absent, clean working tree. No apply. Stage 3.7 remains active; WAF delivery permissions, residual Checkov review, pricing and final plans pending.
