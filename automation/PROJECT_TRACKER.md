@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Owner Terraform drift preflight passed: correct clean branch, Terraform 1.17.2, both initialized configurations validate and fmt-check, bootstrap state present, AWS authentication available. Variables discovered: bootstrap expected_account_id/state_bucket_name; workload expected_account_id/certificate_arn. Actual refreshed plans pending. No upgrade required for this audit.
+
 - 2026-12-25: Owner evidence infra-logs-bmuNam passed infrastructure log audit: active REJECT flow logs, delivery SUCCESS, 13 REJECT records in 100 sampled records, S3 access-log destination, four public access blocks, AES256, versioning, 30-day current/noncurrent lifecycle and 7-day incomplete upload cleanup; 21 nonempty access-log objects sampled. No new bugs. Drift, cost, regression and formal Stage 3 acceptance pending.
 
 - 2026-12-25: Owner iam-audit-AWvHvZ evidence passed nine ECS execution role checkpoints: dedicated role, no application task role, ECS-only trust, no attached managed policies, six expected actions, repository-scoped image pull, project log scope, no wildcard actions or administrator grants in inspected identity policies. ECR token resource wildcard required. Not an account-wide effective-permission assessment. 21/21 bugs resolved; flow/access log delivery, drift, cost, regression and formal acceptance pending.
