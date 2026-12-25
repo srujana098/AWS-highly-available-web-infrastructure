@@ -12,7 +12,13 @@ resource "aws_lb" "app" {
   drop_invalid_header_fields = true
   enable_deletion_protection = true
 
-  depends_on = [aws_route.public_internet, aws_route_table_association.public]
+  access_logs {
+    bucket  = aws_s3_bucket.access_logs.id
+    prefix  = "web"
+    enabled = true
+  }
+
+  depends_on = [aws_route.public_internet, aws_route_table_association.public, aws_s3_bucket_policy.access_logs, aws_s3_bucket_server_side_encryption_configuration.access_logs]
 }
 
 resource "aws_lb_target_group" "app" {
