@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- BUG-024 OPEN: temporary revision preparation stage4-temp-revision-h4gMW2 passed payload preparation but CLI generated-output skeleton validation failed on NVIDIA MPS sample values 0 below minimum 1. Likely CLI skeleton generation defect; actual payload must be inspected to confirm no GPU resource requirements. No registration or AWS mutation. Replace generated-output validation with explicit payload checks; service-side acceptance pending.
+
 - Step 4.7.5.2 AWS CPU preflight PASS: stage4-aws-cpu-preflight-CL6GE7. Stable revision 1 service 2/2, approved digest/security, rollback, private networking, target 2–4 CPU50 cooldown60/120, Terraform backup and all seven checksums verified, HTTPS healthy. No AWS mutations. Temporary registration payload preparation next; actual scaling pending.
 
 - Step 4.7.5.1 exact startup rehearsal PASS: stage4-startup-takS38, startup SHA256 7a11c9399d21b8485ab433fd74447b69d06098976fe56a080d721dad9d58f117. Five health samples passed, peak Docker CPU25.20%, 60s bounded termination, expired deadline negative test passed, Apache remained running, security and cleanup passed. No AWS changes. Fresh live/state preflight and temporary revision preparation next; actual scaling pending.
