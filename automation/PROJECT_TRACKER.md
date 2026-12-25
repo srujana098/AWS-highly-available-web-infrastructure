@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- Step 4.7 CPU diagnosis stage4-cpu-diagnosis-FAHPhn: 24 one-minute datapoints, peak service average 67.203%, maximum 100%, only three nonconsecutive average samples above 50% (19:41, 19:44, 19:45 UTC), high alarm requires three consecutive periods; no high alarm transition or scaling activity reported. Both workload streams started and finished after 480 seconds. Original service and HTTPS healthy. Alarm condition not met; underlying reason for service average near 50% despite two workload streams remains unconfirmed. Read-only per-task metric investigation before any repeat deployment. No AWS changes.
+
 - Step 4.7.5 actual bounded CPU deployment evidence stage4-actual-cpu-qbOmJG: registration and deployment passed, sampled website health passed, desired count remained 2 throughout; transient running count 4 was rolling deployment overlap, not demonstrated scaling. Original revision restored stable 2/2 and identical website content. Scale-out candidate 0; scale-in not demonstrated. Read-only CPU metrics, workload logs and scaling activity diagnosis pending; no repeat deployment until cause understood. Temporary revisions cleanup pending. Stage4 remains 6/10 implementation, 0/10 formal audits.
 
 - BUG-024 CLOSED in tested scope: AWS accepted temporary revision 2 with expired deadline, evidence stage4-temp-registration-aqHSsc. Registered configuration checks, original revision 1 stable 2/2, HTTPS passed. Revision 2 registered but never deployed. 24/24 recorded technical bugs resolved. Actual bounded CPU deployment and scaling evidence pending; revision 2 cleanup after test.
