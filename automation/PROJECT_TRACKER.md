@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- Step 4.7.4 local Apache coexistence rehearsal passed: stage4-apache-cpu-ZWb1rd. Eight CPU samples 24.47–27.64% Docker CPU, eight successful identical-content health samples, peak observed memory 6.789 MiB, bounded termination, Apache remained running, no OOM/restart, security preserved and cleanup passed. No AWS changes. Local feasibility complete; temporary ECS revision design and explicit deployment approval pending. Actual scaling and formal audits remain pending.
+
 - BUG-023 CLOSED in tested scope: local retest stage4-local-cpu-retest-ZFoWf8 passed safe optional metadata parsing, approved image prefix, command availability, 10 security assertions, five CPU samples 24.80–25.19% Docker CPU at 0.25 vCPU quota, expected timeout termination 137 with container exit 0 and no OOM, cleanup. No AWS changes. Local Apache coexistence rehearsal pending; actual ECS scaling not demonstrated. 23/23 recorded technical bugs resolved, separate client timeout observation remains unresolved. Formal audits unchanged.
 
 - BUG-023 OPEN: local CPU rehearsal stage4-local-cpu-5i2SSi stopped at Docker inspect template because optional Config.Entrypoint absent. Assistant verification-script defect, not confirmed image defect. No workload started or AWS changes. Corrected JSON parsing and local retest required; formal audits unchanged.
