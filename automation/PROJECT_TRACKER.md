@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Stage 4.5.1 Checkov regression passed at source 72e696ebad2c08e13e62fd36ca4345ba4d89c4e3: 163 passed, 9 previously approved findings exactly matched, 0 skipped, 0 parsing errors, 66 resources, exit 1 expected. Evidence stage4-checkov-rqYBCB/checkov.json SHA256 7933e06eb36575d6e1126aafdbed8ebb3dc9cc9bc1fe8a45f9878722f6d24f32. Stage 4.5.2 saved plan and exact change review pending; no AWS apply. Formal audits remain 40/100.
+
 - 2026-12-25: Stage 4.4 owner static validation at e7e7b46 passed 11 checkpoints: sync, circuit breaker and rollback true, deployment 100/200, desired-count ownership, private networking and AZ rebalancing preserved, fmt/validate and clean tree. Step 4.5 pending fresh Checkov and saved plan review; expected two scaling resources created and one ECS service updated in place, no deletes/replacements. No AWS apply. Formal audits remain 40/100.
 
 - 2026-12-25: Stage 4.3 owner static validation at b6fb6f6 passed all 12 reported checkpoints including eight scaling configuration checks, sync, fmt, validate and clean tree. Stage 4.4 authored ECS deployment circuit breaker enable/rollback true and explicit existing 100/200 deployment percentages; static validation pending. No AWS apply, no live scaling or rollback demonstrated; 40/100 formal audits unchanged.
