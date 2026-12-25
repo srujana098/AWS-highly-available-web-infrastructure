@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Step 4.6.1 fresh deployment preflight passed all seven sections. Evidence stage4-deploy-preflight-uBQ3x8: unchanged Terraform source, account guard, saved plan and backup checksums, exact current state equality, ECS stable 2/2, no competing scaling target/policy, HTTPS content healthy. Step 4.6.2 saved-plan apply pending owner execution. No AWS changes yet; formal audits unchanged.
+
 - 2026-12-25: Owner authorized proceeding with Step 4.6 controlled deployment after risk explanation. Deployment remains pending execution and fresh preflight. Nine existing Checkov exceptions remain visible and unchanged; no new exception approval or remediation claimed. No approval for intentional failure testing or Stage 4 acceptance inferred.
 
 - 2026-12-25: Stage 4.5 final drift verification passed: exact equality of all 20 refreshed drift change records against BUG-022 retest baseline; zero new, missing or changed addresses/records. Saved plan and private state backup checksum verification passed at stage4-plan-lrS81Z. Step 4.5 complete; Step 4.6 awaiting explicit owner deployment approval. No AWS apply. Stage 4 formal audits 0/10; cumulative accepted stages 0–3 contribute 40/100. Stage 4 remains in progress.
