@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Owner iam-audit-AWvHvZ evidence passed nine ECS execution role checkpoints: dedicated role, no application task role, ECS-only trust, no attached managed policies, six expected actions, repository-scoped image pull, project log scope, no wildcard actions or administrator grants in inspected identity policies. ECR token resource wildcard required. Not an account-wide effective-permission assessment. 21/21 bugs resolved; flow/access log delivery, drift, cost, regression and formal acceptance pending.
+
 - 2026-12-25: Owner evidence remaining-logs-jSRps7 passed application log delivery (489 matching HTTP 200 access records, not unique users), all three log groups customer-managed enabled KMS keys with rotation and 365-day retention, exact regional S3 prefix-list identity. No new bugs; 21/21 resolved. Actual flow/access-log delivery, IAM, drift, cost and regression acceptance remain pending.
 
 - 2026-12-25: BUG-021 closed per owner evidence waf-retest-b4pMdD: HTTP 403, exact unique URI correlation, BLOCK action, SizeRestrictions_QUERYSTRING managed rule, query redaction preserved, actual WAF log delivery and normal website regression passed. No security configuration change. 21/21 recorded bugs resolved within tested scope; application logs, KMS, prefix identity, IAM, drift, cost and regression remain pending. Stage 3 not yet accepted.
