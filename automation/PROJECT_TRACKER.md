@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.6 passed nine execution checkpoints: 38 creates, zero updates/deletes, ECR unchanged, two suitable issued certificates, selected certificate expires 2027-05-12 and renewal currently INELIGIBLE; HTTPS redirect, target health configuration and two private desired tasks verified in plan only. Stage 3.7 Checkov baseline pending. No apply or DNS change. Final pricing and runtime checks pending.
+
 - 2026-12-25: Stage 3.5 ECS configuration passed nine execution checkpoints, 33 creates, zero updates/deletes, approved digest and nonroot task configuration verified. No apply. Stage 3.6 service.tf authored with public load balancer, IP target group, HTTP redirect, HTTPS listener and two private Fargate tasks with AZ rebalancing and explicit dependencies. Existing certificate selection and combined plan validation pending; expected 38 creates. No DNS change or deployment authorized.
 
 - 2026-12-25: Stage 3.4 security configuration validation passed nine checkpoints, 31 creates, zero updates/deletes, both ECR resources unchanged, seven rule ports and IAM trust/log retention verified. Resolved policy and live connectivity pending. Stage 3.5 ecs.tf authored with cluster and Fargate task definition pinned to approved image digest, nonroot user, dropped capabilities, 256 CPU units/512 MiB and awslogs. ECS service deferred to Stage 3.6 for listener and endpoint dependencies. Expected combined plan 33 creates; validation pending. No apply.
