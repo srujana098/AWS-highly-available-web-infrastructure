@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Stage 4.3 owner static validation at b6fb6f6 passed all 12 reported checkpoints including eight scaling configuration checks, sync, fmt, validate and clean tree. Stage 4.4 authored ECS deployment circuit breaker enable/rollback true and explicit existing 100/200 deployment percentages; static validation pending. No AWS apply, no live scaling or rollback demonstrated; 40/100 formal audits unchanged.
+
 - 2026-12-25: Stage 4.1 observed capacity evidence stage4-capacity-roTpcm: one ECS cluster, two active Fargate tasks, 0.5 vCPU observed of 30 quota, indicative 29.5 remaining; excludes other Fargate consumers. Stage 4.2 authored target min 2/max 4 and scoped desired_count lifecycle exception (08fda44, 9207288); owner static validation at 9207288 passed sync, configuration, fmt, validate and clean tree. Stage 4.3 CPU target tracking authored with 50% target, 60s out/120s in cooldown, scale-in enabled; validation pending. No AWS apply. Stage 4 remains in progress, 40/100 formal audits.
 
 - 2026-12-25: Stage 4.1 owner preflight evidence stage4-preflight-UoLQvq: seven sections passed, clean branch synchronized to 9ed3b65, account guard, ECS stable 2/2 pending 0, deployment min healthy 100/max 200, circuit breaker disabled, no scalable targets or policies, Fargate on-demand quota 30 vCPU, Terraform fmt/validate and website HTTPS 200. Account-wide quota utilization not verified; capacity check required before deployment. Actual billing verification deferred to project ending at owner instruction, running charges continue. No AWS mutations; 40/100 formal audits unchanged.
