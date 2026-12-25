@@ -26,7 +26,7 @@ resource "aws_ecs_task_definition" "app" {
 
   container_definitions = jsonencode([{
     name                   = "apache"
-    image                  = "${aws_ecr_repository.app.repository_url}@sha256:1d097f969131f887134553d7bf662d943beb667a9cc15c577abd63e6a55ce4ff"
+    image                  = "${aws_ecr_repository.app.repository_url}@sha256:e5cede6af431ea59982b32af556b122ecfd090d915f536a5290ba42518b5784d"
     essential              = true
     user                   = "65534:65534"
     readonlyRootFilesystem = true
