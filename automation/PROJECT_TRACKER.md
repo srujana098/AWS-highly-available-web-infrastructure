@@ -75,6 +75,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 2.8 policy preflight passed eight checkpoints. Account/state, release digest, IMMUTABLE configuration, seven-day untagged expiration and five-release retention rules verified. Inventory contains only approved release; lifecycle preview COMPLETE with zero eligible images; release unchanged. Preview SHA256 cb2c61c9f43d0392cd9d45be47f8d3a9b61d5222c4db34918a42d911747fde25. No image uploads/deletions or policy modification. Actual immutability negative test pending.
+
 - 2026-12-25: Stage 2.7 ECR BASIC scan COMPLETE at 07:31:19 UTC, verified release digest, all severity counts zero. Report SHA256 0bb9bea74eb4dbbb8e45b7ddb603f59294a11d76068fbffb79a667f0f940de58. Previous temporary credential directory removal verified. No additional scan or AWS mutation. Registry immutability negative test, lifecycle preview, pull regression and formal acceptance pending.
 
 - 2026-12-25: Stage 2.6 ECR push verified, 10 execution checkpoints passed. Patched release-stage2-v3 uploaded to private project1-secure-apache in us-east-1; OCI platform manifest sha256:1d097f969131f887134553d7bf662d943beb667a9cc15c577abd63e6a55ce4ff matches build, size 21521061 bytes. Immutable tags, scan-on-push, AES256 and Terraform account match verified. Temporary Docker credential cleanup configured, independent confirmation pending. Platform-only push excludes attestations. ECR scan findings, immutability negative test, lifecycle preview, pull regression and formal Stage 2 acceptance pending.
