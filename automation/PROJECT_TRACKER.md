@@ -7,12 +7,12 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Metric | Count |
 |---|---:|
 | Total stages | 10 |
-| Completed / accepted | 3 |
+| Completed / accepted | 4 |
 | In progress | 1 |
-| Not started | 6 |
-| Verified completion | 30% |
+| Not started | 5 |
+| Verified completion | 40% |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 30 |
+| Formal audit reviews signed off | 40 |
 | Known unresolved bugs | 0 of 22 recorded bugs (tested scope) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
@@ -24,8 +24,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
-| 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | IN PROGRESS — acceptance revoked | 0/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
-| 4 | Scaling, self-healing and rollback | NOT STARTED — HOLD | 0/10 | Scale-out/in, replacement and rollback demonstrated |
+| 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
+| 4 | Scaling, self-healing and rollback | IN PROGRESS — preflight only | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
@@ -75,9 +75,9 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
-## Stage 3 current acceptance review — NOT ACCEPTED
+## Stage 3 final acceptance review — ACCEPTED
 
-Prior premature acceptance is revoked at owner instruction. No Stage 4 execution until ten individually evidenced reviews and explicit owner approval. 22 recorded technical bugs resolved within tested scope; acceptance process error separately recorded. Existing AI project is outside scope; only resource preservation checks apply.
+Prior premature acceptance was revoked. Following final evidence reviews, owner explicitly approved cost limitation and continuation on 2026-12-25. 22 recorded technical bugs resolved within tested scope; acceptance process error separately recorded. Existing AI project is outside scope; only resource preservation checks apply.
 
 | Review | Status | Evidence / remaining gate |
 |---|---|---|
@@ -88,13 +88,15 @@ Prior premature acceptance is revoked at owner instruction. No Stage 4 execution
 | Negative testing | PASS | waf-retest-b4pMdD correlated 403, normal regression 200; no private default routes or public task IPs |
 | Security | PASS with approved exceptions | checkov-final-pTNW3V 163/9 exact, policy-final-8kmilq, live-security-U3MzZW, iam-audit-AWvHvZ, infra-logs-bmuNam; no exhaustive security claim |
 | Reliability | PASS within Stage 3 scope | bug022-regression-CccgMy two healthy tasks across AZs, stable deployment; failover and rollback not yet tested |
-| Cost | PENDING owner acceptance of estimate limitations | stage3-final-mKfUiz and cost-duration output; corrected WAF rate USD 7/month prorated through Jan 31 2027, not Feb 1 rate; base approx USD 0.1266/h; actual billing and variable charges pending |
+| Cost | PASS — owner accepted estimate limitations | stage3-final-mKfUiz and cost-duration output; corrected WAF rate USD 7/month prorated through Jan 31 2027, not Feb 1 rate; base approx USD 0.1266/h; actual billing and variable charges pending |
 | Regression | PASS within scope | bug022-regression-CccgMy, policy-final-8kmilq original main unchanged, stage3-final-mKfUiz existing resource status preserved; no unrelated chatbot test |
-| Final acceptance | PENDING | Eight evidence reviews passed; cost acceptance and explicit owner approval required; no Stage 4 |
+| Final acceptance | PASS | Eight evidence reviews passed, cost limitation and continuation explicitly approved; Stage 4 preflight authorized |
 
-Review results above are recorded, but formal sign-off count remains 30/100 until Stage 3 acceptance. Current pricing correction: https://aws.amazon.com/waf/pricing/ explicitly states USD 0.01/protected resource/hour starts February 1 2027; December 2026 uses USD 5 ACL + USD 1 per managed group monthly prorated, plus requests. Previous rate was prematurely applied. Other base rates remain planning assumptions; no exact bill or hard cap claim. At assumed INR 90/USD and 18% tax, base approximately INR 13.45/hour, INR 323/24h before variable costs. Running charges continue.
+All ten Stage 3 reviews are signed off within documented scope; overall 40/100. Actual billing reconciliation remains outstanding. Current pricing correction: https://aws.amazon.com/waf/pricing/ explicitly states USD 0.01/protected resource/hour starts February 1 2027; December 2026 uses USD 5 ACL + USD 1 per managed group monthly prorated, plus requests. Previous rate was prematurely applied. Other base rates remain planning assumptions; no exact bill or hard cap claim. At assumed INR 90/USD and 18% tax, base approximately INR 13.45/hour, INR 323/24h before variable costs. Running charges continue.
 
 ## Change log
+
+- 2026-12-25: Owner explicitly approved cost estimate limitation and continuation after consolidated review at 8607005. Stage 3 accepted 10/10 within tested scope, overall 4/10 stages and 40/100 audits. Nine Checkov exceptions remain visible, actual billing pending, 22 recorded technical bugs resolved. Stage 4 preflight authorized; no AWS changes by this update.
 
 - 2026-12-25: Consolidated Stage 3 formal evidence review: eight categories pass within documented scope, cost and final acceptance pending owner approval. Corrected WAF effective-date pricing error. No AWS changes; Stage 3 not accepted, Stage 4 held, 30/100 signed off.
 
