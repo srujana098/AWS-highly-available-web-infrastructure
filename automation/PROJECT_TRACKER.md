@@ -13,8 +13,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 30% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 30 |
-| Known unresolved bugs | 1 (BUG-001 DNS) |
-| AWS upgrade expenditure | S3 provisioned; account-wide S3 estimated USD 0.0000041257; project-specific charges pending |
+| Known unresolved bugs | 0 of 22 recorded bugs (tested scope) |
+| AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
 ## Stage register
@@ -76,6 +76,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: Reconciled current summary counts with BUG-022 closure and latest billing evidence. Stage 3 remains in progress, 30 formal reviews signed off overall. Pending cost acceptance and Project 2 functional regression; owner requested continuation.
 
 - 2026-12-25: Stage 3 cost/isolation evidence stage3-final-mKfUiz passed account guard, Project 2 KB ACTIVE and security stack UPDATE_COMPLETE, original ASG 0/0/0, two running Fargate tasks, three interface endpoints across six AZ placements, one gateway endpoint and no active NAT. Cost Explorer query succeeded, rounded account-wide estimated -0.0 USD for Dec 1–25 exclusive end; not evidence of zero project cost. Project 2 functional chatbot regression not established by status checks. Formal acceptance pending.
 
