@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Batch 2 initiated with cluster-scoped standard Container Insights configuration only. Official AWS CloudWatch and WAF pricing reviewed; short-lived deployment required for INR 500 target, not a guaranteed cap. Remaining logging, WAF, KMS and retention configurations pending dependency review. No apply; validation and rescan pending.
+
 - 2026-12-25: Batch 1 source remediation rescan accepted: 111 passed, 13 failed, 0 skipped, 0 parsing errors; 11 original findings resolved, no new failures. Terraform fmt/validate passed. Evidence batch1-PeqtK2, report SHA256 4c322321fe425231f9ebca060c88fa65bee6094e1ae4a4d05e217a183027fa2c. Remaining findings require disposition; live Fargate verification pending. No apply. Next Batch 2 monitoring/security design and cost review.
 
 - 2026-12-25: Stage 3.7.4.2 local Docker volume test passed HTTP 200, non-root write/delete in /tmp, protected app file and read-only root. Evidence volume-f0q5tB. Authored ECS read-only root and task-scoped writable /tmp volume; Terraform validation, Checkov rescan and live Fargate permission verification pending. No AWS apply.
