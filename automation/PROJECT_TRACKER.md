@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Batch 1 source remediation rescan accepted: 111 passed, 13 failed, 0 skipped, 0 parsing errors; 11 original findings resolved, no new failures. Terraform fmt/validate passed. Evidence batch1-PeqtK2, report SHA256 4c322321fe425231f9ebca060c88fa65bee6094e1ae4a4d05e217a183027fa2c. Remaining findings require disposition; live Fargate verification pending. No apply. Next Batch 2 monitoring/security design and cost review.
+
 - 2026-12-25: Stage 3.7.4.2 local Docker volume test passed HTTP 200, non-root write/delete in /tmp, protected app file and read-only root. Evidence volume-f0q5tB. Authored ECS read-only root and task-scoped writable /tmp volume; Terraform validation, Checkov rescan and live Fargate permission verification pending. No AWS apply.
 
 - 2026-12-25: Stage 3.7.4.1 local validation accepted across resumed tests. BUG-012 closed: fmt and validate passed. Interactive Git pager interrupted initial runtime execution; separate noninteractive retest passed image identity, HTTP 200, read-only root, UID 65534, writable /tmp and protected application file. Evidence runtime-xoF1jy; response SHA256 2e68ca746d36c2ca241386819d8e9e605e88aa5e4c9ec68ac5461dd00c1d78fe. Fargate-compatible writable volume and live runtime verification remain pending. Ten authored Checkov fixes await rescan. No AWS changes.
