@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- Owner explicitly approved temporary ECS CPU workload test preserving CPU50, desired capacity 2–4, existing security and rollback, per-task workload maximum 480 seconds. Step 4.7.5 preparation authorized. Add common UTC expiry to prevent newly scaled tasks extending load; exact startup rehearsal and fresh live/state safety checks before deployment. No AWS mutation performed yet.
+
 - Step 4.7.4 local Apache coexistence rehearsal passed: stage4-apache-cpu-ZWb1rd. Eight CPU samples 24.47–27.64% Docker CPU, eight successful identical-content health samples, peak observed memory 6.789 MiB, bounded termination, Apache remained running, no OOM/restart, security preserved and cleanup passed. No AWS changes. Local feasibility complete; temporary ECS revision design and explicit deployment approval pending. Actual scaling and formal audits remain pending.
 
 - BUG-023 CLOSED in tested scope: local retest stage4-local-cpu-retest-ZFoWf8 passed safe optional metadata parsing, approved image prefix, command availability, 10 security assertions, five CPU samples 24.80–25.19% Docker CPU at 0.25 vCPU quota, expected timeout termination 137 with container exit 0 and no OOM, cleanup. No AWS changes. Local Apache coexistence rehearsal pending; actual ECS scaling not demonstrated. 23/23 recorded technical bugs resolved, separate client timeout observation remains unresolved. Formal audits unchanged.
