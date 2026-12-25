@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Owner explicitly approved Step 4.7.2 bounded website load test: at most 20 requests/sec, five concurrent requests, five minutes, 6000 requests total, stop on errors, existing scaling maximum four tasks. No security control changes authorized. Test execution and actual scaling evidence pending.
+
 - 2026-12-25: Step 4.7.1 baseline passed, evidence stage4-scaling-baseline-A0P8SZ. 14 CPU datapoints, latest average 0.027%; high alarm >50% for 3 one-minute periods, low alarm <45% for 15 one-minute periods. Scaling activity Failed with AlreadyAtMinCapacity (2), expected minimum-bound protection, not a deployment bug. ECS stable 2/2. Actual scale-out and scale-in remain pending; bounded workload test required. No AWS mutation during baseline. Formal audits unchanged.
 
 - 2026-12-25: Step 4.6.3 live verification passed, evidence stage4-live-verify-KqXPML. All 24 configuration assertions passed; ECS stable 2/2, private networking, breaker/rollback enabled, scaling min2/max4 CPU50 cooldown60/120, two enabled alarms (high OK, low ALARM), two healthy targets, HTTPS content, 60 managed instances and backup checksum verified. Step 4.6 complete. Step 4.7 baseline metric review pending; actual scaling behavior not yet proven. Formal audits remain 0/10 Stage 4 and 40/100 cumulative.
