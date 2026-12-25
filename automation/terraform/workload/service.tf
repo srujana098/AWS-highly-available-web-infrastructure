@@ -76,6 +76,11 @@ resource "aws_ecs_service" "app" {
   health_check_grace_period_seconds = 60
   availability_zone_rebalancing     = "ENABLED"
 
+  # Application Auto Scaling owns the runtime desired count.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+
   network_configuration {
     subnets          = [for subnet in aws_subnet.private : subnet.id]
     security_groups  = [aws_security_group.tasks.id]
