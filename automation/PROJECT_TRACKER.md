@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.2 network plan validation passed nine checkpoints, 14 creates, zero updates/deletes, both ECR resources no-op, CIDR and subnet checks passed. No apply. Stage 3.3 endpoints.tf authored: three interface endpoints across both private subnets, one restricted S3 gateway endpoint, dedicated endpoint security group. Task-specific ingress pending Stage 3.4; no deployment. Previous network-only plan superseded for deployment purposes. Combined validation pending.
+
 - 2026-12-25: Stage 3.1 preliminary IAM simulation passed 66/66 actions without missing context (18 networking, 18 ECS/IAM, 10 load balancing, 20 cleanup). Preflight accepted for code development only; resource-specific authorization and final pricing gate remain pending. Stage 3.2 network.tf authored on feature branch, isolated VPC and four subnets, explicit route associations, no NAT or automatic public IPs. Local validation and create-only plan pending; no apply authorized.
 
 - 2026-12-25: Stage 3.1.1 preflight completed, 12 checkpoints returned successfully. Six AZs, required endpoint services in both selected AZs, Fargate quota 30 vCPU, two issued unused ACM certificates, approved ECR release, existing project baseline unchanged. BUG-001 stale DNS persists. Proposed isolated VPC 10.20.0.0/16 with public 10.20.1.0/24 and 10.20.2.0/24, private 10.20.11.0/24 and 10.20.12.0/24. Published AWS pricing reviewed: illustrative base USD 0.117185/hour, INR 149.34 for 12 hours at assumed INR90/USD plus 18% tax, excluding variable charges and later services. Proposed 12-hour test window, not deployment authorization. IAM review and final deployment cost gate pending.
