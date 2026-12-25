@@ -7,12 +7,12 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Metric | Count |
 |---|---:|
 | Total stages | 10 |
-| Completed / accepted | 2 |
-| In progress | 1 |
+| Completed / accepted | 3 |
+| In progress | 0 |
 | Not started | 7 |
-| Verified completion | 20% |
+| Verified completion | 30% |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 20 |
+| Formal audit reviews signed off | 30 |
 | Known unresolved bugs | 1 (BUG-001 DNS) |
 | AWS upgrade expenditure | S3 provisioned; account-wide S3 estimated USD 0.0000041257; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
@@ -23,26 +23,28 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 |---|---|---|---|---|
 | 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
-| 2 | Docker, ECR security, local Trivy and Hadolint | IN PROGRESS | 0/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
+| 2 | Docker, ECR security, local Trivy and historical Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
-| 6 | WAF, IAM hardening and Prowler | NOT STARTED | 0/10 | Least privilege, controlled blocking and scoped Prowler findings reviewed |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov and Gitleaks | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
+| 6 | WAF and IAM hardening | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
 | 9 | Documentation and final review | NOT STARTED | 0/10 | Evidence, cleanup and owner approval |
 
-## Scope (31 items)
+## Scope (28 active items)
 
-Terraform; Docker; ECR; ECS; Fargate; GitHub Actions; OIDC; ECS automatic rollback; ECR vulnerability scanning; ECR immutable tags; CloudWatch Container Insights; EventBridge; WAF; Terraform remote state with locking; ECR lifecycle policies; AWS Budgets; VPC; Application Load Balancer; ACM; IAM; CloudWatch; SNS; S3; CloudTrail; Application Auto Scaling; Trivy; Checkov; Gitleaks; Prowler; Hadolint; Zizmor.
+Terraform; Docker; ECR; ECS; Fargate; GitHub Actions; OIDC; ECS automatic rollback; ECR vulnerability scanning; ECR immutable tags; CloudWatch Container Insights; EventBridge; WAF; Terraform remote state with locking; ECR lifecycle policies; AWS Budgets; VPC; Application Load Balancer; ACM; IAM; CloudWatch; SNS; S3; CloudTrail; Application Auto Scaling; Trivy; Checkov; Gitleaks.
 
 ## Owner-approved DevSecOps extension
 
 Owner approved Trivy, Checkov and Gitleaks on 2026-12-25. Retain original 25 items, ten stages, 100 minimum reviews and INR 500 budget target. Stage 2 local Trivy scan; Stage 3 Checkov review before infrastructure apply; Stage 5 integrate all three into GitHub Actions with OIDC, pinned tool versions, least privilege, explicit failure gates and deployment approval; Stage 6 remediate findings; Stage 8 demonstrate blocked insecure deployments using safe synthetic fixtures; Stage 9 document evidence. Scan thresholds and justified exceptions must be reviewed before acceptance. No additional tools installed or workflows deployed by this scope update. ECR saved plan apply remains pending.
 
-## Additional owner-approved security tools
+## Historical security tool extension (superseded)
 
 Owner approved Prowler, Hadolint and Zizmor on 2026-12-25, expanding scope to 31 items. Stage 2: local Hadolint Dockerfile review; Stage 5: Hadolint and Zizmor workflow security gates alongside existing scanners; Stage 6: scoped read-only Prowler AWS posture assessment, no automatic remediation or changes to unrelated projects; Stage 8: test all six tools and applicable negative gates; Stage 9: sanitized evidence and interview notes. Verify tool versions, permissions, costs and justified exceptions before use. Ten stages, 100 minimum formal audits and INR 500 target retained. No tools installed or AWS resources changed by this update.
+
+Latest owner preference supersedes the six-tool extension: retain Trivy, Checkov and Gitleaks only for future integration. Historical Hadolint evidence retained. No Prowler, Hadolint or Zizmor pipeline additions.
 
 ## Mandatory audit protocol
 
@@ -74,6 +76,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: Stage 2 accepted within tested scope, ten formal reviews signed off. Final evidence verified, ECR and Trivy zero findings, lifecycle unchanged, no-change Terraform plan, original main unchanged, KB ACTIVE, security stack UPDATE_COMPLETE, original ASG 0/0/0, ECS and load balancers zero. Estimated account-wide net USD -0.0000003108; current cost review passed, future deployment pricing pending. Cached layers possible, no continuous scan or cold pull proof; pipeline gate negative tests deferred to Stage 8. BUG-001 remains approved deferral to Stage 3. Stage 3 not started; owner approval and pricing review required before deployment.
 
 - 2026-12-25: Stage 2.9 ECR digest pull and functional regression passed ten execution checkpoints. Linux AMD64, non-root UID, port 8080, installed package database byte equality, HTTP 200, runtime security, original registry inventory and temporary credential removal verified. Inventory SHA256 61d64b3b62c17655961d51d240346e12aa4a4e1ad80211532ac311d2b2fe1b0e. Cached layers may have been reused; cold pull and ECS private connectivity not proven. Stage 2 formal acceptance pending.
 
