@@ -44,7 +44,7 @@ Owner approved Trivy, Checkov and Gitleaks on 2026-12-25. Retain original 25 ite
 
 Owner approved Prowler, Hadolint and Zizmor on 2026-12-25, expanding scope to 31 items. Stage 2: local Hadolint Dockerfile review; Stage 5: Hadolint and Zizmor workflow security gates alongside existing scanners; Stage 6: scoped read-only Prowler AWS posture assessment, no automatic remediation or changes to unrelated projects; Stage 8: test all six tools and applicable negative gates; Stage 9: sanitized evidence and interview notes. Verify tool versions, permissions, costs and justified exceptions before use. Ten stages, 100 minimum formal audits and INR 500 target retained. No tools installed or AWS resources changed by this update.
 
-Final owner confirmation on 2026-12-25 restores all six tools and 31 items. This supersedes the interim three-tool reduction. No further scope changes without explicit owner approval. Trivy and Hadolint local tests passed; Checkov remediation ongoing (111 passed, 13 failed); Gitleaks, Zizmor and Prowler not started. Five CI gates planned in Stage 5; Prowler read-only assessment in Stage 6.
+Final owner confirmation on 2026-12-25 restores all six tools and 31 items. This supersedes the interim three-tool reduction. No further scope changes without explicit owner approval. Trivy and Hadolint local tests passed; Checkov final regression verified (163 passed, 9 approved findings remain visible); Gitleaks, Zizmor and Prowler not started. Five CI gates planned in Stage 5; Prowler read-only assessment in Stage 6.
 
 ## Mandatory audit protocol
 
@@ -81,18 +81,22 @@ Prior premature acceptance is revoked at owner instruction. No Stage 4 execution
 
 | Review | Status | Evidence / remaining gate |
 |---|---|---|
-| Requirements | Provisional | Reconcile approved 31-item scope and stage boundaries |
-| Configuration | Provisional | fmt/validate, zero-change plans; reconcile final tracked configuration |
-| Dependencies | Provisional | Runtime endpoints, ACM, IAM and image evidence |
-| Functionality | Provisional | HTTPS 200, DNS, two healthy tasks |
-| Negative testing | Provisional | WAF 403 correlated; review stage-specific negative criteria |
-| Security | Pending | Final Checkov regression passed (163 pass, 9 exact approved findings, 64 resources, zero skipped/parsing errors); live S3 endpoint and KMS policy scope checks passed; final formal review pending |
-| Reliability | Provisional | Two AZs and stable tasks; failover belongs to Stage 4 |
-| Cost | Pending | Verify current pricing and elapsed deployment estimate against INR 500 target; actual billing delayed |
-| Regression | Pending | Original main SHA and existing resource preservation verified; no AI chatbot test; formal review pending |
-| Final acceptance | Pending | Consolidated evidence, ten reviews and explicit owner approval |
+| Requirements | PASS | Owner-confirmed 31 items, six tools, Stage 3 core infrastructure; later scaling and CI gates excluded |
+| Configuration | PASS | checkov-final-pTNW3V fmt/validate; bug022-retest-6hIerD zero-change workload; final-drift-aXDSRo zero-change bootstrap |
+| Dependencies | PASS | network-audit-RkSssf, iam-audit-AWvHvZ, certificate-final-Zr3jsR and approved v4 image runtime evidence |
+| Functionality | PASS | runtime-verify-RTDTcI and certificate-final-Zr3jsR: two healthy tasks, public DNS, TLS, HTTP 200/301 |
+| Negative testing | PASS | waf-retest-b4pMdD correlated 403, normal regression 200; no private default routes or public task IPs |
+| Security | PASS with approved exceptions | checkov-final-pTNW3V 163/9 exact, policy-final-8kmilq, live-security-U3MzZW, iam-audit-AWvHvZ, infra-logs-bmuNam; no exhaustive security claim |
+| Reliability | PASS within Stage 3 scope | bug022-regression-CccgMy two healthy tasks across AZs, stable deployment; failover and rollback not yet tested |
+| Cost | PENDING owner acceptance of estimate limitations | stage3-final-mKfUiz and cost-duration output; corrected WAF rate USD 7/month prorated through Jan 31 2027, not Feb 1 rate; base approx USD 0.1266/h; actual billing and variable charges pending |
+| Regression | PASS within scope | bug022-regression-CccgMy, policy-final-8kmilq original main unchanged, stage3-final-mKfUiz existing resource status preserved; no unrelated chatbot test |
+| Final acceptance | PENDING | Eight evidence reviews passed; cost acceptance and explicit owner approval required; no Stage 4 |
+
+Review results above are recorded, but formal sign-off count remains 30/100 until Stage 3 acceptance. Current pricing correction: https://aws.amazon.com/waf/pricing/ explicitly states USD 0.01/protected resource/hour starts February 1 2027; December 2026 uses USD 5 ACL + USD 1 per managed group monthly prorated, plus requests. Previous rate was prematurely applied. Other base rates remain planning assumptions; no exact bill or hard cap claim. At assumed INR 90/USD and 18% tax, base approximately INR 13.45/hour, INR 323/24h before variable costs. Running charges continue.
 
 ## Change log
+
+- 2026-12-25: Consolidated Stage 3 formal evidence review: eight categories pass within documented scope, cost and final acceptance pending owner approval. Corrected WAF effective-date pricing error. No AWS changes; Stage 3 not accepted, Stage 4 held, 30/100 signed off.
 
 - 2026-12-25: Owner cost-duration output at 16:25:33 UTC confirms ECS service created 13:35:55 UTC (2 desired/running), load balancer created 13:33:26 UTC active, three interface endpoints and gateway created 13:33 UTC available. Approximate age 2.83–2.87 hours. AWS published sample rates support Fargate USD 0.024685/h, load balancer 0.0225/h, six endpoint placements 0.06/h, assumed two public IPv4 0.01/h; current WAF pricing page lists USD 0.01/h per protected resource (prior estimate revised). Base planning rate USD 0.127185/h excluding variable and other charges; approximately INR 39 for three hours at assumed 90 INR/USD and 18% tax, not actual bill. Partial-hour endpoint rounding applies. Actual project cost, other charges and final formal cost review pending. Stage 4 held. Sources: https://docs.aws.amazon.com/solutions/latest/distributed-load-testing-on-aws/cost.html ; https://aws.amazon.com/privatelink/pricing/ ; https://aws.amazon.com/waf/pricing/ ; https://aws.amazon.com/blogs/networking-and-content-delivery/identify-and-optimize-public-ipv4-address-usage-on-aws/ .
 
