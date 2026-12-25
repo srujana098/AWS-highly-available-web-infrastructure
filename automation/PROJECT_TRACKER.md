@@ -75,6 +75,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 2.9 ECR digest pull and functional regression passed ten execution checkpoints. Linux AMD64, non-root UID, port 8080, installed package database byte equality, HTTP 200, runtime security, original registry inventory and temporary credential removal verified. Inventory SHA256 61d64b3b62c17655961d51d240346e12aa4a4e1ad80211532ac311d2b2fe1b0e. Cached layers may have been reused; cold pull and ECS private connectivity not proven. Stage 2 formal acceptance pending.
+
 - 2026-12-25: Stage 2.8 completed. Controlled manifest-only immutable tag overwrite rejected with ImageTagAlreadyExistsException; temporary tag unchanged then removed by tag only. Original release retained; before/after inventory identical, SHA256 61d64b3b62c17655961d51d240346e12aa4a4e1ad80211532ac311d2b2fe1b0e. Ten execution checkpoints passed. No vulnerable image uploaded or repository policy changed. Stage 2.9 pull regression and final formal audits pending.
 
 - 2026-12-25: Stage 2.8 policy preflight passed eight checkpoints. Account/state, release digest, IMMUTABLE configuration, seven-day untagged expiration and five-release retention rules verified. Inventory contains only approved release; lifecycle preview COMPLETE with zero eligible images; release unchanged. Preview SHA256 cb2c61c9f43d0392cd9d45be47f8d3a9b61d5222c4db34918a42d911747fde25. No image uploads/deletions or policy modification. Actual immutability negative test pending.
