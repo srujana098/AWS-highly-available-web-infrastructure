@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Owner live-security-U3MzZW evidence passed all 10 live security configuration checkpoints: restricted ingress/egress, default SG, hardened container definition, WAF association and managed rules, LB deletion protection/access logging configuration, KMS log configuration and retention. Exact S3 prefix-list identity, WAF functional blocking, actual log delivery, IAM review, drift, cost and regression remain pending. No new bug detected; not formal stage acceptance.
+
 - 2026-12-25: Stage 3.10 private networking checkpoint audit passed 10/10 per owner evidence network-audit-RkSssf: two private task ENIs, public IP disabled, dedicated VPC, two private subnets across AZs, no default internet routes, four available endpoints, interface private DNS, S3 gateway routing, no NAT. These are checkpoint tests, not ten formal audits. Security rules, WAF, drift, cost and regression remain pending.
 
 - 2026-12-25: Stage 3.9 DNS acceptance passed; owner evidence certificate-final-Zr3jsR confirms public HTTP 301 exact HTTPS destination, attached ACM ISSUED certificate for correct domain, unexpired until 2027-05-12T23:59:59Z, successful domain validation and renewal ELIGIBLE. Combined with prior authoritative and public DNS/HTTPS evidence, BUG-001 closed within tested scope. 20/20 recorded bugs resolved; Stage 3.10 formal audits pending, overall 3/10 stages and 30/100 formal audits. Renewal eligibility is not a guarantee of future renewal. Running charges continue.
