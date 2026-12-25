@@ -27,3 +27,18 @@ Status: proposed dispositions, not approved exceptions. No scan suppression.
 - Remaining dispositions above are unchanged. No exceptions approved, no suppressions, nine static failures remain.
 
 Before deployment: verify Fargate writable /tmp mount permissions with read-only root, WAF log delivery permissions, current pricing, and separate bootstrap plan. No resource replacement or apply authorized by this document.
+
+## Owner-approved scoped dispositions — 2026-12-25
+
+Owner approved proceeding with the preservation-first alternatives. The nine findings remain visible in raw Checkov reports; no scanner suppression or blanket bypass is authorized. This approval is limited to the listed resources and controls, not future findings.
+
+| Check | Scope | Accepted disposition |
+|---|---|---|
+| CKV2_AWS_76 | aws_lb.app | Retain CommonRuleSet and KnownBadInputsRuleSet; anonymous IP blocking remains absent. |
+| CKV_AWS_136 | aws_ecr_repository.app | Preserve AES256 and existing releases. |
+| CKV_AWS_144 | aws_s3_bucket.state and aws_s3_bucket.access_logs | Single-region scope; no regional disaster recovery claim. |
+| CKV_AWS_145 | aws_s3_bucket.state and aws_s3_bucket.access_logs | Retain SSE-S3; no customer-managed key claim. |
+| CKV_AWS_18 | aws_s3_bucket.state and aws_s3_bucket.access_logs | Server access logging absent; scoped CloudTrail data events planned for Stage 7, not equivalent coverage. |
+| CKV_AWS_260 | aws_lb_listener.http | Redirect only; verify live HTTP 301 and HTTPS. |
+
+Deployment remains gated on fresh raw scan review, pricing, state backup, bucket configuration recheck, cleanup procedure and plan integrity. No changes to Project 2. No AWS apply performed by this update.
