@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- BUG-024 CLOSED in tested scope: AWS accepted temporary revision 2 with expired deadline, evidence stage4-temp-registration-aqHSsc. Registered configuration checks, original revision 1 stable 2/2, HTTPS passed. Revision 2 registered but never deployed. 24/24 recorded technical bugs resolved. Actual bounded CPU deployment and scaling evidence pending; revision 2 cleanup after test.
+
 - BUG-024 local payload retest PASS: stage4-temp-revision-h4gMW2, original backup matches, no GPU resource requirements, exact startup-only changes, Fargate/security preserved, checksums verified. Generated-output skeleton validation replaced with explicit checks. Service-side registration pending; no AWS changes yet. Actual scaling pending.
 
 - BUG-024 OPEN: temporary revision preparation stage4-temp-revision-h4gMW2 passed payload preparation but CLI generated-output skeleton validation failed on NVIDIA MPS sample values 0 below minimum 1. Likely CLI skeleton generation defect; actual payload must be inspected to confirm no GPU resource requirements. No registration or AWS mutation. Replace generated-output validation with explicit payload checks; service-side acceptance pending.
