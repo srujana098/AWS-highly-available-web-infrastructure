@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.7.2–3.7.3 combined retest passed ten checkpoints; BUG-010 and BUG-011 closed within scope. Checkov 3.4.16 offline source baseline: 100 passed, 24 failed, zero skipped/parsing errors, exit 1. Report SHA256 c194faef9598d0c3ccc8997dd66db19815a38b497041657e576099e1d30d1957. Deployment blocked pending disposition and remediation. No AWS changes. Existing ECR/state bucket changes require separate review; single-region scope retained.
+
 - 2026-12-25: BUG-010 root cause confirmed by owner output: RepoDigests uses bridgecrew/checkov without docker.io prefix; exact expected digest and platform displayed. Retest interrupted by missing optional Config.Cmd field (BUG-011 opened). Both remain pending successful automated retest; version and baseline scan not executed. No AWS changes.
 
 - 2026-12-25: BUG-010 opened during Stage 3.7.2: pinned Checkov image pull succeeded with expected digest, but exact RepoDigests string assertion failed. Repository-name normalization suspected, not confirmed. Version and baseline scan not executed. Retest must verify normalized repository and exact digest before scanner execution. No apply.
