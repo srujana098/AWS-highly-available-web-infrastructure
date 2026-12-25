@@ -1,5 +1,10 @@
 resource "aws_ecs_cluster" "app" {
   name = "project1-container-cluster"
+
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
 }
 
 resource "aws_ecs_task_definition" "app" {
