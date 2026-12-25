@@ -8,8 +8,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 |---|---:|
 | Total stages | 10 |
 | Completed / accepted | 3 |
-| In progress | 0 |
-| Not started | 7 |
+| In progress | 1 |
+| Not started | 6 |
 | Verified completion | 30% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 30 |
@@ -24,7 +24,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker, ECR security, local Trivy and historical Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
-| 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | NOT STARTED | 0/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
+| 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | IN PROGRESS | 0/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov and Gitleaks | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF and IAM hardening | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
@@ -76,6 +76,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: Owner approved proceeding to Stage 3.1 architecture and cost preflight. No infrastructure deployment authorized by this step; pricing, permissions, network and certificate checks pending. BUG-001 closure remains mandatory before Stage 3 acceptance.
 
 - 2026-12-25: Stage 2 accepted within tested scope, ten formal reviews signed off. Final evidence verified, ECR and Trivy zero findings, lifecycle unchanged, no-change Terraform plan, original main unchanged, KB ACTIVE, security stack UPDATE_COMPLETE, original ASG 0/0/0, ECS and load balancers zero. Estimated account-wide net USD -0.0000003108; current cost review passed, future deployment pricing pending. Cached layers possible, no continuous scan or cold pull proof; pipeline gate negative tests deferred to Stage 8. BUG-001 remains approved deferral to Stage 3. Stage 3 not started; owner approval and pricing review required before deployment.
 
