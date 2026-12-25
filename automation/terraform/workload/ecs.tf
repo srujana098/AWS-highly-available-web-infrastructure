@@ -30,6 +30,9 @@ resource "aws_ecs_task_definition" "app" {
     essential              = true
     user                   = "65534:65534"
     readonlyRootFilesystem = true
+    environment            = []
+    systemControls         = []
+    volumesFrom            = []
     mountPoints = [{
       sourceVolume  = "apache-tmp"
       containerPath = "/tmp"
@@ -37,10 +40,14 @@ resource "aws_ecs_task_definition" "app" {
     }]
     portMappings = [{
       containerPort = 8080
+      hostPort      = 8080
       protocol      = "tcp"
     }]
     linuxParameters = {
-      capabilities = { drop = ["ALL"] }
+      capabilities = {
+        add  = []
+        drop = ["ALL"]
+      }
     }
     logConfiguration = {
       logDriver = "awslogs"
