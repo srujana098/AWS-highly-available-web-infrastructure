@@ -23,7 +23,8 @@ resource "aws_kms_key" "logs" {
           ArnEquals = {
             "kms:EncryptionContext:aws:logs:arn" = [
               "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/ecs/project1-secure-apache",
-              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/vpc/project1-rejected"
+              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/vpc/project1-rejected",
+              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:aws-waf-logs-project1"
             ]
           }
         }
