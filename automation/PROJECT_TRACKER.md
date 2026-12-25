@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-021 closed per owner evidence waf-retest-b4pMdD: HTTP 403, exact unique URI correlation, BLOCK action, SizeRestrictions_QUERYSTRING managed rule, query redaction preserved, actual WAF log delivery and normal website regression passed. No security configuration change. 21/21 recorded bugs resolved within tested scope; application logs, KMS, prefix identity, IAM, drift, cost and regression remain pending. Stage 3 not yet accepted.
+
 - 2026-12-25: BUG-021 root cause confirmed by owner evidence waf-diagnosis-HXwB6f: QueryString redaction enabled, BLOCK-only logging, four delivered BLOCK events (three UserAgent_BadBots_HEADER and one SizeRestrictions_QUERYSTRING). Original query identifier redacted; oversized-query event consistent with prior test but unique correlation not proven. Preserve redaction; retest with non-sensitive unique URI path. BUG-021 remains open pending correlation.
 
 - 2026-12-25: BUG-021 audit correlation blocker opened: log-delivery-rhUGMo exhausted 12 attempts searching WAF logs for query-string test identifier. Subsequent application/KMS/prefix checks did not execute. Query redaction is a plausible cause, not yet verified. Inspect logging configuration and existing BLOCK events without changing security controls. 20/21 recorded bugs resolved; formal acceptance pending.
