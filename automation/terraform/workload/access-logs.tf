@@ -28,13 +28,20 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "access_logs" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "access_logs" {
-  bucket = aws_s3_bucket.access_logs.id
+  bucket     = aws_s3_bucket.access_logs.id
+  depends_on = [aws_s3_bucket_versioning.access_logs]
   rule {
     id     = "expire-test-access-logs"
     status = "Enabled"
     filter {}
     expiration {
       days = 30
+    }
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
     }
   }
 }
@@ -60,4 +67,11 @@ resource "aws_s3_bucket_policy" "access_logs" {
     ]
   })
   depends_on = [aws_s3_bucket_public_access_block.access_logs, aws_s3_bucket_ownership_controls.access_logs]
+}
+
+resource "aws_s3_bucket_versioning" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+  versioning_configuration {
+    status = "Enabled"
+  }
 }
