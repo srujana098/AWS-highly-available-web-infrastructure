@@ -67,7 +67,8 @@ resource "aws_vpc_security_group_egress_rule" "tasks_s3" {
 
 resource "aws_cloudwatch_log_group" "app" {
   name              = "/ecs/project1-secure-apache"
-  retention_in_days = 7
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.logs.arn
 }
 
 resource "aws_iam_role" "execution" {
