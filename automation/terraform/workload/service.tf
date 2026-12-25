@@ -67,14 +67,21 @@ resource "aws_lb_listener" "https" {
 }
 
 resource "aws_ecs_service" "app" {
-  name                              = "project1-secure-apache"
-  cluster                           = aws_ecs_cluster.app.id
-  task_definition                   = aws_ecs_task_definition.app.arn
-  desired_count                     = 2
-  launch_type                       = "FARGATE"
-  platform_version                  = "LATEST"
-  health_check_grace_period_seconds = 60
-  availability_zone_rebalancing     = "ENABLED"
+  name                               = "project1-secure-apache"
+  cluster                            = aws_ecs_cluster.app.id
+  task_definition                    = aws_ecs_task_definition.app.arn
+  desired_count                      = 2
+  launch_type                        = "FARGATE"
+  platform_version                   = "LATEST"
+  health_check_grace_period_seconds  = 60
+  availability_zone_rebalancing      = "ENABLED"
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   # Application Auto Scaling owns the runtime desired count.
   lifecycle {
