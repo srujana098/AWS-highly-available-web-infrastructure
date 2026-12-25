@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- Step 4.7.5 actual bounded CPU deployment evidence stage4-actual-cpu-qbOmJG: registration and deployment passed, sampled website health passed, desired count remained 2 throughout; transient running count 4 was rolling deployment overlap, not demonstrated scaling. Original revision restored stable 2/2 and identical website content. Scale-out candidate 0; scale-in not demonstrated. Read-only CPU metrics, workload logs and scaling activity diagnosis pending; no repeat deployment until cause understood. Temporary revisions cleanup pending. Stage4 remains 6/10 implementation, 0/10 formal audits.
+
 - BUG-024 CLOSED in tested scope: AWS accepted temporary revision 2 with expired deadline, evidence stage4-temp-registration-aqHSsc. Registered configuration checks, original revision 1 stable 2/2, HTTPS passed. Revision 2 registered but never deployed. 24/24 recorded technical bugs resolved. Actual bounded CPU deployment and scaling evidence pending; revision 2 cleanup after test.
 
 - BUG-024 local payload retest PASS: stage4-temp-revision-h4gMW2, original backup matches, no GPU resource requirements, exact startup-only changes, Fargate/security preserved, checksums verified. Generated-output skeleton validation replaced with explicit checks. Service-side registration pending; no AWS changes yet. Actual scaling pending.
