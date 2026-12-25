@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-022 opened as unexpected post-deployment workload plan blocker. Owner evidence final-drift-aXDSRo: account/backend guards, 8 bootstrap and 58 workload managed-instance backups and checksums, approved ACM input passed. Bootstrap plan exit 0; workload exit 2, 1 add/1 change/1 destroy. No apply executed. Inspect saved plan JSON for exact actions and changed paths before remediation; root cause unconfirmed. 21/22 recorded bugs resolved; Stage 3 acceptance pending.
+
 - 2026-12-25: Owner Terraform drift preflight passed: correct clean branch, Terraform 1.17.2, both initialized configurations validate and fmt-check, bootstrap state present, AWS authentication available. Variables discovered: bootstrap expected_account_id/state_bucket_name; workload expected_account_id/certificate_arn. Actual refreshed plans pending. No upgrade required for this audit.
 
 - 2026-12-25: Owner evidence infra-logs-bmuNam passed infrastructure log audit: active REJECT flow logs, delivery SUCCESS, 13 REJECT records in 100 sampled records, S3 access-log destination, four public access blocks, AES256, versioning, 30-day current/noncurrent lifecycle and 7-day incomplete upload cleanup; 21 nonempty access-log objects sampled. No new bugs. Drift, cost, regression and formal Stage 3 acceptance pending.
