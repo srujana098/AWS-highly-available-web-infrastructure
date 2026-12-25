@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- BUG-023 OPEN: local CPU rehearsal stage4-local-cpu-5i2SSi stopped at Docker inspect template because optional Config.Entrypoint absent. Assistant verification-script defect, not confirmed image defect. No workload started or AWS changes. Corrected JSON parsing and local retest required; formal audits unchanged.
+
 - Step 4.7.4 initial feasibility collection passed: stage4-cpu-feasibility-reekrp. Revision 1, approved v4 digest, 256 CPU/512 MiB, nonroot, read-only, all capabilities dropped, no task role, ECS Exec disabled, private networking, local image available and HTTPS healthy. Local isolated bounded CPU workload rehearsal next; no AWS changes authorized or made. Actual scaling pending.
 
 - Stage 4.7.4 research: reviewed AWS ECS scaling best practices and Application Auto Scaling target tracking documentation. Prefer preserving CPU50 and evaluating bounded internal CPU workload over lowering threshold solely for demonstration. Read-only feasibility pending; no new workload, task revision, IAM change or deployment authorized by this research. Sources: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/capacity-autoscaling-best-practice.html and https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html .
