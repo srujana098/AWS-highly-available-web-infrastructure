@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-022 closed within tested scope. Owner final classification of bug022-retest-6hIerD confirmed all 20 expected drift records, 20 null-to-empty fields, 13 separately managed no-op resources, zero unexpected fields and zero proposed changes. Prior live network, IAM, logging and runtime audits corroborate expected populated attributes; classification itself is not exhaustive value validation. All 22 recorded bugs resolved. Stage 3 cost, project isolation regression and formal acceptance remain pending. No apply.
+
 - 2026-12-25: BUG-022 runtime/security regression evidence bug022-regression-CccgMy passed all 21 printed checkpoints: stable ECS service, two approved Fargate tasks across two AZs, container security defaults and controls, healthy targets, HTTPS 200 and expected content. Zero-change plan already passed; remaining refreshed drift classification pending. No apply.
 
 - 2026-12-25: BUG-022 candidate retest bug022-retest-6hIerD passed fast-forward synchronization, fmt, validate, account guard and refreshed workload plan exit 0 with zero proposed managed changes. Twenty refreshed drift records remain for classification. No apply. Runtime/security regression and final closure pending.
