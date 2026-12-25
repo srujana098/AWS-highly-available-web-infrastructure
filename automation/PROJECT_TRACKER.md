@@ -75,6 +75,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-005 diagnostic confirms existing project1-secure-apache created 2026-12-24 19:25:35 UTC via Terraform 1.17.2 / AWS provider 6.75.0, successful CloudTrail creation event, matching project/ManagedBy tags, immutable/AES256/scan-on-push settings, empty images, both intended lifecycle rules, and both expected workload state addresses. Exact prior execution unconfirmed. Do not reapply stale create plan or import/delete repository. Fresh state identity and no-change drift plan required before closure. No AWS changes in diagnostic.
+
 - 2026-12-25: Owner approved 31-item scope including Prowler, Hadolint and Zizmor. Implementation pending. BUG-005 remains open; resume read-only collision diagnostics before ECR provisioning.
 
 - 2026-12-25: BUG-005 OPEN: ECR apply safety guard detected existing project1-secure-apache repository despite earlier empty inventory. Saved plan/account/security checks passed; script stopped before apply. Ownership, creation time, live configuration, images and workload state reconciliation pending. No deletion, import or modification authorized by this diagnostic step.
