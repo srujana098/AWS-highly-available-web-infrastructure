@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.3 endpoint configuration validation passed eight checkpoints; 19 creates, zero updates/deletes, ECR no-op, private DNS and restricted S3 policy verified. No apply; actual connectivity pending. Stage 3.4 security.tf authored with two additional security groups, seven explicit rules, seven-day log group and scoped ECS execution role/policy. Combined plan expected 31 creates; validation pending. Earlier partial plans superseded.
+
 - 2026-12-25: Stage 3.2 network plan validation passed nine checkpoints, 14 creates, zero updates/deletes, both ECR resources no-op, CIDR and subnet checks passed. No apply. Stage 3.3 endpoints.tf authored: three interface endpoints across both private subnets, one restricted S3 gateway endpoint, dedicated endpoint security group. Task-specific ingress pending Stage 3.4; no deployment. Previous network-only plan superseded for deployment purposes. Combined validation pending.
 
 - 2026-12-25: Stage 3.1 preliminary IAM simulation passed 66/66 actions without missing context (18 networking, 18 ECS/IAM, 10 load balancing, 20 cleanup). Preflight accepted for code development only; resource-specific authorization and final pricing gate remain pending. Stage 3.2 network.tf authored on feature branch, isolated VPC and four subnets, explicit route associations, no NAT or automatic public IPs. Local validation and create-only plan pending; no apply authorized.
