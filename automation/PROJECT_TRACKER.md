@@ -86,13 +86,15 @@ Prior premature acceptance is revoked at owner instruction. No Stage 4 execution
 | Dependencies | Provisional | Runtime endpoints, ACM, IAM and image evidence |
 | Functionality | Provisional | HTTPS 200, DNS, two healthy tasks |
 | Negative testing | Provisional | WAF 403 correlated; review stage-specific negative criteria |
-| Security | Pending | Final Checkov regression passed (163 pass, 9 exact approved findings, 64 resources, zero skipped/parsing errors); endpoint and KMS policy scope review pending |
+| Security | Pending | Final Checkov regression passed (163 pass, 9 exact approved findings, 64 resources, zero skipped/parsing errors); live S3 endpoint and KMS policy scope checks passed; final formal review pending |
 | Reliability | Provisional | Two AZs and stable tasks; failover belongs to Stage 4 |
 | Cost | Pending | Verify current pricing and elapsed deployment estimate against INR 500 target; actual billing delayed |
-| Regression | Pending | Reconcile original main branch and existing resource preservation; no AI chatbot test |
+| Regression | Pending | Original main SHA and existing resource preservation verified; no AI chatbot test; formal review pending |
 | Final acceptance | Pending | Consolidated evidence, ten reviews and explicit owner approval |
 
 ## Change log
+
+- 2026-12-25: Owner evidence policy-final-8kmilq passed all ten printed checkpoints: account guard, S3 gateway endpoint GetObject-only ECR layer resource policy, enabled customer KMS key and rotation, expected account delegation and CloudWatch principal, exact three encryption contexts, original main SHA unchanged. Scoped policy verification only, not exhaustive effective permissions. No AWS changes. Pricing and formal acceptance remain pending; Stage 4 held.
 
 - 2026-12-25: Step 3.7 final Checkov regression passed per owner evidence checkov-final-pTNW3V at source commit a2d016a. Both Terraform configurations fmt/validate passed; pinned offline scan 163 passed, 9 failed, 0 skipped, 0 parsing errors, 64 resources, exit 1. Exact approved finding set matched, no unexpected or missing findings. SHA256 54bbd19da3d371ed05c0f20806c0866408ae5c7afdf3553b306926062e1b1ae7. No AWS changes. Stage 3 remains unaccepted, Stage 4 held; policy scope, pricing, main preservation and formal reviews pending.
 
