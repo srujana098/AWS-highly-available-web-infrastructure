@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-022 runtime/security regression evidence bug022-regression-CccgMy passed all 21 printed checkpoints: stable ECS service, two approved Fargate tasks across two AZs, container security defaults and controls, healthy targets, HTTPS 200 and expected content. Zero-change plan already passed; remaining refreshed drift classification pending. No apply.
+
 - 2026-12-25: BUG-022 candidate retest bug022-retest-6hIerD passed fast-forward synchronization, fmt, validate, account guard and refreshed workload plan exit 0 with zero proposed managed changes. Twenty refreshed drift records remain for classification. No apply. Runtime/security regression and final closure pending.
 
 - 2026-12-25: BUG-022 nested JSON comparison identifies omitted environment, capabilities.add, systemControls, volumesFrom (empty lists) and hostPort 8080. Explicit defaults added to ecs.tf preserving image and security controls. Candidate fix only; refreshed plan, formatting, security regression and remaining drift classification pending. No AWS apply.
