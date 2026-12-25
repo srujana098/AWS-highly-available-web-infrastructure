@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- Step 4.7.5.1 exact startup rehearsal PASS: stage4-startup-takS38, startup SHA256 7a11c9399d21b8485ab433fd74447b69d06098976fe56a080d721dad9d58f117. Five health samples passed, peak Docker CPU25.20%, 60s bounded termination, expired deadline negative test passed, Apache remained running, security and cleanup passed. No AWS changes. Fresh live/state preflight and temporary revision preparation next; actual scaling pending.
+
 - Owner explicitly approved temporary ECS CPU workload test preserving CPU50, desired capacity 2–4, existing security and rollback, per-task workload maximum 480 seconds. Step 4.7.5 preparation authorized. Add common UTC expiry to prevent newly scaled tasks extending load; exact startup rehearsal and fresh live/state safety checks before deployment. No AWS mutation performed yet.
 
 - Step 4.7.4 local Apache coexistence rehearsal passed: stage4-apache-cpu-ZWb1rd. Eight CPU samples 24.47–27.64% Docker CPU, eight successful identical-content health samples, peak observed memory 6.789 MiB, bounded termination, Apache remained running, no OOM/restart, security preserved and cleanup passed. No AWS changes. Local feasibility complete; temporary ECS revision design and explicit deployment approval pending. Actual scaling and formal audits remain pending.
