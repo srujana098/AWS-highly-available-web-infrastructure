@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Step 4.6.2 controlled saved-plan apply succeeded: 2 added, 1 changed, 0 destroyed. ECS service updated, scaling target and CPU policy created; state lock released and post-apply backup saved. Evidence stage4-apply-zaQh76. Step 4.6.3 live verification pending; scaling behavior, self-healing and rollback not yet tested. Stage 4 formal audits 0/10, cumulative 40/100.
+
 - 2026-12-25: Step 4.6.1 fresh deployment preflight passed all seven sections. Evidence stage4-deploy-preflight-uBQ3x8: unchanged Terraform source, account guard, saved plan and backup checksums, exact current state equality, ECS stable 2/2, no competing scaling target/policy, HTTPS content healthy. Step 4.6.2 saved-plan apply pending owner execution. No AWS changes yet; formal audits unchanged.
 
 - 2026-12-25: Owner authorized proceeding with Step 4.6 controlled deployment after risk explanation. Deployment remains pending execution and fresh preflight. Nine existing Checkov exceptions remain visible and unchanged; no new exception approval or remediation claimed. No approval for intentional failure testing or Stage 4 acceptance inferred.
