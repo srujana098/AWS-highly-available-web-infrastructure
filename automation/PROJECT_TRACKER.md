@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.7.1 Checkov preflight passed eight execution checkpoints. Release 3.4.16 and linux/amd64 registry manifest sha256:760dcad40676ef6f792317bbbbb4cc2558b423c81e2189cc4cbbfbb513d75030 verified from owner output; five configuration hashes unchanged, Terraform valid, Docker 29.10.2 available. Signature/provenance verification not performed. No apply. Combined scanner setup and baseline scan pending.
+
 - 2026-12-25: Stage 3.6 passed nine execution checkpoints: 38 creates, zero updates/deletes, ECR unchanged, two suitable issued certificates, selected certificate expires 2027-05-12 and renewal currently INELIGIBLE; HTTPS redirect, target health configuration and two private desired tasks verified in plan only. Stage 3.7 Checkov baseline pending. No apply or DNS change. Final pricing and runtime checks pending.
 
 - 2026-12-25: Stage 3.5 ECS configuration passed nine execution checkpoints, 33 creates, zero updates/deletes, approved digest and nonroot task configuration verified. No apply. Stage 3.6 service.tf authored with public load balancer, IP target group, HTTP redirect, HTTPS listener and two private Fargate tasks with AZ rebalancing and explicit dependencies. Existing certificate selection and combined plan validation pending; expected 38 creates. No DNS change or deployment authorized.
