@@ -18,3 +18,12 @@ Status: proposed dispositions, not approved exceptions. No scan suppression.
 - Obtain explicit owner approval for residual exceptions and any existing-resource changes.
 - No destructive actions, scanner suppression, or AWS apply while deployment gate remains open.
 - Preserve 31 features, six security tools, ten stages and 100 minimum audits.
+
+## Batch 4 proposed final dispositions (owner approval pending)
+
+- CKV2_AWS_76: pinned graph policy requires AnonymousIpList in addition to KnownBadInputs. Retain KnownBadInputs; avoid blocking legitimate VPN/proxy users solely for a scanner score.
+- CKV_AWS_18 (two buckets): prefer scoped CloudTrail S3 object data events in the planned audit stage rather than recursive server-access-log buckets. Data events are chargeable and not equivalent to server access logs; verify coverage, including denied requests, before accepting residual risk.
+- CKV_AWS_145 (state): retain SSE-S3 until a separately reviewed KMS migration and backend recovery test are approved. Existing state versions remain protected by versioning and access controls; SSE-S3 is not customer-managed key control.
+- Remaining dispositions above are unchanged. No exceptions approved, no suppressions, nine static failures remain.
+
+Before deployment: verify Fargate writable /tmp mount permissions with read-only root, WAF log delivery permissions, current pricing, and separate bootstrap plan. No resource replacement or apply authorized by this document.
