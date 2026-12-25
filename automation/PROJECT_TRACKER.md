@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Stage 4.1 owner preflight evidence stage4-preflight-UoLQvq: seven sections passed, clean branch synchronized to 9ed3b65, account guard, ECS stable 2/2 pending 0, deployment min healthy 100/max 200, circuit breaker disabled, no scalable targets or policies, Fargate on-demand quota 30 vCPU, Terraform fmt/validate and website HTTPS 200. Account-wide quota utilization not verified; capacity check required before deployment. Actual billing verification deferred to project ending at owner instruction, running charges continue. No AWS mutations; 40/100 formal audits unchanged.
+
 - 2026-12-25: Owner explicitly approved cost estimate limitation and continuation after consolidated review at 8607005. Stage 3 accepted 10/10 within tested scope, overall 4/10 stages and 40/100 audits. Nine Checkov exceptions remain visible, actual billing pending, 22 recorded technical bugs resolved. Stage 4 preflight authorized; no AWS changes by this update.
 
 - 2026-12-25: Consolidated Stage 3 formal evidence review: eight categories pass within documented scope, cost and final acceptance pending owner approval. Corrected WAF effective-date pricing error. No AWS changes; Stage 3 not accepted, Stage 4 held, 30/100 signed off.
