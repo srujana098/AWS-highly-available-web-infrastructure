@@ -7,12 +7,12 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Metric | Count |
 |---|---:|
 | Total stages | 10 |
-| Completed / accepted | 3 |
+| Completed / accepted | 4 |
 | In progress | 1 |
-| Not started | 6 |
-| Verified completion | 30% |
+| Not started | 5 |
+| Verified completion | 40% |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 30 |
+| Formal audit reviews signed off | 40 |
 | Known unresolved bugs | 0 of 22 recorded bugs (tested scope) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
@@ -24,8 +24,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 0 | Pre-flight audit and prerequisites | ACCEPTED (approved DNS deferral) | 10/10 | Identity, tools, live inventory, DNS, budget verified |
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
-| 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | IN PROGRESS | 0/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
-| 4 | Scaling, self-healing and rollback | NOT STARTED | 0/10 | Scale-out/in, replacement and rollback demonstrated |
+| 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED (tested scope; billing pending) | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
+| 4 | Scaling, self-healing and rollback | IN PROGRESS | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
@@ -74,6 +74,10 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 ## Stage 1 acceptance
 
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
+
+## Stage 3 acceptance
+
+Ten formal evidence reviews accepted within tested scope: requirements, configuration, dependencies, functionality, negative testing, security (nine documented Checkov exceptions), reliability (two healthy tasks across AZs, not failover demonstration), cost (verified footprint, actual billing pending), regression (Project 1 runtime and existing resource status only), final acceptance. Evidence includes zero-change bootstrap and corrected workload plans, BUG-001 through BUG-022 closure, DNS/TLS, network, IAM, WAF, logging and cost/isolation checks recorded below. No claim of exact cost or exhaustive security. Owner requested continuation and clarified unrelated AI chatbot testing is outside scope. Stage 4 begins with read-only preflight; no AWS changes by this update.
 
 ## Change log
 
