@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Owner Cloudflare screenshots confirm scoped CNAME saved, DNS-only and Auto TTL retained; browser screenshot shows expected new application. Owner DNS_FINAL terminal output confirms Google public DNS exact target, HTTPS 200 with TLS validation and both expected content strings, HTTP 301 observed. Authoritative DNS and public redirect destination verification remain pending before BUG-001 closure. Stage 3 formal acceptance remains open; running charges continue.
+
 - 2026-12-25: Owner explicitly approved Stage 3.9 DNS cutover for cloudproject.projectstackhub.com only, to project1-container-web-876924567.us-east-1.elb.amazonaws.com, DNS-only CNAME. Manual Cloudflare edit and public DNS/TLS verification pending; BUG-001 remains open. Preserve all other DNS records.
 
 - 2026-12-25: Stage 3.8 initial runtime acceptance passed per owner evidence runtime-verify-RTDTcI: ECS stable desired/running 2 pending 0, one completed deployment, Fargate tasks in us-east-1a and us-east-1b with approved v4 digest, two healthy targets on 8080, active load balancer across two AZs, pre-cutover HTTPS 200 with valid TLS and expected content, HTTP 301 redirect. Stage 3.9 DNS cutover awaits explicit owner approval. No DNS mutations. Post-deployment security, drift, regression and ten formal audits remain pending. Running costs accrue.
