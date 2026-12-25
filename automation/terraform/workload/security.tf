@@ -11,6 +11,7 @@ resource "aws_security_group" "tasks" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "web" {
+  description        = "Public web listener"
   for_each          = toset(["80", "443"])
   security_group_id = aws_security_group.lb.id
   cidr_ipv4         = "0.0.0.0/0"
@@ -20,6 +21,7 @@ resource "aws_vpc_security_group_ingress_rule" "web" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "lb_tasks" {
+  description                   = "Forward application traffic"
   security_group_id            = aws_security_group.lb.id
   referenced_security_group_id = aws_security_group.tasks.id
   ip_protocol                  = "tcp"
@@ -28,6 +30,7 @@ resource "aws_vpc_security_group_egress_rule" "lb_tasks" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "tasks_lb" {
+  description                   = "Accept load balancer traffic"
   security_group_id            = aws_security_group.tasks.id
   referenced_security_group_id = aws_security_group.lb.id
   ip_protocol                  = "tcp"
@@ -36,6 +39,7 @@ resource "aws_vpc_security_group_ingress_rule" "tasks_lb" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "tasks_endpoints" {
+  description                   = "Access private service endpoints"
   security_group_id            = aws_security_group.tasks.id
   referenced_security_group_id = aws_security_group.endpoints.id
   ip_protocol                  = "tcp"
@@ -44,6 +48,7 @@ resource "aws_vpc_security_group_egress_rule" "tasks_endpoints" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "endpoints_tasks" {
+  description                   = "Accept task HTTPS traffic"
   security_group_id            = aws_security_group.endpoints.id
   referenced_security_group_id = aws_security_group.tasks.id
   ip_protocol                  = "tcp"
@@ -52,6 +57,7 @@ resource "aws_vpc_security_group_ingress_rule" "endpoints_tasks" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "tasks_s3" {
+  description        = "Retrieve ECR image layers"
   security_group_id = aws_security_group.tasks.id
   prefix_list_id    = aws_vpc_endpoint.s3.prefix_list_id
   ip_protocol       = "tcp"
