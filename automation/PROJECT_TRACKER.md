@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 20% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 20 |
-| Known unresolved bugs | 2 (BUG-001 DNS; BUG-005 ECR collision) |
+| Known unresolved bugs | 1 (BUG-001 DNS) |
 | AWS upgrade expenditure | S3 provisioned; account-wide S3 estimated USD 0.0000041257; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -74,6 +74,8 @@ Owner approved deferral on 2026-12-24. Preserve current DNS until replacement ta
 All ten reviews passed within documented scope: requirements, configuration, dependencies, functional, negative, security, reliability, cost, regression and acceptance. Billing evidence is estimated account-wide and delayed; project-specific costs remain pending. Full restoration, independent backup, authenticated HTTP rejection and complete chatbot E2E not demonstrated. BUG-001 remains open with approved Stage 3 closure gate. Stage 2 requires owner approval before starting.
 
 ## Change log
+
+- 2026-12-25: BUG-005 CLOSED within reconciliation scope; Stage 2.4 accepted. Fresh Terraform fmt/validate, account/backend protection, exact two managed resource identities, force_delete false, drift plan exit 0 with no changes, live ECR security, empty image inventory and plan exclusions passed. Earlier lifecycle and CloudTrail evidence retained. Exact earlier provisioning execution unconfirmed. Old create plan superseded; no apply/import/delete performed. Next local Hadolint and Trivy preflight. Stage 2 formal audits remain pending.
 
 - 2026-12-25: BUG-005 diagnostic confirms existing project1-secure-apache created 2026-12-24 19:25:35 UTC via Terraform 1.17.2 / AWS provider 6.75.0, successful CloudTrail creation event, matching project/ManagedBy tags, immutable/AES256/scan-on-push settings, empty images, both intended lifecycle rules, and both expected workload state addresses. Exact prior execution unconfirmed. Do not reapply stale create plan or import/delete repository. Fresh state identity and no-change drift plan required before closure. No AWS changes in diagnostic.
 
