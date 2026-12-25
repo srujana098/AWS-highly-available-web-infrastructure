@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.7.4.1 local validation accepted across resumed tests. BUG-012 closed: fmt and validate passed. Interactive Git pager interrupted initial runtime execution; separate noninteractive retest passed image identity, HTTP 200, read-only root, UID 65534, writable /tmp and protected application file. Evidence runtime-xoF1jy; response SHA256 2e68ca746d36c2ca241386819d8e9e605e88aa5e4c9ec68ac5461dd00c1d78fe. Fargate-compatible writable volume and live runtime verification remain pending. Ten authored Checkov fixes await rescan. No AWS changes.
+
 - 2026-12-25: Batch 1 authored rule descriptions, restricted new VPC default SG, latest Fargate platform and deletion protection. BUG-012 opened after fmt check failed on security.tf; alignment corrected, retest pending. Read-only Apache test not executed. No apply.
 
 - 2026-12-25: Stage 3.7.2–3.7.3 combined retest passed ten checkpoints; BUG-010 and BUG-011 closed within scope. Checkov 3.4.16 offline source baseline: 100 passed, 24 failed, zero skipped/parsing errors, exit 1. Report SHA256 c194faef9598d0c3ccc8997dd66db19815a38b497041657e576099e1d30d1957. Deployment blocked pending disposition and remediation. No AWS changes. Existing ECR/state bucket changes require separate review; single-region scope retained.
