@@ -64,3 +64,8 @@ resource "aws_route_table_association" "private" {
   subnet_id      = each.value.id
   route_table_id = aws_route_table.private[each.key].id
 }
+
+resource "aws_default_security_group" "app" {
+  vpc_id = aws_vpc.app.id
+  tags   = { Name = "project1-restricted-default" }
+}
