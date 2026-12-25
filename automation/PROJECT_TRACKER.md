@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Batch 3 first remediation commit 6424a57 synchronized successfully; clean-tree precheck, fmt and workload validate passed. Access-log versioning, noncurrent expiration and multipart cleanup authored; Checkov rescan pending. Verified outstanding findings remain 16. No AWS apply.
+
 - 2026-12-25: Batch 2 combined validation: Git sync through 4eb2f8e, fmt and bootstrap/workload validate passed. Checkov 152 passed, 16 failed, zero skipped/parsing errors. All six targeted findings resolved; seven original remain and nine new findings introduced. Original baseline 17/24 resolved. Evidence batch2-6v11wS, report SHA256 98bc103db0d4cfd91adb5a615d8a85fe0daac8929abb69c920fb276a409d8021. Batch 2 targeted source fixes verified, overall security gate remains open. Review new WAF, S3 logging and LB findings before Batch 3 disposition; no apply. Scope 31 items and six tools unchanged.
 
 - 2026-12-25: Owner explicitly finalized 31 features and all six security tools. Scope frozen; stage register reconciled. Ten stages, 100 minimum audits and INR 500 target unchanged. Continue Stage 3 Batch 2; no AWS apply authorized.
