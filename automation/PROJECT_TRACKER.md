@@ -86,13 +86,15 @@ Prior premature acceptance is revoked at owner instruction. No Stage 4 execution
 | Dependencies | Provisional | Runtime endpoints, ACM, IAM and image evidence |
 | Functionality | Provisional | HTTPS 200, DNS, two healthy tasks |
 | Negative testing | Provisional | WAF 403 correlated; review stage-specific negative criteria |
-| Security | Pending | Re-run Checkov on corrected ECS configuration; verify nine exact approved exceptions; review endpoint and KMS policy scope |
+| Security | Pending | Final Checkov regression passed (163 pass, 9 exact approved findings, 64 resources, zero skipped/parsing errors); endpoint and KMS policy scope review pending |
 | Reliability | Provisional | Two AZs and stable tasks; failover belongs to Stage 4 |
 | Cost | Pending | Verify current pricing and elapsed deployment estimate against INR 500 target; actual billing delayed |
 | Regression | Pending | Reconcile original main branch and existing resource preservation; no AI chatbot test |
 | Final acceptance | Pending | Consolidated evidence, ten reviews and explicit owner approval |
 
 ## Change log
+
+- 2026-12-25: Step 3.7 final Checkov regression passed per owner evidence checkov-final-pTNW3V at source commit a2d016a. Both Terraform configurations fmt/validate passed; pinned offline scan 163 passed, 9 failed, 0 skipped, 0 parsing errors, 64 resources, exit 1. Exact approved finding set matched, no unexpected or missing findings. SHA256 54bbd19da3d371ed05c0f20806c0866408ae5c7afdf3553b306926062e1b1ae7. No AWS changes. Stage 3 remains unaccepted, Stage 4 held; policy scope, pricing, main preservation and formal reviews pending.
 
 - 2026-12-25: Owner rejected premature Stage 3 acceptance and Stage 4 advancement. Reverted stage register and summary to 3/10 accepted, 30/100 signed off. Stage 4 held. Prior technical evidence retained. No AWS changes. Full conversation beginning not independently retrievable; audit based on available conversation and tracker evidence. Do not interpret routine continuation as stage approval.
 
