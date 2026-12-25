@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Step 4.7.3 diagnostic collection completed, evidence stage4-load-diagnosis-MmCTSX. Peak minute-average CPU 0.368%, below 50% target; 780 load balancer requests, maximum observed target response 0.01251 seconds, no published 5XX/connection/TLS error datapoints (not proof of zero). ECS stable 2/2, healthy targets and HTTPS verified. Individual timeout root cause unresolved; no confirmed infrastructure failure. Public traffic test inconclusive for scaling; do not repeat or increase traffic. Alternative controlled scaling test requires review and owner approval. Formal audits unchanged.
+
 - 2026-12-25: Step 4.7.2 bounded test stopped safely on one urllib timeout after 135.06 seconds; 781 submitted, 780 successful, one error, ECS remained ACTIVE desired/running 2 pending 0. Evidence stage4-load-test-7sW3pW. Scaling test inconclusive; timeout root cause unverified. Read-only metric and activity diagnosis required before any retest. No increased traffic authorized. Formal audits unchanged.
 
 - 2026-12-25: Owner explicitly approved Step 4.7.2 bounded website load test: at most 20 requests/sec, five concurrent requests, five minutes, 6000 requests total, stop on errors, existing scaling maximum four tasks. No security control changes authorized. Test execution and actual scaling evidence pending.
