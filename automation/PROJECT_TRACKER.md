@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-014 incorrect Hadolint registry reference resolved using existing ghcr.io pinned image. V4 identity sha256:8fac0d8584b6ab765c5d190f3bd4b985b418e18878b58094985ffbf8c1866f3e verified; DB fresh until 2026-12-26T01:16:22Z; Hadolint passed, Trivy OS scan zero findings across all severities. Evidence v4-final-PezkpC/trivy-v4.json SHA256 2d8690c6948792e216106423dbb87414e81967724b1c952d53772143012dcdff. ECR v4 push/scan and digest update pending. No AWS changes.
+
 - 2026-12-25: Dockerfile ed734e0 declares /tmp volume with UID/GID 65534 and mode 1777. Local v4 build and named-volume runtime test passed: HTTP 200, nonroot, writable /tmp, protected application file, read-only root, all capabilities dropped, unprivileged, normal Apache logs. Platform manifest sha256:e5cede6af431ea59982b32af556b122ecfd090d915f536a5290ba42518b5784d. Fresh Hadolint/Trivy checks, ECR push and scan, Terraform digest update and actual Fargate runtime verification pending. Existing v3 preserved; no AWS changes.
 
 - 2026-12-25: BUG-013 scanner policy discovery resolved after including JSON files. Pinned Checkov CKV2_AWS_76 graph policy explicitly requires both AWSManagedRulesAnonymousIpList and AWSManagedRulesKnownBadInputsRuleSet for the associated public load balancer. Known Bad Inputs is already configured; Anonymous IP List is absent. Do not add blocking behavior solely to satisfy static scan. Review legitimate VPN/proxy access, cost and scoped exception or intentional rule deployment before disposition. Nine findings remain; no AWS apply.
