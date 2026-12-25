@@ -39,6 +39,10 @@ Owner approved proceeding with the preservation-first alternatives. The nine fin
 | CKV_AWS_144 | aws_s3_bucket.state and aws_s3_bucket.access_logs | Single-region scope; no regional disaster recovery claim. |
 | CKV_AWS_145 | aws_s3_bucket.state and aws_s3_bucket.access_logs | Retain SSE-S3; no customer-managed key claim. |
 | CKV_AWS_18 | aws_s3_bucket.state and aws_s3_bucket.access_logs | Server access logging absent; scoped CloudTrail data events planned for Stage 7, not equivalent coverage. |
-| CKV_AWS_260 | aws_lb_listener.http | Redirect only; verify live HTTP 301 and HTTPS. |
+| CKV_AWS_260 | `aws_vpc_security_group_ingress_rule.web["80"]` | Public port 80 ingress intentionally supports the HTTP listener redirect only; verify live HTTP 301 and HTTPS. |
 
 Deployment remains gated on fresh raw scan review, pricing, state backup, bucket configuration recheck, cleanup procedure and plan integrity. No changes to Project 2. No AWS apply performed by this update.
+
+## Final scan evidence — 2026-12-25
+
+Offline scan of 16 tracked Terraform files returned 163 passed, 9 failed, 0 skipped, 0 parsing errors, 64 resources, exit 1. BUG-017 zero-resource scan symptom resolved using isolated tracked source and offline mode. Final assertion failed because expected CKV_AWS_260 resource was incorrectly recorded as listener rather than ingress rule. Corrected above; exact evidence revalidation and checksum pending. No AWS changes.
