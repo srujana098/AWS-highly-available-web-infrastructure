@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-016 corrected RSA-2048 selection passed; two eligible certificates. Bootstrap plan 2 create/6 no-op; workload 56 create/2 no-op; no update/replacement/deletion actions. Evidence acm-plan-retest-3waB81: bootstrap SHA256 11a9a530cb7a3ec82c7467d2281f7120bd7f90e16f993995771b747ceeac0bbc; workload SHA256 cceaf8d1ce5d9fef0ed06405c853893a874ba941c56ba0c8b4ff690b299f905d. BUG-016 closed. Plan action checks passed, detailed configuration/cost/residual security approval still pending. Bootstrap additions configure existing state bucket; no apply or DNS change.
+
 - 2026-12-25: BUG-015 combined planning regression passed corrected bucket configuration check; closed. BUG-016 certificate selection failed because script expected RSA_2048 instead of ACM response RSA-2048. Diagnostic acm-diagnostic-Lkctzy confirms two exact-domain issued Amazon certificates, RSA-2048, unused, correct account/region, DNS validation successful, expiry 2027-05-12T23:59:59Z. Renewal eligibility INELIGIBLE pending attachment review. Corrected selection and planning regression pending. No apply or DNS changes.
 
 - 2026-12-25: BUG-015 final planning stopped on JSONDecodeError from successful zero-byte S3 notification response. Isolated retest bucket-retest-qaUcLQ verified expected bucket owner, empty notification output, NoSuchLifecycleConfiguration and corrected parsing. Combined planning regression pending; no plans generated in failed run, no AWS mutations.
