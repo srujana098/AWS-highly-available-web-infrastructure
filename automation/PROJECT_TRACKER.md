@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Dockerfile ed734e0 declares /tmp volume with UID/GID 65534 and mode 1777. Local v4 build and named-volume runtime test passed: HTTP 200, nonroot, writable /tmp, protected application file, read-only root, all capabilities dropped, unprivileged, normal Apache logs. Platform manifest sha256:e5cede6af431ea59982b32af556b122ecfd090d915f536a5290ba42518b5784d. Fresh Hadolint/Trivy checks, ECR push and scan, Terraform digest update and actual Fargate runtime verification pending. Existing v3 preserved; no AWS changes.
+
 - 2026-12-25: BUG-013 scanner policy discovery resolved after including JSON files. Pinned Checkov CKV2_AWS_76 graph policy explicitly requires both AWSManagedRulesAnonymousIpList and AWSManagedRulesKnownBadInputsRuleSet for the associated public load balancer. Known Bad Inputs is already configured; Anonymous IP List is absent. Do not add blocking behavior solely to satisfy static scan. Review legitimate VPN/proxy access, cost and scoped exception or intentional rule deployment before disposition. Nine findings remain; no AWS apply.
 
 - 2026-12-25: Batch 3 rescan through b1e789a: fmt and both Terraform validations passed; Checkov 163 passed, 9 failed, zero skipped/parsing errors. Seven targeted findings resolved, zero new failures. CKV2_AWS_76 remains despite CKV_AWS_192 passing; investigate graph check before disposition. Remaining nine findings: CKV2_AWS_76, CKV_AWS_136, CKV_AWS_144 x2, CKV_AWS_145 x2, CKV_AWS_18 x2, CKV_AWS_260. Evidence batch3-eEsN5Z report SHA256 836469c9ade17acf04af02dd04f9d29a32a631e8cff9d32ea988def1ada6e665. No apply; exceptions not approved. Scope unchanged.
