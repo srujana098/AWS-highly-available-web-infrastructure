@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Batch 3 rescan through b1e789a: fmt and both Terraform validations passed; Checkov 163 passed, 9 failed, zero skipped/parsing errors. Seven targeted findings resolved, zero new failures. CKV2_AWS_76 remains despite CKV_AWS_192 passing; investigate graph check before disposition. Remaining nine findings: CKV2_AWS_76, CKV_AWS_136, CKV_AWS_144 x2, CKV_AWS_145 x2, CKV_AWS_18 x2, CKV_AWS_260. Evidence batch3-eEsN5Z report SHA256 836469c9ade17acf04af02dd04f9d29a32a631e8cff9d32ea988def1ada6e665. No apply; exceptions not approved. Scope unchanged.
+
 - 2026-12-25: Batch 3 source changes: Known Bad Inputs WAF rule 09cf39b; scoped WAF KMS and logging 7de15c2/64435f1; state EventBridge notification and incomplete-upload-only lifecycle d14b320; access-log EventBridge notification 1b8ddef. Eight of 16 outstanding findings targeted including earlier access-log versioning and multipart cleanup; no new scan evidence yet. Bootstrap changes require separate reviewed plan and existing notification/lifecycle inventory before apply. Preserve state versions and ECR repository. Remaining eight findings require remediation or owner-reviewed exceptions. No apply.
 
 - 2026-12-25: Batch 3 first remediation commit 6424a57 synchronized successfully; clean-tree precheck, fmt and workload validate passed. Access-log versioning, noncurrent expiration and multipart cleanup authored; Checkov rescan pending. Verified outstanding findings remain 16. No AWS apply.
