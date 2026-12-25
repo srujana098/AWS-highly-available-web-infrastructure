@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.1.1 preflight completed, 12 checkpoints returned successfully. Six AZs, required endpoint services in both selected AZs, Fargate quota 30 vCPU, two issued unused ACM certificates, approved ECR release, existing project baseline unchanged. BUG-001 stale DNS persists. Proposed isolated VPC 10.20.0.0/16 with public 10.20.1.0/24 and 10.20.2.0/24, private 10.20.11.0/24 and 10.20.12.0/24. Published AWS pricing reviewed: illustrative base USD 0.117185/hour, INR 149.34 for 12 hours at assumed INR90/USD plus 18% tax, excluding variable charges and later services. Proposed 12-hour test window, not deployment authorization. IAM review and final deployment cost gate pending.
+
 - 2026-12-25: Owner approved proceeding to Stage 3.1 architecture and cost preflight. No infrastructure deployment authorized by this step; pricing, permissions, network and certificate checks pending. BUG-001 closure remains mandatory before Stage 3 acceptance.
 
 - 2026-12-25: Stage 2 accepted within tested scope, ten formal reviews signed off. Final evidence verified, ECR and Trivy zero findings, lifecycle unchanged, no-change Terraform plan, original main unchanged, KB ACTIVE, security stack UPDATE_COMPLETE, original ASG 0/0/0, ECS and load balancers zero. Estimated account-wide net USD -0.0000003108; current cost review passed, future deployment pricing pending. Cached layers possible, no continuous scan or cold pull proof; pipeline gate negative tests deferred to Stage 8. BUG-001 remains approved deferral to Stage 3. Stage 3 not started; owner approval and pricing review required before deployment.
