@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- 2026-12-25: Step 4.7.2 bounded test stopped safely on one urllib timeout after 135.06 seconds; 781 submitted, 780 successful, one error, ECS remained ACTIVE desired/running 2 pending 0. Evidence stage4-load-test-7sW3pW. Scaling test inconclusive; timeout root cause unverified. Read-only metric and activity diagnosis required before any retest. No increased traffic authorized. Formal audits unchanged.
+
 - 2026-12-25: Owner explicitly approved Step 4.7.2 bounded website load test: at most 20 requests/sec, five concurrent requests, five minutes, 6000 requests total, stop on errors, existing scaling maximum four tasks. No security control changes authorized. Test execution and actual scaling evidence pending.
 
 - 2026-12-25: Step 4.7.1 baseline passed, evidence stage4-scaling-baseline-A0P8SZ. 14 CPU datapoints, latest average 0.027%; high alarm >50% for 3 one-minute periods, low alarm <45% for 15 one-minute periods. Scaling activity Failed with AlreadyAtMinCapacity (2), expected minimum-bound protection, not a deployment bug. ECS stable 2/2. Actual scale-out and scale-in remain pending; bounded workload test required. No AWS mutation during baseline. Formal audits unchanged.
