@@ -10,6 +10,7 @@ resource "aws_lb" "app" {
   security_groups            = [aws_security_group.lb.id]
   subnets                    = [for subnet in aws_subnet.public : subnet.id]
   drop_invalid_header_fields = true
+  enable_deletion_protection = true
 
   depends_on = [aws_route.public_internet, aws_route_table_association.public]
 }
@@ -65,7 +66,7 @@ resource "aws_ecs_service" "app" {
   task_definition                   = aws_ecs_task_definition.app.arn
   desired_count                     = 2
   launch_type                       = "FARGATE"
-  platform_version                  = "1.4.0"
+  platform_version                  = "LATEST"
   health_check_grace_period_seconds = 60
   availability_zone_rebalancing     = "ENABLED"
 
