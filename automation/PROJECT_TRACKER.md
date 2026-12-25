@@ -96,6 +96,8 @@ All ten Stage 3 reviews are signed off within documented scope; overall 40/100. 
 
 ## Change log
 
+- BUG-023 CLOSED in tested scope: local retest stage4-local-cpu-retest-ZFoWf8 passed safe optional metadata parsing, approved image prefix, command availability, 10 security assertions, five CPU samples 24.80–25.19% Docker CPU at 0.25 vCPU quota, expected timeout termination 137 with container exit 0 and no OOM, cleanup. No AWS changes. Local Apache coexistence rehearsal pending; actual ECS scaling not demonstrated. 23/23 recorded technical bugs resolved, separate client timeout observation remains unresolved. Formal audits unchanged.
+
 - BUG-023 OPEN: local CPU rehearsal stage4-local-cpu-5i2SSi stopped at Docker inspect template because optional Config.Entrypoint absent. Assistant verification-script defect, not confirmed image defect. No workload started or AWS changes. Corrected JSON parsing and local retest required; formal audits unchanged.
 
 - Step 4.7.4 initial feasibility collection passed: stage4-cpu-feasibility-reekrp. Revision 1, approved v4 digest, 256 CPU/512 MiB, nonroot, read-only, all capabilities dropped, no task role, ECS Exec disabled, private networking, local image available and HTTPS healthy. Local isolated bounded CPU workload rehearsal next; no AWS changes authorized or made. Actual scaling pending.
