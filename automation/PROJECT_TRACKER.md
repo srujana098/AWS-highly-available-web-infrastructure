@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: BUG-010 opened during Stage 3.7.2: pinned Checkov image pull succeeded with expected digest, but exact RepoDigests string assertion failed. Repository-name normalization suspected, not confirmed. Version and baseline scan not executed. Retest must verify normalized repository and exact digest before scanner execution. No apply.
+
 - 2026-12-25: Stage 3.7.1 Checkov preflight passed eight execution checkpoints. Release 3.4.16 and linux/amd64 registry manifest sha256:760dcad40676ef6f792317bbbbb4cc2558b423c81e2189cc4cbbfbb513d75030 verified from owner output; five configuration hashes unchanged, Terraform valid, Docker 29.10.2 available. Signature/provenance verification not performed. No apply. Combined scanner setup and baseline scan pending.
 
 - 2026-12-25: Stage 3.6 passed nine execution checkpoints: 38 creates, zero updates/deletes, ECR unchanged, two suitable issued certificates, selected certificate expires 2027-05-12 and renewal currently INELIGIBLE; HTTPS redirect, target health configuration and two private desired tasks verified in plan only. Stage 3.7 Checkov baseline pending. No apply or DNS change. Final pricing and runtime checks pending.
