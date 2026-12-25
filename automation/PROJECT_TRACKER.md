@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: V4 final verification passed: Git sync, recursive fmt, both Terraform validates, exact ECS digest, temporary ECR authentication directory absent, clean working tree. No apply. Stage 3.7 remains active; WAF delivery permissions, residual Checkov review, pricing and final plans pending.
+
 - 2026-12-25: V4 ECR release push and ten checkpoints passed; immutable release-stage2-v4 digest sha256:e5cede6af431ea59982b32af556b122ecfd090d915f536a5290ba42518b5784d verified, v3 preserved, ECR scan COMPLETE zero findings. Evidence ecr-v4-DRHrhy/ecr-v4-scan.json SHA256 60820ddb1ca32fac400c2d23b474fb43d74d8bac503fd51c563eec3887983266. ECS source digest updated commit 79d1beb; validation pending. Platform-only push excludes attestations. Temporary Docker auth cleanup intended by shell trap, not independently verified. No Terraform apply. Remaining deployment gates unchanged.
 
 - 2026-12-25: BUG-014 incorrect Hadolint registry reference resolved using existing ghcr.io pinned image. V4 identity sha256:8fac0d8584b6ab765c5d190f3bd4b985b418e18878b58094985ffbf8c1866f3e verified; DB fresh until 2026-12-26T01:16:22Z; Hadolint passed, Trivy OS scan zero findings across all severities. Evidence v4-final-PezkpC/trivy-v4.json SHA256 2d8690c6948792e216106423dbb87414e81967724b1c952d53772143012dcdff. ECR v4 push/scan and digest update pending. No AWS changes.
