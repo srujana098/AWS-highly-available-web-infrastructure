@@ -77,6 +77,8 @@ All ten reviews passed within documented scope: requirements, configuration, dep
 
 ## Change log
 
+- 2026-12-25: Stage 3.7.4.2 local Docker volume test passed HTTP 200, non-root write/delete in /tmp, protected app file and read-only root. Evidence volume-f0q5tB. Authored ECS read-only root and task-scoped writable /tmp volume; Terraform validation, Checkov rescan and live Fargate permission verification pending. No AWS apply.
+
 - 2026-12-25: Stage 3.7.4.1 local validation accepted across resumed tests. BUG-012 closed: fmt and validate passed. Interactive Git pager interrupted initial runtime execution; separate noninteractive retest passed image identity, HTTP 200, read-only root, UID 65534, writable /tmp and protected application file. Evidence runtime-xoF1jy; response SHA256 2e68ca746d36c2ca241386819d8e9e605e88aa5e4c9ec68ac5461dd00c1d78fe. Fargate-compatible writable volume and live runtime verification remain pending. Ten authored Checkov fixes await rescan. No AWS changes.
 
 - 2026-12-25: Batch 1 authored rule descriptions, restricted new VPC default SG, latest Fargate platform and deletion protection. BUG-012 opened after fmt check failed on security.tf; alignment corrected, retest pending. Read-only Apache test not executed. No apply.
