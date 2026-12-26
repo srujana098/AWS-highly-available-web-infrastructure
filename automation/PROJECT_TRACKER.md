@@ -1,6 +1,6 @@
 # Secure and Automated AWS Container Infrastructure — Project Tracker
 
-Last updated: 2026-12-25 (IST)
+Last updated: 2026-12-26 (IST)
 
 This tracker is the current proposed Fargate upgrade roadmap and supersedes the earlier eight-stage EC2-oriented roadmap in PLAN.md. The original project and main branch remain unchanged.
 
@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 40% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 40 |
-| Known unresolved bugs | 0 of 22 recorded bugs (tested scope) |
+| Known unresolved bugs | 1 of 25 recorded (24 resolved; BUG-025 test-reporting discrepancy under evidence review) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -25,7 +25,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
-| 4 | Scaling, self-healing and rollback | IN PROGRESS — preflight only | 0/10 | Scale-out/in, replacement and rollback demonstrated |
+| 4 | Scaling, self-healing and rollback | IN PROGRESS — automatic scaling demonstrated; evidence reconciliation pending | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
@@ -95,6 +95,10 @@ Prior premature acceptance was revoked. Following final evidence reviews, owner 
 All ten Stage 3 reviews are signed off within documented scope; overall 40/100. Actual billing reconciliation remains outstanding. Current pricing correction: https://aws.amazon.com/waf/pricing/ explicitly states USD 0.01/protected resource/hour starts February 1 2027; December 2026 uses USD 5 ACL + USD 1 per managed group monthly prorated, plus requests. Previous rate was prematurely applied. Other base rates remain planning assumptions; no exact bill or hard cap claim. At assumed INR 90/USD and 18% tax, base approximately INR 13.45/hour, INR 323/24h before variable costs. Running charges continue.
 
 ## Change log
+
+- 2026-12-26: Step 4.7 corrected actual AWS CPU test evidence `stage4-corrected-aws-cpu-J0qny8`: peak service average CPU 99.97944%; high alarm triggered the existing 50% target tracking policy to set desired count to 4 at 07:20:29 UTC; low alarm triggered successful changes to 3 at 07:40:41 UTC and 2 at 07:43:41 UTC. Sampled service desired/running and healthy target counts reached 4/4 and returned to 2/2 before original revision restoration; sampled HTTPS checks passed. No manual desired-count cleanup required. Original revision restored healthy; temporary revision 4 deregistered. Autoscaling behavior demonstrated by AWS activity history and independent monitoring, not just rolling-deployment overlap. BUG-025 OPEN: test summary incorrectly reported cycle incomplete because an additional stabilization predicate did not pass before the fixed cutoff; exact predicate requires saved timeline reconciliation (possible deregistration/draining lag). Do not rerun the CPU workload solely for the reporting discrepancy. Read-only evidence validation, temporary revision 2/3 disposition, Terraform drift check, self-healing, automatic rollback, and ten Stage 4 formal audits remain pending. No new AWS mutation by tracker update. Stage acceptance remains 4/10; 40/100 formal audits.
+
+- 2026-12-26: Owner approved corrected delayed workload approach. Local evidence `stage4-delayed-cpu-H76QLD`: 28-second delay, 30-second bounded workload, peak Docker CPU 24.96%, three matching website samples, clean termination, expired deadline negative test, security and cleanup passed. No AWS changes in local rehearsal.
 
 - Step 4.7 per-task diagnosis PASS: stage4-task-cpu-X8Ufzn, 41 task metric events. Revision 3 two tasks near 256/256 CPU units while two idle revision 1 tasks remained represented in metrics through 19:43 UTC; 19:44 three task samples, 19:45 two partial workload samples. This explains service average dilution near 50% and only two consecutive above-threshold periods. No demonstrated scaling policy defect. Proposed next test: delay bounded CPU workload until after rolling deployment settles, preserve 50% target and all security settings; revised timing requires owner approval. No AWS mutation.
 
