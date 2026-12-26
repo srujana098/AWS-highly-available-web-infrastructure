@@ -83,9 +83,10 @@ resource "aws_ecs_service" "app" {
     rollback = true
   }
 
-  # Application Auto Scaling owns the runtime desired count.
+  # Application Auto Scaling owns desired count; approved releases own the task revision.
+  # Terraform retains the bootstrap task definition for infrastructure creation.
   lifecycle {
-    ignore_changes = [desired_count]
+    ignore_changes = [desired_count, task_definition]
   }
 
   network_configuration {
