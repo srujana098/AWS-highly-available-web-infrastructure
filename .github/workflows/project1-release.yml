@@ -1,0 +1,84 @@
+name: Project 1 approved release
+"on":
+  push:
+    branches: [feature/terraform-docker-automation]
+    paths:
+      - 'automation/release/request.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project1-release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Security gates before release
+    uses: ./.github/workflows/project1-ci.yml
+    with:
+      export_release_image: true
+    permissions:
+      contents: read
+
+  release:
+    name: Owner-approved OIDC release
+    needs: ci
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/terraform-docker-automation' }}
+    environment: project1-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_PAGER: ""
+      AWS_MAX_ATTEMPTS: "2"
+      AWS_DEFAULT_REGION: us-east-1
+    steps:
+      - name: Checkout exact release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download same-run scanned image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # verified v8
+        with:
+          name: project1-scanned-image-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/project1-release-image
+          digest-mismatch: error
+      - name: Verify artifact and image before obtaining AWS credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c 'import json; from pathlib import Path; r=json.loads(Path("automation/release/request.json").read_text()); assert r.get("release") is True and isinstance(r.get("request"), str) and r["request"].strip()'
+          cd "$RUNNER_TEMP/project1-release-image"
+          test "$(wc -l < project1-image.tar.sha256)" = 1
+          grep -Eq '^[a-f0-9]{64}  project1-image\.tar$' project1-image.tar.sha256
+          sha256sum --check --strict project1-image.tar.sha256
+          test "$(wc -l < project1-image-id.txt)" = 1
+          grep -Eq '^sha256:[a-f0-9]{64}$' project1-image-id.txt
+          image_id=$(cat project1-image-id.txt)
+          docker load --input project1-image.tar
+          test "$(docker image inspect --format '{{.Id}} {{.Os}} {{.Architecture}}' project1-ci:local)" = "$image_id linux amd64"
+          printf 'SCANNED_IMAGE_ID=%s\n' "$image_id" >> "$GITHUB_ENV"
+      - name: Obtain temporary AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # verified v6
+        with:
+          role-to-assume: ${{ secrets.AWS_RELEASE_ROLE_ARN }}
+          allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
+          mask-aws-account-id: true
+          aws-region: us-east-1
+          role-duration-seconds: 1800
+          role-session-name: project1-${{ github.run_id }}-${{ github.run_attempt }}
+          unset-current-credentials: true
+          action-timeout-s: 120
+      - name: Publish scanned image and deploy exact digest
+        shell: bash
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          DOCKER_CONFIG: ${{ runner.temp }}/project1-docker-auth
+        run: |
+          set -euo pipefail
+          mkdir -m 700 -p "$DOCKER_CONFIG"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          python3 -u automation/release/release.py
