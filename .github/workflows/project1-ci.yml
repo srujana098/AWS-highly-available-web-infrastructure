@@ -1,11 +1,17 @@
 name: Project 1 secure CI
 "on":
+  workflow_call:
+    inputs:
+      export_release_image:
+        type: boolean
+        default: false
   push:
     branches: [feature/terraform-docker-automation]
     paths:
       - 'automation/app/**'
       - 'automation/terraform/**'
       - 'automation/ci/**'
+      - 'automation/release/**'
       - '.github/workflows/**'
   pull_request:
     branches: [feature/terraform-docker-automation]
@@ -13,13 +19,14 @@ name: Project 1 secure CI
       - 'automation/app/**'
       - 'automation/terraform/**'
       - 'automation/ci/**'
+      - 'automation/release/**'
       - '.github/workflows/**'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: project1-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -38,7 +45,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Test exact Checkov exception gate
+      - name: Test security and release guards
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -m unittest discover -s automation/ci -v
       - name: Hadolint Dockerfile
@@ -129,3 +136,23 @@ jobs:
             aquasec/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c \
             image --input /image.tar --scanners vuln --severity HIGH,CRITICAL \
             --exit-code 1 --ignore-unfixed=false
+      - name: Record exact scanned image identity
+        if: ${{ inputs.export_release_image == true && github.event_name == 'push' && github.ref == 'refs/heads/feature/terraform-docker-automation' }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          sha256sum project1-image.tar > project1-image.tar.sha256
+          docker image inspect --format '{{.Id}}' project1-ci:local > project1-image-id.txt
+          grep -Eq '^sha256:[a-f0-9]{64}$' project1-image-id.txt
+      - name: Export scanned image for this run only
+        if: ${{ inputs.export_release_image == true && github.event_name == 'push' && github.ref == 'refs/heads/feature/terraform-docker-automation' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # verified v7
+        with:
+          name: project1-scanned-image-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/project1-image.tar
+            ${{ runner.temp }}/project1-image.tar.sha256
+            ${{ runner.temp }}/project1-image-id.txt
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
