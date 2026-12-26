@@ -1,6 +1,6 @@
 # Stage 5 — Secure CI/CD implementation plan
 
-Status: **IN PROGRESS — steps 5.1–5.6 verified; 5.7 implementation committed, [credential-free CI retest passed](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940138170); environment identifiers and zero-change Terraform plan pending.** Stage 4 accepted on 2026-12-26. Owner executed the approved IAM-only Terraform apply (3 added, 0 changed, 0 destroyed), exact policy/trust and original healthy service verified. No live release yet.
+Status: **IN PROGRESS — steps 5.1–5.6 verified; 5.7 implementation committed, [credential-free CI retest passed](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940138170); both environment secret names confirmed by owner screenshot. Zero-change Terraform plan pending.** Stage 4 accepted on 2026-12-26. Owner executed the approved IAM-only Terraform apply (3 added, 0 changed, 0 destroyed), exact policy/trust and original healthy service verified. No live release yet.
 
 ## Goal and constraints
 
@@ -45,7 +45,7 @@ Implementation must stay in the feature branch and begin credential-free. Stage 
 
 ## Release operation after Stage 5.6
 
-- The protected environment needs two identifiers as **environment secrets**: `AWS_ACCOUNT_ID` and `AWS_RELEASE_ROLE_ARN`. No long-lived AWS access keys.
+- The protected environment lists the two expected **environment secrets**: `AWS_ACCOUNT_ID` and `AWS_RELEASE_ROLE_ARN`. The screenshot verifies names only. The first approved run will test the saved values. No long-lived AWS access keys.
 - Release workflow is triggered only by a feature-branch push changing `automation/release/request.json`; the request is deliberately absent until the owner authorizes the first release. Ordinary branch CI never assumes AWS credentials.
 - Release reuses same-commit CI using GitHub's recommended self-repository syntax. After successful Trivy scan, CI uploads the Linux AMD64 tar archive, SHA-256 checksum and image ID for the same run, retained for one day. Release verifies the artifact before obtaining temporary OIDC credentials. Re-run all jobs if the artifact has expired or the run attempt changes.
 - The workflow uses exact upstream action commits for checkout, artifact upload/download and AWS OIDC; no secret values in Git. The script preserves the bootstrap and current known-good image digests with a conservative five-release retention guard, and refuses to deploy if either could expire. Further release retention changes require review.
@@ -53,3 +53,5 @@ Implementation must stay in the feature branch and begin credential-free. Stage 
 - ECS update changes only the task-definition pointer after preflight and image-only registration verification. Native deployment circuit breaker remains enabled. No scripted manual rollback. A timeout or failed HTTPS sample is not reported as success; inspect service state before retry.
 - Terraform service lifecycle ignores only desired count and task-definition pointer. Verify a zero-change plan before first release; no Terraform apply required for this configuration-only handoff. Recreating the service would start the original Terraform-managed revision, so preserve its image and document recovery.
 - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax ; https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html ; https://github.com/actions/upload-artifact ; https://github.com/actions/download-artifact ; https://github.com/aws-actions/configure-aws-credentials .
+
+The owner can run `bash automation/verify/stage5-plan.sh /path/to/approved/plan.json` from the clean, synchronized feature branch in the initialized Terraform clone. Use the private Stage 5.6 IAM plan JSON as input. The helper checks the active AWS account, validates the Terraform configuration, requires a no-change plan, and separately checks the original service revision and running count. Only the short terminal summary should be shared. Keep the plan, state and logs private.
