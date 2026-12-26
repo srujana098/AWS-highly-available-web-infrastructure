@@ -60,9 +60,9 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           docker run --rm --network none \
-            -v "$GITHUB_WORKSPACE/.github/workflows:/workflows:ro" \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
             ghcr.io/zizmorcore/zizmor@sha256:cfc533b8fa781c51c6fb4085057945bc3eebb6b6e8a25ab7daa85c885f071269 \
-            --offline --strict-collection /workflows
+            --offline --strict-collection /repo
       - name: Checkov Terraform (exact approved findings only)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
@@ -72,7 +72,7 @@ jobs:
             --entrypoint checkov \
             bridgecrew/checkov@sha256:760dcad40676ef6f792317bbbbb4cc2558b423c81e2189cc4cbbfbb513d75030 \
             --skip-download --download-external-modules false \
-            --framework terraform --directory /scan --output json --quiet \
+            --framework terraform --directory /scan --output json \
             > "$RUNNER_TEMP/checkov.json" || rc=$?
           python3 automation/ci/checkov_gate.py "$RUNNER_TEMP/checkov.json" "$rc"
 
