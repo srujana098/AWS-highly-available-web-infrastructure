@@ -1,6 +1,6 @@
 # Secure and Automated AWS Container Infrastructure — Project Tracker
 
-Last updated: 2026-12-26 (IST)
+Last updated: 2026-12-27 (IST)
 
 This tracker is the current proposed Fargate upgrade roadmap and supersedes the earlier eight-stage EC2-oriented roadmap in PLAN.md. The original project and main branch remain unchanged.
 
@@ -114,6 +114,8 @@ All ten implementation steps are complete within the tested scope, including cle
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
 ## Change log
+
+- 2026-12-27: Stage 5.7 owner screenshot shows both expected environment secret names, AWS_ACCOUNT_ID and AWS_RELEASE_ROLE_ARN, matching the protected project1-release job. Values are hidden. No live exchange or deployment inferred. Added the local pre-release plan helper under automation/verify. Five mocked checks passed covering no change, proposed changes, plan error, wrong account and unexpected ECS revision. Owner-side live Terraform plan and service check remain pending. No release requested. Implementation 6/10 and formal Stage 5 reviews 0/10 remain unchanged.
 
 - 2026-12-26: Stage 5.7 guarded release implementation committed to feature branch: same-run scanned-image artifact, checksum and image ID verification, protected OIDC-only release job, immutable ECR tag and digest/config verification, ECR scan and retention gate, image-only task registration, ECS rolling-deployment monitoring and native rollback guard, narrow Terraform service task-definition ownership handoff. Twelve pure release guard tests passed; existing ten Checkov gate tests included (22 unit tests). BUG-029: first CI [51940007503](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940007503) blocked local reusable-workflow syntax on Zizmor self-repository rule; fixed using officially recommended same-commit self-repository syntax (no suppression). Retest [51940138170](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940138170) passed both jobs, all five scans and smoke/negative fixtures; ordinary CI skipped release artifact export as intended. 29/29 recorded technical bugs closed in tested scope. Release trigger request is absent; no cloud credential exchange, ECR upload or AWS service deployment occurred. Owner environment identifiers and zero-change Terraform plan pending before 5.7 completion; live artifact and release behavior unverified. Formal audits remain 50/100; five stages accepted.
 
