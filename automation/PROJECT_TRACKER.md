@@ -25,7 +25,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
-| 4 | Scaling, self-healing and rollback | IN PROGRESS — Steps 4.7–4.9 verified; final audits and acceptance pending | 0/10 | Scale-out/in, replacement and rollback demonstrated |
+| 4 | Scaling, self-healing and rollback | TECHNICAL WORK COMPLETE — owner acceptance / cost limitation pending | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
@@ -94,7 +94,28 @@ Prior premature acceptance was revoked. Following final evidence reviews, owner 
 
 All ten Stage 3 reviews are signed off within documented scope; overall 40/100. Actual billing reconciliation remains outstanding. Current pricing correction: https://aws.amazon.com/waf/pricing/ explicitly states USD 0.01/protected resource/hour starts February 1 2027; December 2026 uses USD 5 ACL + USD 1 per managed group monthly prorated, plus requests. Previous rate was prematurely applied. Other base rates remain planning assumptions; no exact bill or hard cap claim. At assumed INR 90/USD and 18% tax, base approximately INR 13.45/hour, INR 323/24h before variable costs. Running charges continue.
 
+## Stage 4 final acceptance review — PENDING OWNER ACCEPTANCE
+
+All ten implementation steps are complete within the tested scope, including cleanup. Eight evidence reviews passed; cost limitation and explicit final acceptance remain pending. No Stage 5 execution authorized yet.
+
+| Review | Status | Evidence / remaining gate |
+|---|---|---|
+| Requirements | PASS | Original 50% CPU policy, 2–4 tasks, self-healing and circuit breaker rollback demonstrated; no scope expansion |
+| Configuration | PASS | stage4-final-audit-k1pbvm: fmt/validate, plan exit 0, zero proposed mutations, exact state/lineage equality; stage4-final-cleanup-l2AXbF: single refresh record classified as tags metadata only, capacity unchanged |
+| Dependencies | PASS | Two running revision 1 tasks across two AZs, both healthy targets, private networking and HTTPS verified |
+| Functionality | PASS | stage4-scaling-final-frF833: AWS policy activity sequence 2→4→3→2, peak CPU 99.97944%, 108 passing sampled website checks |
+| Negative testing | PASS | stage4-delayed-cpu-H76QLD expired deadline negative test; stage4-automatic-rollback-ivUxz5 intentional container health-check failure, breaker threshold 3, ROLLBACK_SUCCESSFUL |
+| Security | PASS with existing scoped exceptions | stage4-checkov-rqYBCB 163 passed/9 previously approved findings, no unexpected findings; live nonroot/read-only/caps dropped/private networking/pinned image, ECS Exec disabled; no new exception approved |
+| Reliability | PASS within tested scope | stage4-self-healing-jhkEue automatic replacement, 66 sampled checks; stage4-automatic-rollback-ivUxz5 automatic rollback, 158 sampled checks; no observed website failures during those tests; not an absolute availability guarantee |
+| Cost | PENDING owner disposition | Prior owner-approved INR 500 planning target and Stage 3 estimate limitations retained; temporary Fargate/monitoring and ongoing baseline charges incurred, actual project-specific bill not verified; final billing reconciliation deferred at prior owner instruction |
+| Regression | PASS within tested scope | stage4-final-audit-k1pbvm: website, original service, Bedrock KB ACTIVE, AI security stack UPDATE_COMPLETE; stage4-final-cleanup-l2AXbF only original revision 1 ACTIVE, two healthy tasks; no full chatbot E2E claim |
+| Final acceptance | PENDING | Owner must explicitly accept Stage 4 tested scope, billing limitation and authorize Stage 5 |
+
+25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 40/100 formal audits signed off overall; Stage 4 evidence reviewed but not signed off pending approval. No Terraform apply needed.
+
 ## Change log
+
+- 2026-12-26: Step 4.10 cleanup and drift classification PASS, evidence `stage4-final-cleanup-l2AXbF`: one refresh drift record only tags metadata (None to structured value; detailed tag values kept private), min/max unchanged; no proposed Terraform mutations in prior final plan. Temporary revisions 2 and 3 verified expired and not referenced by any enumerated active ECS services/tasks in region, deregistered to INACTIVE, not deleted. Only revision 1 remains ACTIVE and original service 2/2 healthy with HTTPS passing. Consolidated eight evidence reviews PASS; cost limitation and final owner acceptance pending. Stage 4 implementation 10/10 complete; accepted stages remain 4/10 and formal signoff remains 40/100 until explicit owner acceptance. No AWS changes by tracker update.
 
 - 2026-12-26: Step 4.10 final audit collection `stage4-final-audit-k1pbvm`: original revision/security, two healthy tasks across two AZs, original scaling policy, self-healing/rollback evidence, HTTPS, Bedrock KB ACTIVE and AI security stack UPDATE_COMPLETE verified. Terraform fmt/validate and prior approved plan checksum/input recovery passed. Fresh plan exit 0, zero proposed resource mutations, one refreshed drift record for `aws_appautoscaling_target.app` (field-level classification pending); state JSON and lineage exactly unchanged versus pre-test backup. Active task revisions 1, 2, 3 (2/3 temporary test-only revisions pending safe deregistration). No AWS infrastructure applied. Stage 4 remains 9/10 implementation pending cleanup, drift classification, ten formal audit dispositions and explicit owner acceptance; 40/100 formal reviews signed off overall.
 
