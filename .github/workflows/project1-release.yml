@@ -15,7 +15,7 @@ concurrency:
 jobs:
   ci:
     name: Security gates before release
-    uses: ./.github/workflows/project1-ci.yml
+    uses: $/.github/workflows/project1-ci.yml
     with:
       export_release_image: true
     permissions:
@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Download same-run scanned image
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # verified v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: project1-scanned-image-${{ github.run_attempt }}
           path: ${{ runner.temp }}/project1-release-image
@@ -62,7 +62,7 @@ jobs:
           test "$(docker image inspect --format '{{.Id}} {{.Os}} {{.Architecture}}' project1-ci:local)" = "$image_id linux amd64"
           printf 'SCANNED_IMAGE_ID=%s\n' "$image_id" >> "$GITHUB_ENV"
       - name: Obtain temporary AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # verified v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_RELEASE_ROLE_ARN }}
           allowed-account-ids: ${{ secrets.AWS_ACCOUNT_ID }}
