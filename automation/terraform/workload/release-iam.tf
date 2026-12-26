@@ -2,6 +2,7 @@
 # The account ID is derived from the existing guarded provider input, not committed.
 locals {
   github_release_subject = "repo:srujana098@185207453/AWS-highly-available-web-infrastructure@1438212941:environment:project1-release"
+  github_provider_arn    = "arn:aws:iam::${var.expected_account_id}:oidc-provider/token.actions.githubusercontent.com"
   release_task_family    = "arn:aws:ecs:us-east-1:${var.expected_account_id}:task-definition/${aws_ecs_task_definition.app.family}:*"
 }
 
@@ -21,12 +22,15 @@ resource "aws_iam_role" "github_release" {
   description          = "Approved GitHub Actions releases for Project 1 only"
   max_session_duration = 3600
 
+  # Deterministic ARN keeps the complete trust document reviewable before apply.
+  depends_on = [aws_iam_openid_connect_provider.github]
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Action    = "sts:AssumeRoleWithWebIdentity"
-      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
+      Principal = { Federated = local.github_provider_arn }
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
