@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 50% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 50 |
-| Known unresolved bugs | 0 of 25 recorded (tested scope; separate client timeout observation remains unclassified) |
+| Known unresolved bugs | 0 of 27 recorded (tested scope; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -26,7 +26,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — preflight and design | 0/10 | Secure automated deployment and blocking security gates verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — credential-free CI verified (4/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
@@ -114,6 +114,8 @@ All ten implementation steps are complete within the tested scope, including cle
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
 ## Change log
+
+- 2026-12-26: Stage 5.1–5.4 complete within credential-free CI scope. Owner preflight `stage5-preflight-2IDQJO`: no existing GitHub OIDC provider/release role, ECR immutable and scan-on-push enabled, service 2/2 healthy website PASS. Five scanners pinned by image digest, checkout pinned to full action SHA, read-only GitHub permissions, no AWS credentials. First CI run [51932142801](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51932142801) caught BUG-026 (Zizmor mounted a non-discoverable workflow directory) and BUG-027 (Checkov quiet JSON excluded passed checks needed by exact gate). Corrected root collection and full JSON output without weakening gates; [51932275072](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51932275072) passed both jobs, all five scanners, 8 gate unit tests, hardened Apache smoke test; Gitleaks reported no leaks in 229 scanned commits, Checkov 163 passed/9 exact approved findings/66 resources/0 skipped/0 parsing errors. Final [51932446576](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51932446576) passed both jobs and additionally verified a harmless insecure Dockerfile fixture was blocked (DL3007 and DL3018; never built/deployed). BUG-026 and BUG-027 CLOSED in tested scope, 27/27 recorded bugs closed. No ECR push, AWS changes, OIDC role, or release yet. Stage 5.5 protected environment and verified OIDC subject next; broader negative testing remains for Stage 8. Formal acceptance unchanged: 5/10 stages and 50/100 formal reviews.
 
 - 2026-12-26: Owner explicitly approved Stage 4 closure and starting Stage 5 following the request to defer actual billing reconciliation until project ending. Stage 4 ten formal reviews signed off; 5/10 accepted stages, 50/100 formal audits, 25/25 tracked technical bugs closed within tested scope. Stage 5 preflight and design started. Main branch unchanged (verified current main SHA matches prior baseline). Repository public and feature branch write access confirmed. No AWS changes or workflow execution by this tracker update.
 
