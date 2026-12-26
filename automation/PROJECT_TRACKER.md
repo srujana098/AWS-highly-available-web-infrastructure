@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 40% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 40 |
-| Known unresolved bugs | 1 of 25 recorded (24 resolved; BUG-025 test-reporting discrepancy under evidence review) |
+| Known unresolved bugs | 0 of 25 recorded (tested scope; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -25,7 +25,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 1 | Terraform and S3 remote state | ACCEPTED (tested scope) | 10/10 | Secure backend, locking, fmt and validate |
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
-| 4 | Scaling, self-healing and rollback | IN PROGRESS — automatic scaling demonstrated; evidence reconciliation pending | 0/10 | Scale-out/in, replacement and rollback demonstrated |
+| 4 | Scaling, self-healing and rollback | IN PROGRESS — Step 4.7 verified; self-healing/rollback pending | 0/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | NOT STARTED | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
@@ -95,6 +95,8 @@ Prior premature acceptance was revoked. Following final evidence reviews, owner 
 All ten Stage 3 reviews are signed off within documented scope; overall 40/100. Actual billing reconciliation remains outstanding. Current pricing correction: https://aws.amazon.com/waf/pricing/ explicitly states USD 0.01/protected resource/hour starts February 1 2027; December 2026 uses USD 5 ACL + USD 1 per managed group monthly prorated, plus requests. Previous rate was prematurely applied. Other base rates remain planning assumptions; no exact bill or hard cap claim. At assumed INR 90/USD and 18% tax, base approximately INR 13.45/hour, INR 323/24h before variable costs. Running charges continue.
 
 ## Change log
+
+- 2026-12-26: BUG-025 CLOSED within tested scope following independent read-only evidence audit `stage4-scaling-final-frF833`. Successful policy actions confirm 2→4→3→2, four running healthy tasks, subsequent two running healthy tasks, and 108 sampled HTTPS checks passed. During all nine recovered snapshots, two tasks were running and healthy but registered target count was still 4 then 3; live deregistration delay 300 seconds. This proves the strict `healthy == total == 2` predicate prevented the earlier summary from recognizing the successful scale-in before cutoff. Independent retest separates scaling behavior from target deregistration settling; original revision stable 2/2, two healthy targets, 50% target and min/max/cooldowns preserved. No further CPU test needed; Step 4.7 complete, 7/10 Stage 4 implementation steps, 0/10 Stage 4 formal audits and 40/100 cumulative. All 25 tracked technical bugs closed in tested scope. Step 4.8 intentional single-task self-healing test requires fresh health preflight and owner approval; do not stop a live task without approval. Temporary revisions 2/3 disposition and Terraform drift review remain pending. No AWS modifications during evidence audit or tracker update.
 
 - 2026-12-26: Step 4.7 corrected actual AWS CPU test evidence `stage4-corrected-aws-cpu-J0qny8`: peak service average CPU 99.97944%; high alarm triggered the existing 50% target tracking policy to set desired count to 4 at 07:20:29 UTC; low alarm triggered successful changes to 3 at 07:40:41 UTC and 2 at 07:43:41 UTC. Sampled service desired/running and healthy target counts reached 4/4 and returned to 2/2 before original revision restoration; sampled HTTPS checks passed. No manual desired-count cleanup required. Original revision restored healthy; temporary revision 4 deregistered. Autoscaling behavior demonstrated by AWS activity history and independent monitoring, not just rolling-deployment overlap. BUG-025 OPEN: test summary incorrectly reported cycle incomplete because an additional stabilization predicate did not pass before the fixed cutoff; exact predicate requires saved timeline reconciliation (possible deregistration/draining lag). Do not rerun the CPU workload solely for the reporting discrepancy. Read-only evidence validation, temporary revision 2/3 disposition, Terraform drift check, self-healing, automatic rollback, and ten Stage 4 formal audits remain pending. No new AWS mutation by tracker update. Stage acceptance remains 4/10; 40/100 formal audits.
 
