@@ -1,0 +1,119 @@
+name: Project 1 secure CI
+"on":
+  push:
+    branches: [feature/terraform-docker-automation]
+    paths:
+      - 'automation/app/**'
+      - 'automation/terraform/**'
+      - 'automation/ci/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [feature/terraform-docker-automation]
+    paths:
+      - 'automation/app/**'
+      - 'automation/terraform/**'
+      - 'automation/ci/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source-security:
+    name: Source and infrastructure security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source and history
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test exact Checkov exception gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 -m unittest discover -s automation/ci -v
+      - name: Hadolint Dockerfile
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          docker run --rm --network none -i --entrypoint /bin/hadolint \
+            ghcr.io/hadolint/hadolint@sha256:d2379187565f61736e5283ecf8271a90d7d03f35597fb9128a5586e17976f1c6 \
+            --failure-threshold warning - < automation/app/Dockerfile
+      - name: Gitleaks Git history
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          docker run --rm --network none \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
+            git --redact=100 --no-banner --exit-code 1 --log-opts="--all" /repo
+      - name: Zizmor workflow security
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          docker run --rm --network none \
+            -v "$GITHUB_WORKSPACE/.github/workflows:/workflows:ro" \
+            ghcr.io/zizmorcore/zizmor@sha256:cfc533b8fa781c51c6fb4085057945bc3eebb6b6e8a25ab7daa85c885f071269 \
+            --offline --strict-collection /workflows
+      - name: Checkov Terraform (exact approved findings only)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          rc=0
+          docker run --rm --network none \
+            -v "$GITHUB_WORKSPACE/automation/terraform:/scan:ro" \
+            --entrypoint checkov \
+            bridgecrew/checkov@sha256:760dcad40676ef6f792317bbbbb4cc2558b423c81e2189cc4cbbfbb513d75030 \
+            --skip-download --download-external-modules false \
+            --framework terraform --directory /scan --output json --quiet \
+            > "$RUNNER_TEMP/checkov.json" || rc=$?
+          python3 automation/ci/checkov_gate.py "$RUNNER_TEMP/checkov.json" "$rc"
+
+  image-security:
+    name: Build, smoke test and image vulnerability scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build pinned AMD64 image
+        run: docker build --platform linux/amd64 --pull --no-cache -t project1-ci:local automation/app
+      - name: Hardened Apache runtime smoke test
+        run: |
+          name=project1-ci-smoke
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none --read-only \
+            --tmpfs /tmp:rw,mode=1777,uid=65534,gid=65534 \
+            --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
+            --cpus 0.25 --memory 512m --memory-swap 512m project1-ci:local
+          ready=0
+          for attempt in $(seq 1 15); do
+            if docker exec "$name" wget -q -T 5 -O - http://127.0.0.1:8080/ > "$RUNNER_TEMP/project1.html" &&
+               grep -Fq "Welcome to My CloudOps Project" "$RUNNER_TEMP/project1.html" &&
+               grep -Fq "Secure and Automated AWS Container Infrastructure" "$RUNNER_TEMP/project1.html"; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = 1
+          test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
+          test "$(docker inspect --format '{{.State.OOMKilled}}' "$name")" = false
+          echo 'Hardened Apache smoke test PASS'
+      - name: Trivy fresh vulnerability scan (HIGH and CRITICAL)
+        run: |
+          docker save -o "$RUNNER_TEMP/project1-image.tar" project1-ci:local
+          docker run --rm \
+            -v "$RUNNER_TEMP/project1-image.tar:/image.tar:ro" \
+            aquasec/trivy@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c \
+            image --input /image.tar --scanners vuln --severity HIGH,CRITICAL \
+            --exit-code 1 --ignore-unfixed=false
