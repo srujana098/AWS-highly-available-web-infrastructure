@@ -1,6 +1,6 @@
 # Stage 5 — Secure CI/CD implementation plan
 
-Status: **IN PROGRESS — preflight and design.** Stage 4 accepted on 2026-12-26. No workflow is yet installed or enabled by this document; no AWS changes.
+Status: **IN PROGRESS — steps 5.1–5.4 verified.** Stage 4 accepted on 2026-12-26. Credential-free CI workflow is installed on the feature branch; final run [51932446576](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51932446576) passed both jobs, five scans, the hardened runtime test, eight gate tests and an intentionally insecure fixture rejection. No AWS changes or release credentials. Step 5.5 protected environment and OIDC subject verification next.
 
 ## Goal and constraints
 
