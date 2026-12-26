@@ -26,7 +26,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — release workflow and CI retest passed; ownership plan pending (6/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — handoff verified, first approved release pending (7/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
@@ -114,6 +114,10 @@ All ten implementation steps are complete within the tested scope, including cle
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
 ## Change log
+
+- 2026-12-27: Step 5.7 implementation and handoff verified. Owner terminal evidence `stage5-handoff-iS6E2D` at 1ef2bbf confirmed the account and certificate inputs, Terraform validation, zero proposed changes and a separate ECS read showing revision 1 stable with two running tasks. No apply or release ran during this check. Step 5.8 will verify the protected run, actual AWS authentication, image transfer, scan and rollout. Stage 5 remains in progress with 7/10 implementation steps and 0/10 formal reviews. The overall signoff count remains 50/100.
+
+- 2026-12-27: Incremental planning example for the first rolling release: two additional Linux/x86 tasks at 0.25 vCPU and 0.5 GB each for 10 minutes in us-east-1 would cost approximately USD 0.0041 in Fargate compute. Private ECR storage is USD 0.10 per additional GB-month before applicable allowances. This excludes baseline operation, variable usage, logging, taxes and any retries. This is neither a ceiling nor actual spend. Sources: https://aws.amazon.com/fargate/pricing/ and https://aws.amazon.com/ecr/pricing/ .
 
 - 2026-12-27: Stage 5.7 owner screenshot shows both expected environment secret names, AWS_ACCOUNT_ID and AWS_RELEASE_ROLE_ARN, matching the protected project1-release job. Values are hidden. No live exchange or deployment inferred. Added the local pre-release plan helper under automation/verify. Five mocked checks passed covering no change, proposed changes, plan error, wrong account and unexpected ECS revision. Owner-side live Terraform plan and service check remain pending. No release requested. Implementation 6/10 and formal Stage 5 reviews 0/10 remain unchanged.
 
