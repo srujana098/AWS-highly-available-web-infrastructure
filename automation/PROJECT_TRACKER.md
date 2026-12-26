@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 50% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 50 |
-| Known unresolved bugs | 0 of 28 recorded (tested scope; separate client timeout observation remains unclassified) |
+| Known unresolved bugs | 0 of 29 recorded (tested scope; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -26,7 +26,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — protected OIDC/IAM applied (6/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — release workflow and CI retest passed; ownership plan pending (6/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
@@ -114,6 +114,8 @@ All ten implementation steps are complete within the tested scope, including cle
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
 ## Change log
+
+- 2026-12-26: Stage 5.7 guarded release implementation committed to feature branch: same-run scanned-image artifact, checksum and image ID verification, protected OIDC-only release job, immutable ECR tag and digest/config verification, ECR scan and retention gate, image-only task registration, ECS rolling-deployment monitoring and native rollback guard, narrow Terraform service task-definition ownership handoff. Twelve pure release guard tests passed; existing ten Checkov gate tests included (22 unit tests). BUG-029: first CI [51940007503](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940007503) blocked local reusable-workflow syntax on Zizmor self-repository rule; fixed using officially recommended same-commit self-repository syntax (no suppression). Retest [51940138170](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940138170) passed both jobs, all five scans and smoke/negative fixtures; ordinary CI skipped release artifact export as intended. 29/29 recorded technical bugs closed in tested scope. Release trigger request is absent; no cloud credential exchange, ECR upload or AWS service deployment occurred. Owner environment identifiers and zero-change Terraform plan pending before 5.7 completion; live artifact and release behavior unverified. Formal audits remain 50/100; five stages accepted.
 
 - 2026-12-26: Owner approved and executed the reviewed Stage 5.6 IAM-only apply. Evidence stage5-iam-apply-DJsagq: saved plan and state matched, conflict preflight passed, exactly 3 managed IAM resources added, 0 changed, 0 destroyed; live OIDC provider audience, IAM role trust and inline permissions exactly match planned documents. Original revision 1, 2 healthy running ECS tasks and HTTPS website checks before and after passed; post-apply state backed up locally. Stage 5.6 complete in tested scope; live role assumption from GitHub and actual release still pending. Stage 5.7 workflow and Terraform ownership handoff next. No formal Stage 5 acceptance yet.
 
