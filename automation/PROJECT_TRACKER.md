@@ -7,12 +7,12 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Metric | Count |
 |---|---:|
 | Total stages | 10 |
-| Completed / accepted | 5 |
+| Completed / accepted | 6 |
 | In progress | 1 |
-| Not started | 4 |
-| Verified completion | 50% |
+| Not started | 3 |
+| Verified completion | 60% |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 50 |
+| Formal audit reviews signed off | 60 |
 | Known unresolved bugs | 0 of 30 recorded (tested scope; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
@@ -26,8 +26,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — 9/10 steps, owner acceptance pending | 0/10 | Secure automated deployment and blocking security gates verified |
-| 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | ACCEPTED within tested scope | 10/10 | Release verified. [Open checks](#stage-5-follow-up) remain tracked |
+| 6 | WAF, IAM hardening and read-only Prowler assessment | IN PROGRESS | 0/10 | [6.1 configuration checks](#stage-6-start) pending live evidence |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
 | 9 | Documentation and final review | NOT STARTED | 0/10 | Evidence, cleanup and owner approval |
@@ -44,7 +44,7 @@ Owner approved Trivy, Checkov and Gitleaks on 2026-12-25. Retain original 25 ite
 
 Owner approved Prowler, Hadolint and Zizmor on 2026-12-25, expanding scope to 31 items. Stage 2: local Hadolint Dockerfile review; Stage 5: Hadolint and Zizmor workflow security gates alongside existing scanners; Stage 6: scoped read-only Prowler AWS posture assessment, no automatic remediation or changes to unrelated projects; Stage 8: test all six tools and applicable negative gates; Stage 9: sanitized evidence and interview notes. Verify tool versions, permissions, costs and justified exceptions before use. Ten stages, 100 minimum formal audits and INR 500 target retained. No tools installed or AWS resources changed by this update.
 
-Final owner confirmation on 2026-12-25 restores all six tools and 31 items. This supersedes the interim three-tool reduction. No further scope changes without explicit owner approval. Trivy and Hadolint local tests passed; Checkov final regression verified (163 passed, 9 approved findings remain visible); Gitleaks, Zizmor and Prowler not started. Five CI gates planned in Stage 5; Prowler read-only assessment in Stage 6.
+Historical scope snapshot. Final owner confirmation on 2026-12-25 restores all six tools and 31 items. This supersedes the interim three-tool reduction. No further scope changes without explicit owner approval. Trivy and Hadolint local tests passed; Checkov final regression verified (163 passed, 9 approved findings remain visible); Gitleaks, Zizmor and Prowler not started. Five CI gates planned in Stage 5; Prowler read-only assessment in Stage 6.
 
 ## Mandatory audit protocol
 
@@ -113,9 +113,9 @@ All ten implementation steps are complete within the tested scope, including cle
 
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
-## Stage 5 final review — owner acceptance pending
+## Stage 5 final review
 
-Steps 5.1–5.9 passed within the tested scope. Step 5.10 has nine evidence reviews complete, including a cost review limited to estimates under the owner's existing billing deferral. Final sign-off is pending. The release approval covered deployment only.
+Steps 5.1–5.9 passed within the tested scope. On 2026-12-27 the owner agreed to carry the remaining checks forward and directed the start of Stage 6. This is recorded as acceptance of Step 5.10 within that scope. The cost review covers estimates only.
 
 | Review | Result | Evidence and limits |
 |---|---|---|
@@ -128,11 +128,42 @@ Steps 5.1–5.9 passed within the tested scope. Step 5.10 has nine evidence revi
 | Reliability | PASS within scope | Native circuit breaker and automatic rollback were enabled. During deployment, 12 of 12 HTTPS samples passed. Two tasks remained after the rollout. No continuous uptime guarantee is inferred. The Stage 4 rollback test was not repeated. |
 | Cost | PASS for planning only | The release cost example and baseline assumptions are recorded below. Actual AWS charges and compliance with the INR 500 planning target remain unverified. The owner previously deferred billing reconciliation to project close. Running resources continue to incur charges. |
 | Regression | PASS within scope | Owner evidence `stage5-post-release-wi5uujns` at 63ce66c confirms the 50% CPU target, range 2–4, cooldowns, rollback image and zero proposed Terraform changes. The task revision and running count were checked separately because Terraform ignores those service fields. Project 2 checks covered knowledge base and stack status only. |
-| Final acceptance | PENDING | Owner acceptance of Stage 5 and authorization to begin Stage 6 remain outstanding. No new AWS change is part of this review. |
+| Final acceptance | PASS with follow-up | Owner directed the transition to Stage 6 with the items below tracked through project close. No AWS change authorized by this entry. |
 
-The tracker counts signed-off reviews only when the owner accepts the stage. The signed-off total remains 50/100. All 30 recorded bugs are closed within the tested scope. The earlier Stage 4 client timeout remains unclassified.
+The signed-off total is 60/100 for stages 0–5. All 30 recorded bugs are closed within the tested scope. The earlier Stage 4 client timeout remains unclassified.
+
+## Stage 5 follow-up
+
+The [pre-IAM scan](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51932446576) reported nine findings. [Adding the release role](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51934611667) added only CKV_AWS_393. The [verified scan](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663447/job/161027009788) reported 170 passed, 10 failed, 69 resources, zero skips and zero parsing errors. The CI gate permits exactly those ten matches. They remain visible in [the gate](ci/checkov_gate.py). Closing a CI integration bug does not resolve a scanner finding.
+
+**Stage 9 checklist.** Priorities are project assessments, not Checkov severity scores. Each S3 row covers the Terraform state and load balancer access-log buckets. Revisit earlier if exposure changes.
+
+| Open | Priority | Finding | Count | What to verify before closing |
+|---|---|---|---:|---|
+| [ ] | Medium | CKV_AWS_18 | 2 | Review actual object access audit coverage for both buckets. Compare server access logs and Stage 7 CloudTrail coverage, retention and costs. Avoid logging loops. |
+| [ ] | Medium | CKV_AWS_144 | 2 | Verify recovery options for each bucket. Compare cross-region replication costs with the single-region recovery requirement. |
+| [ ] | Medium | CKV2_AWS_76 | 1 | Assess the WAF anonymous IP rule and legitimate VPN impact. Review evidence before blocking. |
+| [ ] | Low | CKV_AWS_145 | 2 | Check state KMS access and recovery implications separately. Preserve supported SSE-S3 delivery for load balancer logs. |
+| [ ] | Low | CKV_AWS_136 | 1 | Review ECR AES256 versus KMS migration cost and rollback-image retention. No automatic replacement. |
+| [ ] | Low | CKV_AWS_260 | 1 | Confirm HTTP only redirects to HTTPS, with no plaintext site content. |
+| [ ] | Low | CKV_AWS_393 | 1 | Recheck the pinned scanner against the exact immutable repository and environment subject, audience and role trust. No wildcard or skip. |
+
+- [ ] **Stage 9 security closeout.** Reconcile all 5 medium and 5 low findings individually. Record fixes with retest evidence or retain a justified exception with its residual risk. Reconcile any changed gate entries with the new scan. [Prior decisions](SECURITY_CONTROL_REVIEW.md).
+- [ ] **Stage 9 actual billing.** Review Project 1 charges, credits, shared costs, reporting period and any delayed charges against the INR 500 target. Document exchange rate and any remaining uncertainty. Keep invoices and account details private.
+
+Stage 8 retains the planned end-to-end regression and negative pipeline tests. No repeat Stage 5 deployment is needed to record this handoff.
+
+## Stage 6 start
+
+**6.1 IN PROGRESS.** Source review found the [existing WAF](terraform/workload/waf.tf) with two managed rule groups, [BLOCK logging and redaction](terraform/workload/waf-logging.tf), and the [GitHub release role](terraform/workload/release-iam.tf). The [read-only preflight](verify/stage6-preflight.py) passed 11 local mock cases covering a matching baseline and 10 mismatches. Live AWS results are pending.
+
+From the synchronized feature branch, run `python3 -IB automation/verify/stage6-preflight.py /path/to/private/stage5-iam-plan/plan.json` with the reviewed Stage 5 IAM plan. Share only the console summary. Raw AWS responses stay outside Git. This checks the project load balancer, associated WAF rules, log configuration, GitHub trust and release role policies. It does not test live blocking or log delivery.
+
+Next review the live results, execution role and least privilege. Scope the read-only Prowler assessment to Project 1 after checking permissions, version and costs. Verify controlled blocking, log delivery and normal HTTPS before acceptance. No automatic fixes or changes to Project 2. Stage 6 formal sign-off remains 0/10.
 
 ## Change log
+
+- 2026-12-27: Recorded the owner's direction to proceed with Stage 5 follow-up tracked. Six stages accepted, 60/100 reviews signed off. Started Stage 6.1 source review and tested the read-only helper locally. No release, Terraform apply or live AWS scan in this update.
 
 - 2026-12-27: Step 5.9 PASS. The owner ran the post-release verification at 63ce66c for release-52075663462-1-03c2b238368f. Revision 6, two healthy targets across availability zones, released and rollback images, task security, CPU 50%, capacity 2–4, HTTPS, selected Project 2 resource checks and zero proposed Terraform changes all passed. No apply or release requested. Step 5.10 evidence review recorded above. No Stage 6 work started.
 

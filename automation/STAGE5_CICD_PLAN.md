@@ -1,6 +1,6 @@
 # Stage 5 — Secure CI/CD implementation plan
 
-Status: **IN PROGRESS — implementation steps 5.1–5.9 verified within tested scope.** The owner confirmed a zero-change Terraform handoff plan at 1ef2bbf. [The first attempt](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086) stopped before publication at the rollback check. The [owner-approved retry](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663462) at 03c2b23 passed on 2026-12-27. The job verified AWS authentication, both rollback protection flags, ECR publication and scan, and a stable ECS rollout with 12 successful HTTPS samples. The owner verified revision 6 and the post-release checks at 63ce66c. [Step 5.10 evidence review](PROJECT_TRACKER.md#stage-5-final-review--owner-acceptance-pending) is recorded. Owner acceptance is pending.
+Status: **ACCEPTED within tested scope on 2026-12-27.** The owner confirmed a zero-change Terraform handoff plan at 1ef2bbf. [The first attempt](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086) stopped before publication at the rollback check. The [owner-approved retry](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663462) at 03c2b23 passed on 2026-12-27. The job verified AWS authentication, both rollback protection flags, ECR publication and scan, and a stable ECS rollout with 12 successful HTTPS samples. The owner verified revision 6 and the post-release checks at 63ce66c. [Step 5.10 evidence review](PROJECT_TRACKER.md#stage-5-final-review) is recorded. The owner directed the start of Stage 6. [Ten Checkov findings and actual billing](PROJECT_TRACKER.md#stage-5-follow-up) remain open for Stage 9.
 
 ## Goal and constraints
 
@@ -41,7 +41,7 @@ Build, test, scan, publish and deploy the existing Apache application using GitH
 - AWS ECS IAM actions: https://docs.aws.amazon.com/service-authorization/latest/reference/list_ecs.html
 - Terraform lifecycle: https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle
 
-Implementation must stay in the feature branch and begin credential-free. Stage 5 is not accepted until the ten formal reviews and explicit owner approval.
+Implementation must stay in the feature branch and begin credential-free. The tracker records the ten formal reviews and the owner’s direction to proceed.
 
 ## Release operation after Stage 5.6
 
