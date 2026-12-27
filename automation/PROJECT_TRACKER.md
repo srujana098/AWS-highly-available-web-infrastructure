@@ -26,7 +26,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — handoff verified, first approved release pending (7/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — first release awaiting GitHub environment review (7/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
@@ -114,6 +114,8 @@ All ten implementation steps are complete within the tested scope, including cle
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
 ## Change log
+
+- 2026-12-27: Step 5.8 in progress. Owner requested the first release on the feature branch at 68f257f. [CI run 51998230851](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998230851) passed. [Release run 51998231086](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086) passed both pre-release jobs, including 22 tests, all five scanner gates, the negative fixture, Docker build, hardened Apache smoke test and scanned-image upload. Checkov reported 170 passes and the 10 previously approved findings with no skips or parsing errors. Confirmed the same-run artifact was present. The protected job reached waiting status for the owner's project1-release review. No AWS exchange, ECR publication or live rollout verified yet. Stage 5 remains at 7 completed implementation steps and zero formal reviews.
 
 - 2026-12-27: Step 5.7 implementation and handoff verified. Owner terminal evidence `stage5-handoff-iS6E2D` at 1ef2bbf confirmed the account and certificate inputs, Terraform validation, zero proposed changes and a separate ECS read showing revision 1 stable with two running tasks. No apply or release ran during this check. Step 5.8 will verify the protected run, actual AWS authentication, image transfer, scan and rollout. Stage 5 remains in progress with 7/10 implementation steps and 0/10 formal reviews. The overall signoff count remains 50/100.
 
