@@ -22,7 +22,7 @@ APPROVED = {
 
 # Fail closed if ANY reviewed OIDC/IAM source byte changes. The saved-plan gate
 # separately checks the resolved trust and complete identity policy and runs IAM simulations.
-REVIEWED_RELEASE_IAM_SHA256 = "719442c097ec1425ee7ef095683ed4c07bdbf46cf9a971039799c67903773d21"
+REVIEWED_RELEASE_IAM_SHA256 = "fd8d5ed07ba327535d3fa6dfcb8c41896e8ebeebc8183894b8e40acb4c4a2bf9"
 RELEASE_IAM_SOURCE = Path(__file__).resolve().parents[1] / "terraform/workload/release-iam.tf"
 
 

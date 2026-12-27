@@ -110,8 +110,8 @@ resource "aws_iam_role_policy" "github_release" {
         Action   = "ecs:UpdateService"
         Resource = aws_ecs_service.app.id
         Condition = {
-          ArnEquals = { "ecs:cluster" = aws_ecs_cluster.app.arn }
-          ArnLike   = { "ecs:task-definition" = local.release_task_family }
+          ArnEquals            = { "ecs:cluster" = aws_ecs_cluster.app.arn }
+          ArnLike              = { "ecs:task-definition" = local.release_task_family }
           StringEqualsIfExists = { "ecs:enable-execute-command" = "false" }
           BoolIfExists         = { "ecs:auto-assign-public-ip" = "false" }
         }
