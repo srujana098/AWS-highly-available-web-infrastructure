@@ -13,7 +13,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Verified completion | 50% |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 50 |
-| Known unresolved bugs | 0 of 29 recorded (tested scope; separate client timeout observation remains unclassified) |
+| Known unresolved bugs | 1 of 30 recorded (tested scope; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -26,7 +26,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — first release awaiting GitHub environment review (7/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — OIDC verified, release retry awaiting environment review (7/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
@@ -114,6 +114,9 @@ All ten implementation steps are complete within the tested scope, including cle
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
 ## Change log
+
+- 2026-12-27: Step 5.8, BUG-030 open pending live retest. Owner approved [first release 51998231086](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086). The artifact downloaded and passed identity checks, AWS OIDC succeeded and STS verified the target role. The first service preflight blocked on the whole-object deployment circuit breaker comparison. This run did not reach ECR publication, task registration or service update. The log did not capture the live flags, so it does not establish whether rollback was disabled or optional fields were present.
+- 2026-12-27: Reproduced the same error locally with both required flags true and optional fields documented in the [ECS API](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_DeploymentCircuitBreaker.html). Fixed the comparison at 6e69523 and added tests at 4514bd4. Each flag must be a JSON boolean true. Missing, disabled and malformed settings still block. No IAM, Terraform, environment protection or service settings changed. [Retry 52075663462](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663462) at 03c2b23 passed 25 unit tests, the five scanner gates, smoke test, negative fixture and scanned-image upload. GitHub requires the owner's approval for this new run. Verification of live breaker flags, ECR and ECS rollout remains pending. Stage 5 remains at 7/10 implementation steps.
 
 - 2026-12-27: Step 5.8 in progress. Owner requested the first release on the feature branch at 68f257f. [CI run 51998230851](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998230851) passed. [Release run 51998231086](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086) passed both pre-release jobs, including 22 tests, all five scanner gates, the negative fixture, Docker build, hardened Apache smoke test and scanned-image upload. Checkov reported 170 passes and the 10 previously approved findings with no skips or parsing errors. Confirmed the same-run artifact was present. The protected job reached waiting status for the owner's project1-release review. No AWS exchange, ECR publication or live rollout verified yet. Stage 5 remains at 7 completed implementation steps and zero formal reviews.
 
