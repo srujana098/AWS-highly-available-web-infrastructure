@@ -4,7 +4,7 @@
 
 Reviewed the current repository source inventory, project tracker, recorded acceptance reviews, change log, Stage 5 plan, security exceptions and earlier workflow result. Historical evidence is reported as recorded, not independently rerun. Private AWS/terminal files are not accessible from GitHub. This document does not establish 60 new audit passes, change the owner's historical approvals, or authorize AWS mutations.
 
-**Historical status:** Stages 0–5 accepted within recorded scope (60/100 formal reviews). **Re-audit status:** 6/6 stage records reviewed; 22/22 named evidence directories located per owner terminal at 1d5149e (11 Stage 3, 7 Stage 4, 3 Stage 5, 1 Stage 6 plan). Initial selected archived checks: 3/5 passed (Stage 5 release snapshots and no-change plan log, Stage 6 checksums/plan); Stage 3–4 Checkov archive checks require diagnosis. Eight possible early-stage evidence directories found. Deeper owner check: 8/11 passed, including Stage 2 ECR scan, Stage 3 runtime/certificate/WAF/drift, Stage 4 final service/scaling configuration/plan, cleanup and rollback. The next owner retest passed 11/13 deeper checks, including both checksum-anchored historical Checkov reports with exact approved findings and the successful policy-driven 4→3→2 scaling activity sequence. Two archive checks still require review: Stage 2 final registry and Stage 4 self-healing task map. Targeted verifier also adds Stage 0 provider and Stage 1 lock-log checks. Stage 0–1 possible evidence folders now identified. Further content verification and current billing remain pending. Stage 6.3 plan verified, not applied; Stage 6 formal audits 0/10. No advance to Stage 7 until all Stage 6 requirements and acceptance gates are satisfied. No change to Project 2.
+**Historical status:** Stages 0–5 accepted within recorded scope (60/100 formal reviews). **Selected archive verification:** 6/6 prior stage records reviewed, 22/22 named folders located, 18/18 distinct selected archive checks PASS as of owner retest at 395ac3f. Earlier checksum/path and format discrepancies resolved. These checks include one Stage 0 provider check, one Stage 1 lock-log check, two Stage 2 registry/scan checks, five Stage 3 checks, six Stage 4 checks, two Stage 5 checks and one Stage 6 plan check. This is not full re-acceptance of every historical test. Remaining limitations and current billing are pending. Stage 6.3 plan verified, not applied; Stage 6 formal audits 0/10. No advance to Stage 7 until Stage 6 requirements and acceptance gates are satisfied. No change to Project 2.
 
 Legend: **R** = recorded evidence (not independently replayed); **L** = documented scope limitation / deferred check; **P** = additional verification/evidence needed. The original ten audit categories are preserved.
 
@@ -29,15 +29,28 @@ Sources: [tracker and change log](PROJECT_TRACKER.md), [Stage 5 plan](STAGE5_CIC
 
 | ID | Work or limitation | Next action / owner gate |
 |---|---|---|
-| RA-01 | Stage 0–2: ten reviews per stage recorded in summaries and chronological entries, but no complete individual evidence index | Locate private records; if required evidence is unavailable, repeat the applicable safe checks or explicitly reopen the affected review. |
+| RA-01 | Stage 0–2: provider, lock contention, final registry and archived scan rechecked PASS; remaining historic per-review evidence not fully indexed | Preserve scope-limited approvals; if a required criterion is unsupported by its recorded evidence, reopen/retest that review. |
 | RA-02 | Stage 1: version retrieval and same-machine checksum-backed backup tested, full restoration/independent backup not demonstrated; unsigned HTTP rejection does not isolate TLS enforcement | Review backup/recovery requirement; design isolated restore drill and safe TLS test without touching real workload state. No production-state overwrite. |
 | RA-03 | Stage 2: cached layers possible, signature/scanner coverage limitations, exact earlier ECR provisioning execution unconfirmed | Review historical scan/registry/pull records and current applicable evidence. Cold pull, independent publisher verification or acceptance of limits must be documented, not assumed. Stage 3 private Fargate startup is separately recorded. |
-| RA-04 | Stage 3: nine scoped Checkov findings remained; DNS bug closed later, not waived | Verify actual recorded DNS/TLS, security, drift and runtime evidence. Continue individual finding dispositions in Stage 9. |
+| RA-04 | Stage 3: selected DNS/TLS, WAF, runtime, plan and exact archived Checkov findings now verified PASS | Nine original findings remain scoped; ten total after Stage 5. Continue individual finding dispositions in Stage 9. |
 | RA-05 | Stage 4: a client timeout remains unclassified | Examine available sampling/log evidence; if unavailable state the limitation, retain it for Stage 8 repeat testing. No universal zero-downtime claim. |
 | RA-06 | Stage 5: ten exact scanner findings remain, five medium and five low project priorities; no live adversarial PR test | Stage 8 controlled negative pipeline tests; Stage 9 disposition each finding, with retest or owner-approved residual risk. |
 | RA-07 | Actual bill and INR 500 target unverified; running resources may continue charging | **Priority:** review current billing now, not just before project close. Historic estimate INR 13.45/hour is not actual billing; approximately 37 hours at that estimated rate consumes the target before variable costs. Review credits and shared costs without exposing account details. |
-| RA-08 | Full current private evidence archive not independently accessed | Inventory completed: 22/22 named directories found. Initial [archived content verifier](verify/reaudit-contents.py) returned 3/5 PASS; two historical Checkov checks require review. The deeper archive check returned 8/11 PASS. Second deeper run returned 11/13 PASS. Use [deeper archive checks](verify/reaudit-deep.py) with --pending-only to verify the two remaining checks and two newly located Stage 0–1 archives; reconcile every remaining mismatch. FOUND means located, not that content proves acceptance; NOT FOUND means not found in searched locations, not deletion. Reconcile missing and ambiguous evidence individually. |
+| RA-08 | Selected private archive verification finished: 22/22 named folders and 18/18 distinct selected content checks PASS | No outstanding failure in selected checks. Other historic evidence and approved scope limitations remain distinct; do not describe this as exhaustive live re-audit. |
 | RA-09 | Stage 6.3 IAM hardening planned but not applied, then bounded fresh-task validation and Prowler remain | Hold chargeable or mutating work pending billing review, scoped approval and evidence checks. |
+
+## Selected archive result by stage
+
+| Stage | Distinct checks passed | Evidence scope |
+|---|---:|---|
+| 0 | 1 | Pinned provider configuration/lock |
+| 1 | 1 | Saved lock contention test |
+| 2 | 2 | Exact historical ECR scan and final registry/lifecycle/no-change plan |
+| 3 | 5 | Checkov checksum/findings, runtime/targets, certificate/redirect, WAF, drift |
+| 4 | 6 | Checkov checksum/findings, final service/scaling/plan, cleanup, rollback, exact replacement identity, scaling policy events |
+| 5 | 2 | Released image/task/target/scaling snapshots, no-change plan log |
+| 6 | 1 | Six file checksums and exact IAM-only plan (not applied) |
+| **Total** | **18** | **All selected checks PASS; no new stage signoff** |
 
 ## Acceptance rule
 
