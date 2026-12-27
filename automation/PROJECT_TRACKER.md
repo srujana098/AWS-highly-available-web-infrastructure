@@ -26,7 +26,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 2 | Docker, ECR security, local Trivy and Hadolint review | ACCEPTED (tested scope) | 10/10 | Local HTTP 200, image push, ECR and Trivy scans, Hadolint review and policies verified |
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
-| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — first protected release successful, regression in progress (8/10 steps) | 0/10 | Secure automated deployment and blocking security gates verified |
+| 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | IN PROGRESS — 9/10 steps, owner acceptance pending | 0/10 | Secure automated deployment and blocking security gates verified |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | NOT STARTED | 0/10 | Least privilege and controlled blocking verified |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
@@ -113,7 +113,28 @@ All ten implementation steps are complete within the tested scope, including cle
 
 25/25 recorded technical bugs closed within tested scope. Earlier single public load-test client timeout remains unclassified and not a claim of universal zero downtime. 50/100 formal audits signed off overall; Stage 4 accepted within documented limitations. No Terraform apply needed.
 
+## Stage 5 final review — owner acceptance pending
+
+Steps 5.1–5.9 passed within the tested scope. Step 5.10 has nine evidence reviews complete, including a cost review limited to estimates under the owner's existing billing deferral. Final sign-off is pending. The release approval covered deployment only.
+
+| Review | Result | Evidence and limits |
+|---|---|---|
+| Requirements | PASS | Feature-branch build, security checks, owner review, OIDC authentication, ECR upload and ECS deployment demonstrated by [run 52075663462](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663462). The main branch remains at bea8ff67. |
+| Configuration | PASS | The IAM-only apply created three resources and changed or destroyed none. Live trust and permissions matched the saved plan. Both the pre-release handoff check and post-release plan proposed zero changes. |
+| Dependencies | PASS | The protected job downloaded the same-run image, verified the archive and image identity, assumed the intended role and matched the published ECR image. The owner confirmed the original rollback image remains available. |
+| Functionality | PASS | The release deployed revision 6. The owner confirmed that the running tasks matched the release digest and both healthy targets across two availability zones. HTTPS content matched. |
+| Negative testing | PASS within scope | The insecure Dockerfile fixture was rejected. The first release stopped before image publication on a rollback-check defect. The corrected tests reject missing, malformed or disabled protection flags. Simulated PR, wrong-branch and false-request cases stopped before AWS access. No live adversarial PR test is claimed. |
+| Security | PASS with approved exceptions | All five scanner gates and 25 tests passed. Checkov retained 10 explicitly approved findings. The completed ECR scan reported no HIGH or CRITICAL findings. The post-release check verified task hardening. Owner review is single-person. |
+| Reliability | PASS within scope | Native circuit breaker and automatic rollback were enabled. During deployment, 12 of 12 HTTPS samples passed. Two tasks remained after the rollout. No continuous uptime guarantee is inferred. The Stage 4 rollback test was not repeated. |
+| Cost | PASS for planning only | The release cost example and baseline assumptions are recorded below. Actual AWS charges and compliance with the INR 500 planning target remain unverified. The owner previously deferred billing reconciliation to project close. Running resources continue to incur charges. |
+| Regression | PASS within scope | Owner evidence `stage5-post-release-wi5uujns` at 63ce66c confirms the 50% CPU target, range 2–4, cooldowns, rollback image and zero proposed Terraform changes. The task revision and running count were checked separately because Terraform ignores those service fields. Project 2 checks covered knowledge base and stack status only. |
+| Final acceptance | PENDING | Owner acceptance of Stage 5 and authorization to begin Stage 6 remain outstanding. No new AWS change is part of this review. |
+
+The tracker counts signed-off reviews only when the owner accepts the stage. The signed-off total remains 50/100. All 30 recorded bugs are closed within the tested scope. The earlier Stage 4 client timeout remains unclassified.
+
 ## Change log
+
+- 2026-12-27: Step 5.9 PASS. The owner ran the post-release verification at 63ce66c for release-52075663462-1-03c2b238368f. Revision 6, two healthy targets across availability zones, released and rollback images, task security, CPU 50%, capacity 2–4, HTTPS, selected Project 2 resource checks and zero proposed Terraform changes all passed. No apply or release requested. Step 5.10 evidence review recorded above. No Stage 6 work started.
 
 - 2026-12-27: Step 5.8 PASS. The owner approved [protected release 52075663462](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663462) at 03c2b23. Both CI jobs and the live release job succeeded. The workflow verified the downloaded artifact, OIDC identity, rollback flags, task hardening, ECR retention and published image config. ECR reported a completed scan within 24 hours with no HIGH/CRITICAL findings. The image-only revision registered and ECS completed the rolling update. Desired count stayed at 2, running count briefly reached 4 and settled at 2. All 12 sampled HTTPS checks passed. Separate browser observation also showed the expected heading and project title. BUG-030 CLOSED in tested scope: the live response had both protection flags enabled and two additional settings. No rollback settings were changed. Stage 5 implementation 8/10, formal reviews 0/10. Five stages accepted and 50/100 reviews overall.
 - 2026-12-27: Step 5.9 in progress. Static workflow checks confirmed read-only PR/CI permissions, no CI secret references and a protected release job depending on CI. Local simulated pull request, wrong branch and false request each blocked before AWS access. These are not live adversarial PR tests. Owner-side post-release helper at 0dd4d42 passed a mocked success case and eight negative scenarios. Independent live task/target, digest, rollback image, scaling, HTTPS, selected Project 2 status and Terraform plan evidence pending.
