@@ -1,6 +1,6 @@
 # Stage 5 — Secure CI/CD implementation plan
 
-Status: **IN PROGRESS — implementation steps 5.1–5.7 complete in the tested scope.** [Credential-free CI passed](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940138170). Both environment secret names matched. On 2026-12-27 the owner verified the Terraform handoff at 1ef2bbf using the reviewed IAM plan inputs. The plan proposed zero changes and ECS revision 1 was stable with two running tasks. The owner requested Step 5.8. [First release run 51998231086](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086) passed both CI jobs, owner approval, artifact verification and the live AWS OIDC exchange. The ECS preflight stopped at the rollback check before the image push or deployment. [Protected retry 52075663462](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663462) tests the corrected check. Step 5.8 remains open until the live checks and rollout succeed.
+Status: **IN PROGRESS — implementation steps 5.1–5.8 verified within tested scope.** The owner confirmed a zero-change Terraform handoff plan at 1ef2bbf. [The first attempt](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086) stopped before publication at the rollback check. The [owner-approved retry](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52075663462) at 03c2b23 passed on 2026-12-27. The job verified AWS authentication, both rollback protection flags, ECR publication and scan, and a stable ECS rollout with 12 successful HTTPS samples. Step 5.9 requires independent post-release checks. Step 5.10 formal reviews and acceptance remain pending.
 
 ## Goal and constraints
 
@@ -55,3 +55,9 @@ Implementation must stay in the feature branch and begin credential-free. Stage 
 - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax ; https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html ; https://github.com/actions/upload-artifact ; https://github.com/actions/download-artifact ; https://github.com/aws-actions/configure-aws-credentials .
 
 The owner can run `bash automation/verify/stage5-plan.sh /path/to/approved/plan.json` from the clean, synchronized feature branch in the initialized Terraform clone. Use the private Stage 5.6 IAM plan JSON as input. The helper checks the active AWS account, validates the Terraform configuration, requires a no-change plan, and separately checks the original service revision and running count. Only the short terminal summary should be shared. Keep the plan, state and logs private.
+
+## First live release evidence
+
+Run 52075663462, attempt 1, tag `release-52075663462-1-03c2b238368f`. The workflow confirmed the ECR image config matched the tested image and deployed its manifest digest. The deployment completed with two running tasks. All 12 sampled website checks passed. This evidence covers sampled availability only.
+
+For the independent check, use the owner’s initialized clone and run `python3 -IB automation/verify/stage5-post-release.py /path/to/approved/plan.json release-52075663462-1-03c2b238368f`. It reads the current service, both task definitions, running tasks, targets, images, scaling and selected Project 2 status, then runs Terraform plan without applying. Keep the private evidence and state local. The Stage 5.7 helper intentionally checks revision 1 and is only for the pre-release baseline.
