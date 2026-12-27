@@ -1,6 +1,7 @@
 """Read-only deeper re-audit of selected private Project 1 archives."""
 from pathlib import Path
 import importlib.util
+import ipaddress
 import json
 import re
 import sys
@@ -214,30 +215,69 @@ def shape(value):
     return type(value).__name__
 
 
+def task_map_ids(value):
+    # Historical self-healing tool stored {taskArn: metadata}, whereas the
+    # standard ECS responses use taskArn fields in an array.
+    if isinstance(value, dict):
+        ids = {task_id(k) for k in value} - {None}
+        if ids:
+            check(len(ids) == len(value), "unexpected task map keys")
+            return ids
+    return {task_id(t) for t in task_records(value)} - {None}
+
+
 def stage4_healing():
     folder = "stage4-self-healing-jhkEue"
     snapshots = {name: json_file(folder, name) for name in (
         "tasks-before.json", "selected-tasks.json", "replacement-tasks.json", "stopped-task.json",
-        "service-before.json", "service-after.json", "final-results.json")}
+        "service-before.json", "service-after.json", "final-results.json", "target-health-after.json")}
     try:
-        old_ids = {task_id(t) for t in task_records(snapshots["tasks-before.json"])} - {None}
-        if len(old_ids) != 2:
-            old_ids = {task_id(t) for t in task_records(snapshots["selected-tasks.json"])} - {None}
-        new = task_records(snapshots["replacement-tasks.json"])
-        new_ids = {task_id(t) for t in new} - {None}
-        stopped = task_records(snapshots["stopped-task.json"])
-        stopped_ids = {task_id(t) for t in stopped} - {None}
-        check(len(old_ids) == len(new_ids) == 2 and len(new_ids - old_ids) == 1
-              and old_ids - new_ids == stopped_ids, "exact stopped and replacement identities")
-        check(all(field(t, "lastStatus", "status") == "RUNNING" for t in new), "replacement running")
-        check(all(field(t, "lastStatus", "status") == "STOPPED" for t in stopped), "stopped task status")
+        old_ids = task_map_ids(snapshots["tasks-before.json"])
+        new_ids = task_map_ids(snapshots["replacement-tasks.json"])
+        selected = snapshots["selected-tasks.json"]
+        survivor = task_id(selected["task_to_preserve"])
+        stop = task_id(selected["task_to_stop"])
+        stopped = one(snapshots["stopped-task.json"], "tasks")
+        check(survivor is not None and stop is not None and survivor != stop
+              and old_ids == {survivor, stop} and len(new_ids) == 2
+              and survivor in new_ids and stop not in new_ids and len(new_ids-old_ids) == 1,
+              "exact stopped/surviving/replacement task identities")
+        check(task_id(stopped) == stop and stopped["lastStatus"] == "STOPPED",
+              "selected stopped task status")
         before = one(snapshots["service-before.json"], "services")
         after = one(snapshots["service-after.json"], "services")
-        check(before["taskDefinition"] == after["taskDefinition"] and app.stable(after, after["taskDefinition"]),
-              "service stable on original revision")
+        check(before["taskDefinition"] == after["taskDefinition"]
+              and before["desiredCount"] == after["desiredCount"] == after["runningCount"] == 2
+              and app.stable(after, after["taskDefinition"]), "service stable on original revision")
+        target_data = snapshots["target-health-after.json"]
+        if isinstance(target_data, dict) and "TargetHealthDescriptions" in target_data:
+            targets = target_data["TargetHealthDescriptions"]
+            check(len(targets) == 2 and all(t["TargetHealth"]["State"] == "healthy" for t in targets),
+                  "two healthy final targets")
+        elif isinstance(target_data, list):
+            check(len(target_data) == 2 and all(t["TargetHealth"]["State"] == "healthy" for t in target_data),
+                  "two healthy final target records")
+        elif isinstance(target_data, dict):
+            # Historical compact target snapshots may be keyed by private IPv4.
+            check(len(target_data) == 2 and all(ipaddress.IPv4Address(k).is_private for k in target_data),
+                  "two private target keys")
+            check(all((v if isinstance(v, str) else field(v, "State", "status")) == "healthy"
+                      for v in target_data.values()), "two healthy final target states")
+        else:
+            print("  Target snapshot schema:", shape(target_data))
+            check(False, "final target snapshot format")
+        final = snapshots["final-results.json"]
+        check(all(final[k] is True for k in ("automatic_replacement_verified", "desired_count_preserved",
+                  "surviving_task_preserved", "target_cleanup_verified"))
+              and final["website_checks"] == 66 and final["website_failures"] == 0 and not final["error"],
+              "stored self-healing outcome")
+        print("  Old tasks: 2; preserved: 1; stopped: 1; new: 1; healthy targets: 2")
     except (Exception, SystemExit):
         for name, value in snapshots.items():
             print("  " + name + ": " + shape(value))
+            if isinstance(value, dict) and task_map_ids(value):
+                vals = list(value.values())
+                print("    task map value schema:", shape(vals[0]) if vals else "empty")
             records = task_records(value)
             if records and isinstance(records[0], dict) and name in (
                     "tasks-before.json", "selected-tasks.json", "replacement-tasks.json", "stopped-task.json"):
@@ -272,27 +312,74 @@ def stage4_scaling_activities():
 
 def stage2_final_archive():
     folder = "stage2-final-sypX8a"
-    repo = one(json_file(folder, "repository.json"), "repositories")
-    check(repo["repositoryName"] == app.NAME and repo["imageTagMutability"] == "IMMUTABLE"
-          and repo["encryptionConfiguration"]["encryptionType"] == "AES256"
-          and repo["imageScanningConfiguration"]["scanOnPush"], "registry controls")
-    scan = json_file(folder, "current-scan.json")
-    check(scan["imageScanStatus"]["status"] == "COMPLETE" and
-          not any(scan["imageScanFindings"].get("findingSeverityCounts", {}).values()), "final archived scan")
-    lc = json_file(folder, "current-lifecycle.json")
-    policy = json.loads(lc["lifecyclePolicyText"]) if "lifecyclePolicyText" in lc else lc
-    rules = sorted(policy["rules"], key=lambda r: r["rulePriority"])
-    check(len(rules) == 2 and [r["rulePriority"] for r in rules] == [1, 2]
-          and all(r["action"] == {"type": "expire"} for r in rules)
-          and rules[0]["selection"] == {"tagStatus": "untagged", "countType": "sinceImagePushed", "countUnit": "days", "countNumber": 7}
-          and rules[1]["selection"] == {"tagStatus": "tagged", "tagPrefixList": ["release-"], "countType": "imageCountMoreThan", "countNumber": 5},
-          "exact lifecycle rules")
-    inventory = list_items(json_file(folder, "current-inventory.json"), "imageDetails")
-    expected = "sha256:1d097f969131f887134553d7bf662d943beb667a9cc15c577abd63e6a55ce4ff"
-    check(any(x["imageDigest"] == expected and "release-stage2-v3" in x.get("imageTags", []) for x in inventory),
-          "approved Stage 2 release retained")
-    text = (a.directory(folder) / "terraform-plan.txt").read_text(errors="replace")
-    check("No changes." in text or "0 to add, 0 to change, 0 to destroy" in text, "archived no-change plan")
+    files = {name: json_file(folder, name) for name in (
+        "repository.json", "current-scan.json", "current-lifecycle.json", "current-inventory.json")}
+    try:
+        value = files["repository.json"]
+        repo = one(value, "repositories")
+        if isinstance(repo, dict) and "repository" in repo:
+            repo = one(repo, "repository")
+        check(repo["repositoryName"] == app.NAME and repo["imageTagMutability"] == "IMMUTABLE"
+              and repo["encryptionConfiguration"]["encryptionType"] == "AES256"
+              and repo["imageScanningConfiguration"]["scanOnPush"], "registry controls")
+        print("  Registry controls: PASS")
+        scan = files["current-scan.json"]
+        check(scan["imageScanStatus"]["status"] == "COMPLETE" and
+              not any(scan["imageScanFindings"].get("findingSeverityCounts", {}).values()), "final archived scan")
+        print("  Scan complete, zero findings: PASS")
+        lc = files["current-lifecycle.json"]
+        policy = json.loads(lc["lifecyclePolicyText"]) if "lifecyclePolicyText" in lc else lc
+        rules = sorted(policy["rules"], key=lambda r: r["rulePriority"])
+        check(len(rules) == 2 and [r["rulePriority"] for r in rules] == [1, 2]
+              and all(r["action"] == {"type": "expire"} for r in rules)
+              and rules[0]["selection"] == {"tagStatus": "untagged", "countType": "sinceImagePushed", "countUnit": "days", "countNumber": 7}
+              and rules[1]["selection"] == {"tagStatus": "tagged", "tagPrefixList": ["release-"], "countType": "imageCountMoreThan", "countNumber": 5},
+              "exact lifecycle rules")
+        print("  Lifecycle rules: PASS")
+        inv = files["current-inventory.json"]
+        if isinstance(inv, list):
+            inventory = inv
+        elif isinstance(inv, dict) and "imageIds" in inv:
+            inventory = inv["imageIds"]
+        else:
+            inventory = list_items(inv, "imageDetails")
+        expected = "sha256:1d097f969131f887134553d7bf662d943beb667a9cc15c577abd63e6a55ce4ff"
+        check(any(x["imageDigest"] == expected and ("release-stage2-v3" == x.get("imageTag")
+                  or "release-stage2-v3" in x.get("imageTags", [])) for x in inventory),
+              "approved Stage 2 release retained")
+        print("  Approved digest and tag retained: PASS")
+        text = (a.directory(folder) / "terraform-plan.txt").read_text(errors="replace")
+        check("No changes." in text or "0 to add, 0 to change, 0 to destroy" in text, "archived no-change plan")
+    except (Exception, SystemExit):
+        for name, value in files.items():
+            print("  " + name + ": " + shape(value))
+            if isinstance(value, dict):
+                for key in ("repositories", "repository", "imageIds", "imageDetails", "imageScanStatus", "imageScanFindings"):
+                    if key in value:
+                        print("    " + key + ": " + shape(value[key]))
+        raise
+
+
+def stage1_lock_logs():
+    folder = a.directory("project1-state-test-TwqkFI")
+    first = (folder / "lock-test-first.log").read_text(errors="replace")
+    second = (folder / "lock-test-second.log").read_text(errors="replace")
+    # Strip terminal color sequences; do not print log bodies.
+    clean = lambda text: re.sub(r"\x1b\[[0-9;]*m", "", text).lower()
+    first, second = clean(first), clean(second)
+    check("terraform_data.lock_test" in first and "apply complete" in first, "first lock operation completion")
+    check("error acquiring the state lock" in second, "second operation rejected by state lock")
+    check("apply complete" not in second, "second operation did not apply")
+
+
+def stage0_provider_archive():
+    folder = a.directory("project1-preflight-HVh8Ff")
+    source = (folder / "main.tf").read_text()
+    lock = (folder / ".terraform.lock.hcl").read_text()
+    check("required_version" in source and "hashicorp/aws" in source
+          and 'provider "registry.terraform.io/hashicorp/aws"' in lock
+          and re.search(r'version\s*=\s*"6\.75\.0"', lock),
+          "recorded Terraform AWS provider configuration/pin")
 
 
 def stage2_scan():
@@ -324,7 +411,12 @@ def main():
         ("Stage 4 rollback status and service restoration", stage4_rollback),
         ("Stage 4 replacement tasks and stable service", stage4_healing),
         ("Stage 4 successful scaling policy activities", stage4_scaling_activities),
+        ("Stage 0 historical provider configuration and lock", stage0_provider_archive),
+        ("Stage 1 historical lock contention evidence", stage1_lock_logs),
     ]
+    if "--pending-only" in sys.argv:
+        wanted = ("Stage 2 final registry", "Stage 4 replacement tasks", "Stage 0 historical provider", "Stage 1 historical lock")
+        tests = [(label, fn) for label, fn in tests if label.startswith(wanted)]
     passed = 0
     print("=== SELECTED RAW ARCHIVE RECHECKS ===")
     for label, fn in tests:
