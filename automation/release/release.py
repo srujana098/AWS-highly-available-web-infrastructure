@@ -78,8 +78,12 @@ def safe_service(s):
             "Not an ECS rolling deployment")
     require(d["minimumHealthyPercent"] == 100 and d["maximumPercent"] == 200,
             "Deployment capacity settings changed")
-    require(d["deploymentCircuitBreaker"] == {"enable": True, "rollback": True},
-            "Automatic rollback not configured")
+    # AWS can return additional settings such as resetOnHealthyTask and
+    # thresholdConfiguration. Require both protection flags explicitly.
+    breaker = d.get("deploymentCircuitBreaker")
+    require(isinstance(breaker, dict), "Missing or invalid ECS deployment circuit breaker")
+    require(breaker.get("enable") is True, "ECS deployment circuit breaker not enabled")
+    require(breaker.get("rollback") is True, "ECS automatic rollback not enabled")
     require(not s.get("enableExecuteCommand", False), "ECS Exec enabled")
     require(s["networkConfiguration"]["awsvpcConfiguration"]["assignPublicIp"] == "DISABLED",
             "Public IP enabled")
@@ -267,6 +271,9 @@ def main():
     registry = f"{account}.dkr.ecr.{REGION}.amazonaws.com"
     s = service()
     safe_service(s)
+    breaker = s["deploymentConfiguration"]["deploymentCircuitBreaker"]
+    print("ECS circuit breaker and automatic rollback: PASS "
+          f"(additional settings: {len(breaker) - 2})", flush=True)
     old = s["taskDefinition"]
     require(stable(s, old) and website(), "Original service not stable and healthy")
     current = task(old)
