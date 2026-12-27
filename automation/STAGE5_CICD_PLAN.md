@@ -1,6 +1,6 @@
 # Stage 5 — Secure CI/CD implementation plan
 
-Status: **IN PROGRESS — implementation steps 5.1–5.7 complete in the tested scope.** [Credential-free CI passed](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940138170). Both environment secret names matched. On 2026-12-27 the owner verified the Terraform handoff at 1ef2bbf using the reviewed IAM plan inputs. The plan proposed zero changes and ECS revision 1 was stable with two running tasks. Step 5.8 requires the first protected release. The saved secret values, live role assumption and deployment remain unverified.
+Status: **IN PROGRESS — implementation steps 5.1–5.7 complete in the tested scope.** [Credential-free CI passed](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51940138170). Both environment secret names matched. On 2026-12-27 the owner verified the Terraform handoff at 1ef2bbf using the reviewed IAM plan inputs. The plan proposed zero changes and ECS revision 1 was stable with two running tasks. The owner requested Step 5.8. [First release run 51998231086](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/51998231086) passed its two CI jobs and reached the protected environment review. Live AWS role assumption and deployment remain unverified.
 
 ## Goal and constraints
 
@@ -46,7 +46,7 @@ Implementation must stay in the feature branch and begin credential-free. Stage 
 ## Release operation after Stage 5.6
 
 - The protected environment lists the two expected **environment secrets**: `AWS_ACCOUNT_ID` and `AWS_RELEASE_ROLE_ARN`. The screenshot verifies names only. The first approved run will test the saved values. No long-lived AWS access keys.
-- Release workflow is triggered only by a feature-branch push changing `automation/release/request.json`; the request is deliberately absent until the owner authorizes the first release. Ordinary branch CI never assumes AWS credentials.
+- A feature-branch push changing `automation/release/request.json` triggers the release workflow. The owner authorized the first request at 68f257f. The protected environment requires a separate deployment review. Ordinary branch CI never assumes AWS credentials.
 - Release reuses same-commit CI using GitHub's recommended self-repository syntax. After successful Trivy scan, CI uploads the Linux AMD64 tar archive, SHA-256 checksum and image ID for the same run, retained for one day. Release verifies the artifact before obtaining temporary OIDC credentials. Re-run all jobs if the artifact has expired or the run attempt changes.
 - The workflow uses exact upstream action commits for checkout, artifact upload/download and AWS OIDC; no secret values in Git. The script preserves the bootstrap and current known-good image digests with a conservative five-release retention guard, and refuses to deploy if either could expire. Further release retention changes require review.
 - ECR scan must be COMPLETE within 24 hours with no HIGH/CRITICAL findings. A previously completed scan of the same digest may be reused within that limit; the same-run Trivy scan is fresh. The script confirms the ECR manifest config digest is the scanned image ID.
