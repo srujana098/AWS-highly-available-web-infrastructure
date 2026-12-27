@@ -24,6 +24,46 @@ def scan(counts, age=0, status="COMPLETE"):
 
 
 class ReleaseGuardTests(unittest.TestCase):
+    def service_fixture(self, breaker):
+        return {
+            "status": "ACTIVE", "launchType": "FARGATE", "desiredCount": 2,
+            "deploymentController": {"type": "ECS"},
+            "deploymentConfiguration": {
+                "minimumHealthyPercent": 100, "maximumPercent": 200,
+                "deploymentCircuitBreaker": breaker,
+            },
+            "networkConfiguration": {"awsvpcConfiguration": {"assignPublicIp": "DISABLED"}},
+            "loadBalancers": [{"containerName": "apache", "containerPort": 8080}],
+        }
+
+    def test_breaker_accepts_minimal_and_extended_aws_responses(self):
+        for extra in ({}, {"resetOnHealthyTask": True},
+                      {"resetOnHealthyTask": True, "thresholdConfiguration": {
+                          "type": "BOUNDED_PERCENT", "value": 50}}):
+            with self.subTest(extra=extra):
+                release.safe_service(self.service_fixture(
+                    {"enable": True, "rollback": True, **extra}))
+
+    def test_breaker_requires_both_flags_even_with_extra_fields(self):
+        for flag in ("enable", "rollback"):
+            for bad in (False, None, 1, "true", "false", "missing"):
+                breaker = {"enable": True, "rollback": True, "resetOnHealthyTask": True}
+                if bad == "missing":
+                    del breaker[flag]
+                else:
+                    breaker[flag] = bad
+                with self.subTest(flag=flag, bad=bad), self.assertRaises(release.Blocked):
+                    release.safe_service(self.service_fixture(breaker))
+
+    def test_breaker_missing_or_malformed_blocks(self):
+        for breaker in (None, [], "enabled", {}):
+            with self.subTest(breaker=breaker), self.assertRaises(release.Blocked):
+                release.safe_service(self.service_fixture(breaker))
+        s = self.service_fixture(None)
+        del s["deploymentConfiguration"]["deploymentCircuitBreaker"]
+        with self.assertRaises(release.Blocked):
+            release.safe_service(s)
+
     def test_scan_clean(self):
         self.assertTrue(release.scan_status(scan({"LOW": 1}), D, NOW))
 
