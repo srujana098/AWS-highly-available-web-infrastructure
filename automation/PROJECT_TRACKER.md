@@ -7,12 +7,13 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Metric | Count |
 |---|---:|
 | Total stages | 10 |
-| Completed / accepted | 6 |
+| Completed implementation stages | 5 (Stages 1–5) |
+| Preflight Stage 0 | Accepted separately |
 | In progress | 1 |
 | Not started | 3 |
-| Verified completion | 60% |
+| Implementation progress | 5 of 9 implementation stages; Stage 0 reported separately |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 60 |
+| Formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
 | Known unresolved bugs | 0 of 30 recorded (tested scope; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
@@ -27,7 +28,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 3 | VPC, ECS Fargate, load balancing, ACM and Checkov | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Two healthy tasks across two AZs, HTTPS and Checkov review verified; BUG-001 fixed, tested, retested and closed |
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | ACCEPTED within tested scope | 10/10 | Release verified. [Open checks](#stage-5-follow-up) remain tracked |
-| 6 | WAF, IAM hardening and read-only Prowler assessment | IN PROGRESS | 0/10 | [6.1 configuration checks](#stage-6-start) pending live evidence |
+| 6 | WAF, IAM hardening and read-only Prowler assessment | IN PROGRESS | 0/10 | [6.1 passed; 6.2 IAM/WAF](#stage-6-start) pending live evidence |
 | 7 | Monitoring, events, audit and budgets | NOT STARTED | 0/10 | Metrics, alerts, audit records and budget verified |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
 | 9 | Documentation and final review | NOT STARTED | 0/10 | Evidence, cleanup and owner approval |
@@ -155,14 +156,20 @@ Stage 8 retains the planned end-to-end regression and negative pipeline tests. N
 
 ## Stage 6 start
 
-**6.1 IN PROGRESS.** Source review found the [existing WAF](terraform/workload/waf.tf) with two managed rule groups, [BLOCK logging and redaction](terraform/workload/waf-logging.tf), and the [GitHub release role](terraform/workload/release-iam.tf). The [read-only preflight](verify/stage6-preflight.py) passed 11 local mock cases covering a matching baseline and 10 mismatches. Live AWS results are pending.
+**6.1 PASS (live configuration).** Source review found the [existing WAF](terraform/workload/waf.tf) with two managed rule groups, [BLOCK logging and redaction](terraform/workload/waf-logging.tf), and the [GitHub release role](terraform/workload/release-iam.tf). The [read-only preflight](verify/stage6-preflight.py) passed 11 local mock cases covering a matching baseline and 10 mismatches. Owner terminal evidence on 2026-12-27 at dcab3fb, private directory stage6-preflight-onsrdy11: WAF association, two rule groups, logging/redaction settings, GitHub trust, exact release policy and extra policy checks PASS. No AWS configuration changes.
 
-From the synchronized feature branch, run `python3 -IB automation/verify/stage6-preflight.py /path/to/private/stage5-iam-plan/plan.json` with the reviewed Stage 5 IAM plan. Share only the console summary. Raw AWS responses stay outside Git. This checks the project load balancer, associated WAF rules, log configuration, GitHub trust and release role policies. It does not test live blocking or log delivery.
+For reference, the completed verification used `python3 -IB automation/verify/stage6-preflight.py /path/to/private/stage5-iam-plan/plan.json` with the reviewed Stage 5 IAM plan. Share only the console summary. Raw AWS responses stay outside Git. This checks the project load balancer, associated WAF rules, log configuration, GitHub trust and release role policies. It does not test live blocking or log delivery.
 
-Next review the live results, execution role and least privilege. Scope the read-only Prowler assessment to Project 1 after checking permissions, version and costs. Verify controlled blocking, log delivery and normal HTTPS before acceptance. No automatic fixes or changes to Project 2. Stage 6 formal sign-off remains 0/10.
+**6.2 IN PROGRESS.** Source review found the existing ECS execution role scopes image pull to Project 1 ECR and log writes to the Project 1 log group, with the required registry-token wildcard resource. Its trust allows ECS tasks without a source-account condition. Review source-account/ARN hardening using official ECS guidance, a scoped plan and deployment regression before approval. [ECS task IAM role guidance](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html).
+
+The [IAM and WAF regression helper](verify/stage6-iam-waf.py) verifies the execution role and policy against the saved Stage 5 plan, current service/task configuration and one controlled WAF query-size block. It requires normal HTTPS content before/after, the exact WAF log URI, expected rule and redacted query. [AWS managed rule group](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html). Eleven local mock cases passed (one matching baseline, ten negative cases). Live results remain pending. One normal client resolution/HTTPS path and one expected block are sampled; no full attack-resistance claim.
+
+Next review Stage 6.2 evidence, then scope Prowler to relevant services/checks and review the IAM hardening plan. Keep five medium and five low Checkov follow-up items open under Stage 9. No automatic fixes, repeat release or changes to Project 2. Stage 6 formal sign-off remains 0/10.
+
 
 ## Change log
 
+- 2026-12-27: Stage 6.1 live configuration PASS per owner terminal output at dcab3fb. Stage 6.2 helper authored and tested offline (11 cases). Live execution-role and WAF functional evidence pending. Summary separates Stage 0 preflight from five completed implementation stages. No AWS changes by this update.
 - 2026-12-27: Recorded the owner's direction to proceed with Stage 5 follow-up tracked. Six stages accepted, 60/100 reviews signed off. Started Stage 6.1 source review and tested the read-only helper locally. No release, Terraform apply or live AWS scan in this update.
 
 - 2026-12-27: Step 5.9 PASS. The owner ran the post-release verification at 63ce66c for release-52075663462-1-03c2b238368f. Revision 6, two healthy targets across availability zones, released and rollback images, task security, CPU 50%, capacity 2–4, HTTPS, selected Project 2 resource checks and zero proposed Terraform changes all passed. No apply or release requested. Step 5.10 evidence review recorded above. No Stage 6 work started.
