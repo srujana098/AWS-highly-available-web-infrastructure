@@ -79,6 +79,10 @@ resource "aws_iam_role" "execution" {
       Effect    = "Allow"
       Principal = { Service = "ecs-tasks.amazonaws.com" }
       Action    = "sts:AssumeRole"
+      Condition = {
+        ArnLike      = { "aws:SourceArn" = "arn:aws:ecs:us-east-1:${var.expected_account_id}:*" }
+        StringEquals = { "aws:SourceAccount" = var.expected_account_id }
+      }
     }]
   })
 }
