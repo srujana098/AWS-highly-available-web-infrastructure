@@ -102,6 +102,8 @@ def main(baseline_path):
     def call(label, argv, codes=(0,), timeout=120):
         result = subprocess.run(argv, cwd=root, env=env, capture_output=True, timeout=timeout)
         (out / (label + ".stderr")).write_bytes(result.stderr)
+        if result.returncode not in codes:
+            (out / (label + ".stdout")).write_bytes(result.stdout)
         require(result.returncode in codes, label + " failed; check private diagnostics")
         return result.stdout
 
@@ -131,7 +133,7 @@ def main(baseline_path):
     print("Account, original execution trust and ECS health: PASS", flush=True)
     prefix = ["terraform", "-chdir=" + str(tf)]
     (out / "state-before.tfstate").write_bytes(call("state", prefix + ["state", "pull"]))
-    call("format", prefix + ["fmt", "-check"])
+    call("format", prefix + ["fmt", "-check", "-diff"])
     call("validate", prefix + ["validate", "-no-color"])
     print("Terraform formatting and validation: PASS", flush=True)
     saved = out / "execution-trust.tfplan"

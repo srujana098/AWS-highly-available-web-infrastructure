@@ -14,7 +14,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Implementation progress | 5 of 9 implementation stages; Stage 0 reported separately |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
-| Known unresolved bugs | 0 of 30 recorded (tested scope; separate client timeout observation remains unclassified) |
+| Known unresolved bugs | 1 of 31 recorded (BUG-031 formatting; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -171,6 +171,7 @@ Next scope Prowler to relevant services/checks after reviewing the IAM hardening
 
 ## Change log
 
+- 2026-12-27: Stage 6.3 local attempt at cd77f17 stopped at Terraform formatting (private evidence stage6-iam-plan-pgzvolmv), after account/trust/ECS baseline PASS and state backup. No plan or apply completed. BUG-031 OPEN: add a pinned, credential-free Terraform formatting check to CI and capture formatting diff in the private plan helper; correct and retest before new live plan.
 - 2026-12-27: Stage 6.2 live PASS. User terminal output at 2b4cd43 confirms the original execution-role trust lacks source conditions, current permissions unchanged, normal HTTPS and uniquely logged WAF block with redaction. Stage 6.3 trust-only Terraform change and plan guard authored, 12 mock cases pass. Both CI jobs passed at 2a2d7f0; no release triggered. Actual IAM plan, apply and fresh-task validation pending; no AWS changes by this update.
 - 2026-12-27: Stage 6.1 live configuration PASS per owner terminal output at dcab3fb. Stage 6.2 helper authored and tested offline (11 cases). Live execution-role and WAF functional evidence pending. Summary separates Stage 0 preflight from five completed implementation stages. No AWS changes by this update.
 - 2026-12-27: Recorded the owner's direction to proceed with Stage 5 follow-up tracked. Six stages accepted, 60/100 reviews signed off. Started Stage 6.1 source review and tested the read-only helper locally. No release, Terraform apply or live AWS scan in this update.

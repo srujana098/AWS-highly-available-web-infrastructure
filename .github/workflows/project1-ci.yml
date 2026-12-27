@@ -45,6 +45,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Setup pinned Terraform for formatting check
+        id: terraform
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - name: Check Terraform formatting
+        if: ${{ !cancelled() && steps.terraform.outcome == 'success' }}
+        run: terraform fmt -check -diff -recursive automation/terraform
       - name: Test security and release guards
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -m unittest discover -s automation/ci -v
