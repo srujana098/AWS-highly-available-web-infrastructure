@@ -54,13 +54,22 @@ def summary_checkov(folder, expected_hash, count):
     print("  Summary:", {k: summary.get(k) for k in fields
                               if isinstance(summary.get(k), (int, float, str))})
     failures = results["failed_checks"]
-    observed = []
+    # The historical scan ran from a different directory than current CI.
+    # Only normalize its immutable archived report after exact hash anchoring.
+    # All entries must share one source-root prefix, have no traversal, and
+    # match the exact two-component Terraform path and finding tuple.
+    observed, prefixes = [], set()
     for f in failures:
         raw = f["file_path"]
-        path = raw.removeprefix("/scan/").lstrip("/")
+        parts = Path(raw).parts
+        check(len(parts) >= 2 and ".." not in parts and "\\" not in raw,
+              "historical path shape")
+        prefixes.add(parts[:-2])
+        path = "/".join(parts[-2:])
         observed.append((f["check_id"], f["resource"], path))
     expected = {x for x in a.checkov.APPROVED if x[0] != "CKV_AWS_393"}
-    exact = len(observed) == len(set(observed)) == 9 and set(observed) == expected
+    exact = len(prefixes) == 1 and len(observed) == len(set(observed)) == 9 and set(observed) == expected
+    print("  Consistent historical source root:", len(prefixes) == 1)
     print("  Exact approved findings:", exact)
     if not exact:
         for cid, resource, path in sorted(set(observed) - expected):
@@ -167,19 +176,123 @@ def stage4_rollback():
           "original service revision restored")
 
 
+def task_records(value):
+    if isinstance(value, list):
+        return value
+    for key in ("tasks", "taskArns", "Tasks", "TaskArns"):
+        if isinstance(value.get(key), list):
+            return value[key]
+    if isinstance(value.get("task"), dict):
+        return [value["task"]]
+    return [value]
+
+
+def field(value, *names):
+    if not isinstance(value, dict):
+        return None
+    normalized = {re.sub(r"[^a-z0-9]", "", k.lower()): v for k, v in value.items()}
+    for name in names:
+        key = re.sub(r"[^a-z0-9]", "", name.lower())
+        if key in normalized:
+            return normalized[key]
+    return None
+
+
+def task_id(record):
+    arn = record if isinstance(record, str) else field(record, "taskArn", "arn", "task", "id")
+    if isinstance(arn, str) and re.fullmatch(r"arn:aws:ecs:us-east-1:[0-9]{12}:task/(?:project1-container-cluster/)?[0-9a-f]+", arn):
+        return arn
+    return None
+
+
+def shape(value):
+    # Key names only; never dump private values or ARNs.
+    if isinstance(value, list):
+        return f"list[{len(value)}]; first keys=" + str(sorted(a.safe_name(k) for k in value[0]) if value and isinstance(value[0], dict) else [])
+    if isinstance(value, dict):
+        return "keys=" + str(sorted(a.safe_name(k) for k in value))
+    return type(value).__name__
+
+
 def stage4_healing():
     folder = "stage4-self-healing-jhkEue"
-    old = list_items(json_file(folder, "tasks-before.json"), "tasks")
-    new = list_items(json_file(folder, "replacement-tasks.json"), "tasks")
-    old_ids = {t["taskArn"] for t in old}
-    new_ids = {t["taskArn"] for t in new}
-    check(len(old_ids) == 2 and len(new_ids) == 2 and len(new_ids - old_ids) == 1,
-          "exactly one replacement task")
-    check(all(t["lastStatus"] == "RUNNING" for t in new), "replacement running")
-    before = one(json_file(folder, "service-before.json"), "services")
-    after = one(json_file(folder, "service-after.json"), "services")
-    check(before["taskDefinition"] == after["taskDefinition"] and app.stable(after, after["taskDefinition"]),
-          "service stable on original revision")
+    snapshots = {name: json_file(folder, name) for name in (
+        "tasks-before.json", "selected-tasks.json", "replacement-tasks.json", "stopped-task.json",
+        "service-before.json", "service-after.json", "final-results.json")}
+    try:
+        old_ids = {task_id(t) for t in task_records(snapshots["tasks-before.json"])} - {None}
+        if len(old_ids) != 2:
+            old_ids = {task_id(t) for t in task_records(snapshots["selected-tasks.json"])} - {None}
+        new = task_records(snapshots["replacement-tasks.json"])
+        new_ids = {task_id(t) for t in new} - {None}
+        stopped = task_records(snapshots["stopped-task.json"])
+        stopped_ids = {task_id(t) for t in stopped} - {None}
+        check(len(old_ids) == len(new_ids) == 2 and len(new_ids - old_ids) == 1
+              and old_ids - new_ids == stopped_ids, "exact stopped and replacement identities")
+        check(all(field(t, "lastStatus", "status") == "RUNNING" for t in new), "replacement running")
+        check(all(field(t, "lastStatus", "status") == "STOPPED" for t in stopped), "stopped task status")
+        before = one(snapshots["service-before.json"], "services")
+        after = one(snapshots["service-after.json"], "services")
+        check(before["taskDefinition"] == after["taskDefinition"] and app.stable(after, after["taskDefinition"]),
+              "service stable on original revision")
+    except (Exception, SystemExit):
+        for name, value in snapshots.items():
+            print("  " + name + ": " + shape(value))
+            records = task_records(value)
+            if records and isinstance(records[0], dict) and name in (
+                    "tasks-before.json", "selected-tasks.json", "replacement-tasks.json", "stopped-task.json"):
+                print("    first record keys:", sorted(a.safe_name(k) for k in records[0]))
+        raise
+
+
+def stage4_scaling_activities():
+    folder = a.directory("stage4-corrected-aws-cpu-J0qny8")
+    matched = {}
+    def visit(x):
+        if isinstance(x, dict):
+            if x.get("StatusCode") == "Successful" and x.get("ResourceId") == "service/project1-container-cluster/project1-secure-apache":
+                m = re.search(r"desired count to (\d+)", x.get("Description", ""), re.I)
+                if m and "policy" in x.get("Cause", "").lower():
+                    matched[x.get("ActivityId", x["StartTime"])] = (x["StartTime"], int(m.group(1)))
+            for v in x.values():
+                visit(v)
+        elif isinstance(x, list):
+            for v in x:
+                visit(v)
+    for p in folder.glob("*.json"):
+        if p.is_file() and not p.is_symlink() and p.stat().st_size <= 20_000_000:
+            try:
+                visit(a.read_json(p))
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+    counts = [n for t, n in sorted(matched.values())]
+    print("  Recorded successful policy capacity sequence:", counts)
+    check(any(counts[i:i+3] == [4, 3, 2] for i in range(len(counts))), "successful 4-3-2 policy sequence")
+
+
+def stage2_final_archive():
+    folder = "stage2-final-sypX8a"
+    repo = one(json_file(folder, "repository.json"), "repositories")
+    check(repo["repositoryName"] == app.NAME and repo["imageTagMutability"] == "IMMUTABLE"
+          and repo["encryptionConfiguration"]["encryptionType"] == "AES256"
+          and repo["imageScanningConfiguration"]["scanOnPush"], "registry controls")
+    scan = json_file(folder, "current-scan.json")
+    check(scan["imageScanStatus"]["status"] == "COMPLETE" and
+          not any(scan["imageScanFindings"].get("findingSeverityCounts", {}).values()), "final archived scan")
+    lc = json_file(folder, "current-lifecycle.json")
+    policy = json.loads(lc["lifecyclePolicyText"]) if "lifecyclePolicyText" in lc else lc
+    rules = sorted(policy["rules"], key=lambda r: r["rulePriority"])
+    check(len(rules) == 2 and [r["rulePriority"] for r in rules] == [1, 2]
+          and all(r["action"] == {"type": "expire"} for r in rules)
+          and rules[0]["selection"] == {"tagStatus": "untagged", "countType": "sinceImagePushed", "countUnit": "days", "countNumber": 7}
+          and rules[1]["selection"] == {"tagStatus": "tagged", "tagPrefixList": ["release-"], "countType": "imageCountMoreThan", "countNumber": 5},
+          "exact lifecycle rules")
+    inventory = list_items(json_file(folder, "current-inventory.json"), "imageDetails")
+    expected = "sha256:1d097f969131f887134553d7bf662d943beb667a9cc15c577abd63e6a55ce4ff"
+    check(any(x["imageDigest"] == expected and "release-stage2-v3" in x.get("imageTags", []) for x in inventory),
+          "approved Stage 2 release retained")
+    text = (a.directory(folder) / "terraform-plan.txt").read_text(errors="replace")
+    check("No changes." in text or "0 to add, 0 to change, 0 to destroy" in text, "archived no-change plan")
 
 
 def stage2_scan():
@@ -201,6 +314,7 @@ def main():
         ("Stage 4 Checkov archive reconciliation", lambda: summary_checkov(
             "stage4-checkov-rqYBCB", "7933e06eb36575d6e1126aafdbed8ebb3dc9cc9bc1fe8a45f9878722f6d24f32", 66)),
         ("Stage 2 historical ECR scan checksum and findings", stage2_scan),
+        ("Stage 2 final registry / lifecycle / plan archive", stage2_final_archive),
         ("Stage 3 historical runtime / target snapshot", stage3_runtime),
         ("Stage 3 historical certificate / redirect", stage3_dns),
         ("Stage 3 historical WAF block / redaction", stage3_waf),
@@ -209,6 +323,7 @@ def main():
         ("Stage 4 temporary revisions inactive", stage4_cleanup),
         ("Stage 4 rollback status and service restoration", stage4_rollback),
         ("Stage 4 replacement tasks and stable service", stage4_healing),
+        ("Stage 4 successful scaling policy activities", stage4_scaling_activities),
     ]
     passed = 0
     print("=== SELECTED RAW ARCHIVE RECHECKS ===")
@@ -232,8 +347,8 @@ def main():
                 if p.is_dir() and pattern.match(p.name):
                     names.add(a.safe_name(p.name))
     print(", ".join(sorted(names)[:100]))
-    print("\n=== STAGE 2 FINAL EVIDENCE FILE NAMES ===")
-    for folder in ("stage2-final-sypX8a", "ecr-policy-sUZXON", "ecr-pull-c35BKn", "ecr-scan-Igx721"):
+    print("\n=== EARLY-STAGE / SCALING EVIDENCE FILE NAMES ===")
+    for folder in ("project1-preflight-HVh8Ff", "project1-state-test-TwqkFI", "project1-foundation-SppVzQ", "stage2-final-sypX8a", "ecr-policy-sUZXON", "ecr-pull-c35BKn", "ecr-scan-Igx721", "stage4-corrected-aws-cpu-J0qny8"):
         try:
             files = sorted(a.safe_name(p.name) for p in a.directory(folder).iterdir() if p.is_file())
             print(folder + ": " + ", ".join(files[:30]))
