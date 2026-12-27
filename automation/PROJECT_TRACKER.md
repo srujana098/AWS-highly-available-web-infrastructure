@@ -14,7 +14,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Implementation progress | 5 of 9 implementation stages; Stage 0 reported separately |
 | Planned audit reviews (minimum) | 100 |
 | Formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
-| Known unresolved bugs | 1 of 31 recorded (BUG-031 formatting; separate client timeout observation remains unclassified) |
+| Known unresolved bugs | 1 of 32 recorded (BUG-032 OIDC provider drift review; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
 
@@ -171,6 +171,7 @@ Next scope Prowler to relevant services/checks after reviewing the IAM hardening
 
 ## Change log
 
+- 2026-12-27: BUG-031 CLOSED within tested scope: owner ran corrected source at a6a8085; Terraform formatting and validation PASS, confirming the CI fix locally. Stage 6.3 saved plan was generated but the exact-change guard stopped at drift on aws_iam_openid_connect_provider.github. BUG-032 OPEN pending field-level diagnosis. Do not apply the saved plan or infer a trust change until the actual before/after fields and live provider are checked. Private evidence stage6-iam-plan-npomz1hr. No AWS configuration changes.
 - 2026-12-27: Stage 6.3 local attempt at cd77f17 stopped at Terraform formatting (private evidence stage6-iam-plan-pgzvolmv), after account/trust/ECS baseline PASS and state backup. No plan or apply completed. BUG-031 OPEN: add a pinned, credential-free Terraform formatting check to CI and capture formatting diff in the private plan helper; CI reproduced the failure and identified two existing alignment differences in Stage 5 release-iam.tf, not the Stage 6 trust edit. The formatting-only fix preserves every non-spacing character, and the exact-source checksum was independently recalculated without changing the allowlist or policy. [Retest 52108382010](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52108382010) passed the pinned Terraform formatter and both CI jobs. 25 tests passed, Checkov remains 170 passed / 10 tracked findings / 0 skipped or parsing errors. No release triggered. Owner-side local plan retest pending before BUG-031 closure.
 - 2026-12-27: Stage 6.2 live PASS. User terminal output at 2b4cd43 confirms the original execution-role trust lacks source conditions, current permissions unchanged, normal HTTPS and uniquely logged WAF block with redaction. Stage 6.3 trust-only Terraform change and plan guard authored, 12 mock cases pass. Both CI jobs passed at 2a2d7f0; no release triggered. Actual IAM plan, apply and fresh-task validation pending; no AWS changes by this update.
 - 2026-12-27: Stage 6.1 live configuration PASS per owner terminal output at dcab3fb. Stage 6.2 helper authored and tested offline (11 cases). Live execution-role and WAF functional evidence pending. Summary separates Stage 0 preflight from five completed implementation stages. No AWS changes by this update.
