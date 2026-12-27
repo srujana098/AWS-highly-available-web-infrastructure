@@ -13,7 +13,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Not started | 3 |
 | Implementation progress | 5 of 9 implementation stages; Stage 0 reported separately |
 | Planned audit reviews (minimum) | 100 |
-| Formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
+| Historical formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
+| Independent re-audit | 6/6 stage records reviewed; 60 historical categories mapped; private evidence and current billing pending ([register](STAGE_0_TO_5_REAUDIT.md)) |
 | Known unresolved bugs | 0 of 32 recorded (separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Account-wide estimated USD 0.00 rounded through Dec 24; project-specific charges pending |
 | Budget | INR 500 owner-approved target |
@@ -63,6 +64,10 @@ For each stage record ten reviews: requirements, configuration, dependencies, fu
 - Stage 0 accepted: ten preflight reviews signed off within preflight scope; S3 cost reviewed; full deployment pricing remains a mandatory Stage 3 gate; owner-approved BUG-001 deferral.
 - BUG-001: stale DNS CNAME; open baseline defect, proposed deferral until healthy new endpoint and TLS validation; owner approved deferral to Stage 3 on 2026-12-24; mandatory closure before Stage 3 acceptance.
 - Stage 1 accepted within tested scope; Stage 2 owner-approved and in progress.
+
+## Independent re-audit hold — 2026-12-28 IST
+
+Owner requested a beginner-friendly, strict independent re-audit before further progression. [Stages 0–5 re-audit register](STAGE_0_TO_5_REAUDIT.md) maps all 60 historical review categories, separates recorded evidence from limitations and pending verification, and tracks nine follow-ups. Historical approvals are not new re-audit passes. Private evidence inventory helper: [reaudit-evidence.py](verify/reaudit-evidence.py). Running cost and actual billing are priority checks; no further chargeable test or mutating apply authorized by this record. Stage 6.3 remains plan verified / apply pending. Reopen any review with an actual missing or failed required criterion; do not mark stage complete with unresolved requirements. Project 2 untouched.
 
 ## Update policy
 
@@ -171,6 +176,7 @@ Next scope Prowler to relevant services/checks after reviewing the IAM hardening
 
 ## Change log
 
+- 2026-12-28: Independent document re-audit started at 9f7eb1f. Six historical stage records and 60 audit categories reviewed; nine follow-ups tracked, including Stage 0–2 detailed evidence gap, restoration/backup and security-test limitations, client timeout, ten scanner findings, negative pipeline coverage, and actual billing. Private evidence inspection and any required live retests remain pending; no new formal audit passes claimed. Stage 6.3 plan verified but apply held until follow-ups and approval are reconciled. No AWS or Project 2 changes.
 - 2026-12-28 (IST): BUG-032 CLOSED within tested scope. Owner terminal output at ce23dba confirms account, original execution trust, stable ECS, Terraform formatting and validation, reviewed metadata, live OIDC and exact Stage 5 release policy, exactly one in-place execution-role trust update, no other managed changes, and checksum-backed saved plan, rollback trust and state backup. Private evidence stage6-iam-plan-6qtwv5h4. CI 52109536380 succeeded. No AWS apply performed. Stage 6.3 remains in progress pending explicit owner apply approval, fresh-task validation/cleanup, live service and drift regression. Stage 6 formal acceptance remains 0/10; 60/100 cumulative reviews.
 - 2026-12-27: BUG-032 field-level diagnosis: owner private plan summary showed ECS service task_definition drift, GitHub OIDC provider tags drift only (URL, audience and all other fields unchanged), and GitHub release role inline_policy/tags drift only. Exactly one proposed managed update remains aws_iam_role.execution. Revised the saved-plan verifier to accept only exact approved default-tag representation and the single approved Stage 5 inline policy metadata. It requires the refreshed release resources to be no-op, verifies OIDC identity, audience, unchanged thumbprints, exact trust and permissions, and independently rechecks live IAM with no attached or extra policies. 16 new credential-free mock cases and all 25 existing unit tests passed locally (41/41). No Terraform source, scanner exceptions, AWS permissions, releases or Project 2 changes. CI and owner fresh saved-plan/live IAM retest pending; no apply authorized. BUG-032 remains OPEN pending evidence.
 - 2026-12-27: BUG-031 CLOSED within tested scope: owner ran corrected source at a6a8085; Terraform formatting and validation PASS, confirming the CI fix locally. Stage 6.3 saved plan was generated but the exact-change guard stopped at drift on aws_iam_openid_connect_provider.github. BUG-032 OPEN pending field-level diagnosis. Do not apply the saved plan or infer a trust change until the actual before/after fields and live provider are checked. Private evidence stage6-iam-plan-npomz1hr. No AWS configuration changes.
