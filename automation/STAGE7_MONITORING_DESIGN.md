@@ -1,0 +1,26 @@
+# Stage 7.3 — Project 1 monitoring design candidate (not deployed)
+
+## Existing evidence
+Stage 7.2 owner run at 3ffda52: two current healthy service targets, Container Insights enabled, all four metrics returned 12 samples with recent timestamps, three exact log groups and recent application stream metadata, 14 read calls, no AWS changes. Generated scaling alarms were reported as ALARM and OK without their directional identity. The current diagnosis cannot assume which alarm is active. Terraform target tracking policy has CPU target 50%, minimum two and maximum four tasks. AWS manages the high/low scaling alarms; do not edit, delete, or duplicate those alarms. The five-read opt-in helper checks the exact live scaling target/policy, classifies high/low direction and current task capacity, and stops on mismatched details or unresolved states. No state override. Even a low alarm at minimum is a sampled capacity explanation, not an unconditional health guarantee.
+
+## Candidate operational monitoring (requires owner/cost review, not implemented)
+A small incremental design rather than many redundant alarms. Existing target tracking controls scaling; the proposed operational alarms only notify, later through an exact project SNS topic subject to owner approval. The values below are proposed, not production-approved thresholds.
+
+| Proposed alarm | Exact metric and scope | Evaluation | Missing data | Intent |
+|---|---|---|---|---|
+| Healthy target count | AWS/ApplicationELB HealthyHostCount with exact LoadBalancer and TargetGroup dimensions from Project 1 archive, Minimum | below 2, 2 of 3 one-minute periods | breaching | Alert when the expected minimum redundancy is unavailable, including no datapoints; investigate deploy/metric delays |
+| High memory | AWS/ECS MemoryUtilization with project cluster and service dimensions, Average | at least 80%, 3 of 3 five-minute periods | missing | Alert on sustained memory pressure; distinguish insufficient data |
+| Target errors | AWS/ApplicationELB HTTPCode_Target_5XX_Count with same project LB/target group dimensions, Sum | at least 5, 2 of 3 five-minute periods | notBreaching | Alert on repeated target HTTP errors; sparse no-error data is not equivalent to website health |
+
+One proposed dashboard: CPU (existing scaling metric), memory, RunningTaskCount, HealthyHostCount, target 5xx and load-balancer-generated 5xx (separate metrics), with correct project resource dimensions. Dashboard is visibility, not a website uptime guarantee. No custom metric, anomaly detection, high-resolution alarm, automatic remediation or unnecessary duplicate CPU alarm proposed. Exact names, policies, retention and an independent test schedule remain to be reviewed.
+
+## Cost
+AWS documentation lists standard resolution alarms at illustrative USD 0.10 per alarm metric per month and CloudWatch dashboards at USD 3.00 per dashboard per month beyond applicable allowances. Three single-metric alarms plus one dashboard therefore give a planning figure of USD 3.30/month if the published example rate applies and no applicable allowance remains. Does not include SNS, API, logs, data, taxes, existing alarm/metrics charges, or any other service. Verify account eligibility and regional pricing, project gross usage, and owner budget approval before creating anything. No cost gate waiver.
+
+## Evidence required for approval
+- Exact existing scaling alarm map, action targets and live desired/running capacity; no modifications to AWS-managed alarms.
+- Review proposed metric scopes and missing-data handling; confirm thresholds/cost with owner.
+- Offline tests of threshold and identity guards; any live functional alert tests later require bounded approval, cleanup and health/drift regression.
+- Stage 6 formal acceptance remains required before Stage 7 live implementation. Stage 7.3 design readiness does not equal live functionality or any formal signoff.
+
+References: [AWS managed target-tracking alarms](https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html); [ECS metrics](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/available-metrics.html); [load-balancer metrics](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html); [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/); [AWS published example pricing](https://docs.aws.amazon.com/solutions/latest/automated-security-response-on-aws/cost.html).
