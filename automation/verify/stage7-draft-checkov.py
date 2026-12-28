@@ -152,16 +152,27 @@ def run_scan(hcl, root, draft_sha):
         p = subprocess.run(command, input=hcl, capture_output=True, timeout=240)
         (folder / "checkov.json").write_bytes(p.stdout)
         (folder / "checkov-stderr.txt").write_bytes(p.stderr)
+        # Keep factual provenance even if a later integrity check blocks.
+        (folder / "scan-metadata.json").write_text(json.dumps({
+            "scanner_exit_code": p.returncode, "draft_sha256": draft_sha,
+            "scanner_input_sha256": hashlib.sha256(hcl).hexdigest(), "image": IMAGE,
+            "source_representation": "generated_HCL", "docker_network": "none",
+            "image_pull": False, "real_plan": False, "aws_mutations": False,
+            "formal_acceptance": False}, indent=2) + "\n")
         report = scan_report(json.loads(p.stdout), p.returncode)
         report.update(draft_sha256=draft_sha, scanner_input_sha256=hashlib.sha256(hcl).hexdigest(),
                       checkov_version=VERSION, image=IMAGE, source_representation="generated_HCL",
                       docker_network="none", image_pull=False, real_plan=False)
         (folder / "results.json").write_text(json.dumps(report, indent=2) + "\n")
-        (folder / "checksums.txt").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()
-            + "  " + p.name + "\n" for p in sorted(folder.iterdir())))
     finally:
-        # --rm normally removes the container; cleanup is name-scoped on error/timeout.
-        subprocess.run([docker, "rm", "-f", name], capture_output=True, timeout=30)
+        try:
+            files = sorted(p for p in folder.iterdir() if p.is_file() and p.name != "checksums.txt")
+            if files:
+                (folder / "checksums.txt").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()
+                    + "  " + p.name + "\n" for p in files))
+        finally:
+            # --rm normally removes the container; cleanup is name-scoped on error/timeout.
+            subprocess.run([docker, "rm", "-f", name], capture_output=True, timeout=30)
     return report
 
 
