@@ -19,6 +19,26 @@ READS = {("sts", "get-caller-identity"), ("ecs", "describe-services"),
          ("application-autoscaling", "describe-scaling-policies"), ("cloudwatch", "describe-alarms")}
 
 
+def action_metadata(alarm, policy_arn):
+    actions = alarm.get("AlarmActions", [])
+    require(isinstance(actions, list) and all(isinstance(a, str) for a in actions),
+            "Unexpected alarm action format")
+    enabled = alarm.get("ActionsEnabled") is True
+    policy_fields = policy_arn.split(":", 5)
+    summaries = []
+    for action in actions:
+        fields = action.split(":", 5)
+        summaries.append({"exact_policy": action == policy_arn,
+                          "same_account_region": len(fields) == 6 and fields[:2] == policy_fields[:2]
+                          and fields[3:5] == policy_fields[3:5],
+                          "autoscaling_arn": len(fields) == 6 and fields[2] == "autoscaling",
+                          "same_project_resource_name": f":resource/ecs/{RESOURCE}:policyName/" in action,
+                          "same_policy_name": action.endswith(":policyName/project1-cpu-target-tracking")})
+    return {"enabled": enabled, "count": len(actions), "exact_policy_only": actions == [policy_arn],
+            "actions_ok": enabled and actions == [policy_arn], "action_summaries": summaries,
+            "private_action_arns": actions}
+
+
 def classify(records, alarm_map, policy_arn):
     require(len(records) == 2 and {a["AlarmName"]: a["AlarmArn"] for a in records} == alarm_map,
             "Expected two exact generated alarm records")
@@ -31,15 +51,13 @@ def classify(records, alarm_map, policy_arn):
         require(a.get("Namespace") == "AWS/ECS" and a.get("MetricName") == "CPUUtilization"
                 and {d["Name"]: d["Value"] for d in a.get("Dimensions", [])} == DIMENSIONS,
                 "Generated alarm metric identity differs; review required")
-        require(a.get("ActionsEnabled") is True and policy_arn in a.get("AlarmActions", []),
-                "Generated alarm action differs or disabled")
         threshold = a.get("Threshold")
         state = a.get("StateValue")
         require(type(threshold) in (int, float) and math.isfinite(threshold) and threshold >= 0
                 and state in {"OK", "ALARM", "INSUFFICIENT_DATA"}, "Unexpected alarm state/threshold")
         result[kind] = {"name": a["AlarmName"], "state": state, "threshold": threshold,
                         "comparison": op, "evaluation_periods": a.get("EvaluationPeriods"),
-                        "period_seconds": a.get("Period")}
+                        "period_seconds": a.get("Period"), "action": action_metadata(a, policy_arn)}
     return result
 
 
@@ -79,10 +97,13 @@ def review(read, selected):
     low_at_minimum = (alarms["low"]["state"] == "ALARM" and alarms["high"]["state"] == "OK"
                      and s["desiredCount"] == target["MinCapacity"])
     no_active_alarm = all(x["state"] == "OK" for x in alarms.values())
-    conclusion = ("LOW_ALARM_AT_MINIMUM" if low_at_minimum else "BOTH_OK" if no_active_alarm else "REVIEW_REQUIRED")
+    actions_ok = all(x["action"]["actions_ok"] for x in alarms.values())
+    conclusion = ("ACTION_REVIEW_REQUIRED" if not actions_ok else "LOW_ALARM_AT_MINIMUM" if low_at_minimum
+                  else "BOTH_OK" if no_active_alarm else "REVIEW_REQUIRED")
     return {"alarms": alarms, "desired": s["desiredCount"], "running": s["runningCount"],
             "capacity_min": 2, "capacity_max": 4, "cpu_target_percent": 50,
-            "conclusion": conclusion, "aws_mutation": False, "formal_acceptance": False}
+            "private_policy_arn": policy_arn, "conclusion": conclusion,
+            "aws_mutation": False, "formal_acceptance": False}
 
 
 def main():
@@ -104,10 +125,17 @@ def main():
     for kind in ("high", "low"):
         a = result["alarms"][kind]
         print(f"Generated CPU {kind} alarm: {a['state']}; threshold={a['threshold']}%")
+        action = a["action"]
+        print(f"  Actions enabled: {action['enabled']}; action count: {action['count']}; exact policy only: {action['exact_policy_only']}")
+        for index, item in enumerate(action["action_summaries"], 1):
+            print(f"  Action {index}: exact={item['exact_policy']}; same account/region={item['same_account_region']}; "
+                  f"autoscaling ARN={item['autoscaling_arn']}; same project resource={item['same_project_resource_name']}; "
+                  f"same policy name={item['same_policy_name']}")
     print(f"Desired/running: {result['desired']}/{result['running']}; minimum=2, maximum=4; CPU target=50%")
     print("Classification:", result["conclusion"])
     print(f"AWS reads: {reader.calls}; AWS modifications: none")
-    require(result["conclusion"] != "REVIEW_REQUIRED", "Alarm state needs further review; do not edit AWS-managed alarms")
+    require(result["conclusion"] in {"LOW_ALARM_AT_MINIMUM", "BOTH_OK"},
+            "Alarm action/state needs further review; do not edit AWS-managed alarms")
     print("STAGE 7.3 EXISTING SCALING ALARM REVIEW PASS. New monitoring design and approval pending.")
 
 
