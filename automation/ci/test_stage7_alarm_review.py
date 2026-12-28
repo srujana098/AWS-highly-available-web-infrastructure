@@ -90,8 +90,28 @@ class AlarmReviewTests(unittest.TestCase):
 
     def test_unexpected_action(self):
         self.alarms[0]["AlarmActions"] = ["other"]
-        with self.assertRaises(ValueError):
-            m.classify(self.alarms, ARNS, POLICY)
+        result = m.review(self.read, self.selected)
+        self.assertEqual(result["conclusion"], "ACTION_REVIEW_REQUIRED")
+        self.assertFalse(result["alarms"]["high"]["action"]["exact_policy_only"])
+
+    def test_disabled_action_requires_review(self):
+        self.alarms[1]["ActionsEnabled"] = False
+        result = m.review(self.read, self.selected)
+        self.assertEqual(result["conclusion"], "ACTION_REVIEW_REQUIRED")
+        self.assertFalse(result["alarms"]["low"]["action"]["enabled"])
+
+    def test_same_resource_different_policy_id_requires_review(self):
+        self.alarms[0]["AlarmActions"] = [POLICY.replace("scalingPolicy:example", "scalingPolicy:different")]
+        result = m.review(self.read, self.selected)
+        action = result["alarms"]["high"]["action"]["action_summaries"][0]
+        self.assertTrue(action["same_project_resource_name"])
+        self.assertTrue(action["same_policy_name"])
+        self.assertFalse(action["exact_policy"])
+        self.assertEqual(result["conclusion"], "ACTION_REVIEW_REQUIRED")
+
+    def test_extra_action_requires_review(self):
+        self.alarms[0]["AlarmActions"] = [POLICY, "extra-action"]
+        self.assertEqual(m.review(self.read, self.selected)["conclusion"], "ACTION_REVIEW_REQUIRED")
 
     def test_duplicate_alarm_direction(self):
         self.alarms[0]["ComparisonOperator"] = self.alarms[1]["ComparisonOperator"]
