@@ -80,6 +80,8 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           umask 077
+          # Permit only the one reviewed public source-checksum fingerprint.
+          test "$(cat .gitleaksignore)" = '9e993c188af3a58e30d1bf99202137d88e3100a4:automation/verify/stage6-prowler-adapter.py:generic-api-key:16'
           report="$(mktemp "$RUNNER_TEMP/gitleaks-report-XXXXXXXX")"
           trap 'rm -f "$report"' EXIT
           rc=0
@@ -89,6 +91,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
             git --redact=100 --no-banner --exit-code 1 --log-opts="--all" /repo \
+            --gitleaks-ignore-path /repo/.gitleaksignore \
             --report-format json --report-path=- > "$report" || rc=$?
           if [ "$rc" -ne 0 ]; then
             python3 -IB - "$report" <<'PY'

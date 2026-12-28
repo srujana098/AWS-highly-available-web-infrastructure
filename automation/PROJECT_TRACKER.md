@@ -15,7 +15,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Planned audit reviews (minimum) | 100 |
 | Historical formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
 | Independent re-audit | 6/6 stage records reviewed; 60 historical categories mapped; 22/22 known evidence directories located; 18/18 distinct selected archive checks PASS; earlier verifier mismatches reconciled; residual scope/evidence limitations and project-specific gross usage reconciliation pending ([register](STAGE_0_TO_5_REAUDIT.md)) |
-| Known unresolved bugs | 0 of 32 recorded (separate client timeout observation remains unclassified) |
+| Known unresolved bugs | 1 of 33 recorded (BUG-033 Gitleaks historical false-positive CI gate; retest pending; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Dec 28 owner console: December estimated net USD 0.00 (Pending), total estimated account-wide credit usage USD 29.74, estimated credits remaining USD 170.26; project-attributed gross usage and final invoice pending |
 | Budget | INR 500 owner-approved target |
 
@@ -183,6 +183,8 @@ The [IAM and WAF regression helper](verify/stage6-iam-waf.py) verifies the execu
 
 
 ## Change log
+
+- 2026-12-28: BUG-033 OPEN (CI false-positive gate, not leaked credential). [CI 52247648516](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52247648516) Gitleaks found one historical result. Redacted metadata-only diagnostic [52249163267](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52249163267) identified exactly generic-api-key at 9e993c1:automation/verify/stage6-prowler-adapter.py:16. Recomputed SHA-256 of official Prowler 5.55.0 not-publicly-accessible check source, exact match to public checksum on that historical line, independently compared in owner offline image test. No actual AWS key, secret or token at that location. Added one exact immutable historical fingerprint to .gitleaksignore; CI requires that exact entry, continues pinned full-history scan, returns nonzero on any new nonallowlisted finding, and logs only safe diagnostic metadata. No rule/path/global suppression or credential changes. Live Prowler scan held until credential-free CI retest passes.
 
 - 2026-12-28: Owner at 9e993c1 verified actual pinned-image ECR adapter (five release source hashes, real SDK paginator named request, passthrough non-discovery and five blocked request/response cases). Private evidence stage6-prowler-adapter-Y9i5L0UP. Added bounded adapted native CLI live assessment guard with identical 15-minute restrictive STS policy, single exact project repository and four real check IDs, credentials through stdin only, SDK boundary validation, exact CSV/exit/error checks and cleanup. Eight local mock tests passed. No live scan or AWS changes by this update; Stage 6 remains 0/10.
 
