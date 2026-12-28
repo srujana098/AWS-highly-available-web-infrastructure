@@ -19,6 +19,10 @@ EXPECTED = combined.rehearsal.NEW
 EXTRA = {"provider.aws"} | {"variable." + k for k in combined.VARIABLES}
 IMAGE = "bridgecrew/checkov@sha256:760dcad40676ef6f792317bbbbb4cc2558b423c81e2189cc4cbbfbb513d75030"
 VERSION = "3.4.16"
+# Checkov's default provider address, confirmed by owner's pinned raw scan.
+# Only this exact check/address pair is recognized; never count it as a
+# managed resource or suppress a failed record.
+DEFAULT_PROVIDER_ALIAS = ("CKV_AWS_41", "aws.default")
 
 # The candidate JSON has known Terraform blocks, distinct from object-valued
 # attributes (tags, dimensions). Convert only this fixed configuration subset
@@ -113,18 +117,27 @@ def scan_report(report, rc):
             and not results.get("parsing_errors") and rc == int(bool(failed)),
             "Invalid Checkov counts, skipped checks, parsing errors or exit code")
     seen = set()
+    alias_count = 0
     for row in passed + failed:
-        require(row.get("resource") in EXPECTED | EXTRA and isinstance(row.get("check_id"), str)
-                and re.fullmatch(r"CKV[0-9]*_[A-Z0-9_]+", row["check_id"]),
+        address, check_id = row.get("resource"), row.get("check_id")
+        alias = (check_id, address) == DEFAULT_PROVIDER_ALIAS
+        require(isinstance(address, str) and isinstance(check_id, str)
+                and (address in EXPECTED | EXTRA or alias)
+                and re.fullmatch(r"CKV[0-9]*_[A-Z0-9_]+", check_id),
                 "Unexpected resource/check in scanner output")
-        seen.add(row["resource"])
+        alias_count += int(alias)
+        seen.add("provider.aws" if alias else address)
+    require(alias_count <= 1 and not (alias_count and any(
+        row.get("check_id") == DEFAULT_PROVIDER_ALIAS[0] and row.get("resource") == "provider.aws"
+        for row in passed + failed)), "Duplicate default AWS provider check")
     require(type(summary["resource_count"]) is int and 0 < summary["resource_count"] <= len(EXPECTED | EXTRA)
             and seen & EXPECTED, "No valid resource coverage")
     findings = sorted({(f["check_id"], f["resource"]) for f in failed})
     require(len(findings) == len(failed), "Duplicate findings; review raw report")
     return {"passed": len(passed), "failed": len(failed), "reported_resource_count": summary["resource_count"],
             "resources_with_checks": len(seen & EXPECTED),
-            "extra_addresses_checked": sorted(seen & EXTRA), "no_check_addresses": sorted(EXPECTED - seen),
+            "extra_addresses_checked": sorted(seen & EXTRA), "default_provider_alias_count": alias_count,
+            "no_check_addresses": sorted(EXPECTED - seen),
             "findings": [{"check_id": k, "resource": v} for k, v in findings],
             "security_gate_pass": False, "formal_acceptance": False, "aws_mutations": False}
 
@@ -189,6 +202,8 @@ def main():
     result = run_scan(hcl, root, digest)
     print(f"Checkov {VERSION}: checks passed={result['passed']}, findings={result['failed']}, no skips/parsing errors")
     print(f"Candidate addresses with reported checks: {result['resources_with_checks']}/20")
+    print("Recognized exact CKV_AWS_41 aws.default provider check (not a managed resource):",
+          result["default_provider_alias_count"])
     for address in result["no_check_addresses"]:
         print("NO REPORTED CHECK:", address)
     for finding in result["findings"]:

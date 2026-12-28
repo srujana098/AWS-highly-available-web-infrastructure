@@ -84,6 +84,43 @@ class DraftCheckovTests(unittest.TestCase):
         self.assertEqual(parsed["extra_addresses_checked"], ["provider.aws"])
         self.assertFalse(parsed["security_gate_pass"])
 
+    def test_observed_default_provider_alias(self):
+        r = self.report()
+        r["results"]["passed_checks"][0]["resource"] = "aws.default"
+        parsed = m.scan_report(r, 1)
+        self.assertEqual(parsed["default_provider_alias_count"], 1)
+        self.assertEqual(parsed["extra_addresses_checked"], ["provider.aws"])
+        self.assertEqual(parsed["resources_with_checks"], 1)
+        self.assertEqual(parsed["failed"], 1)
+        self.assertFalse(parsed["security_gate_pass"])
+
+    def test_failed_provider_alias_not_suppressed(self):
+        r = self.report()
+        r["results"]["failed_checks"].append({"check_id": "CKV_AWS_41", "resource": "aws.default"})
+        r["results"]["passed_checks"].pop(0)
+        r["summary"].update(passed=1, failed=2)
+        parsed = m.scan_report(r, 1)
+        self.assertIn({"check_id": "CKV_AWS_41", "resource": "aws.default"}, parsed["findings"])
+        self.assertEqual(parsed["resources_with_checks"], 1)
+        self.assertFalse(parsed["security_gate_pass"])
+
+    def test_alias_cannot_for_other_check_or_provider(self):
+        for check, address in (("CKV_AWS_42", "aws.default"), ("CKV_AWS_41", "aws.other"),
+                               ("CKV_AWS_41", "aws.default.other")):
+            r = self.report()
+            r["results"]["passed_checks"][0].update(check_id=check, resource=address)
+            with self.assertRaises(ValueError):
+                m.scan_report(r, 1)
+
+    def test_duplicate_alias_blocked(self):
+        for address in ("aws.default", "provider.aws"):
+            r = self.report()
+            r["results"]["passed_checks"][0]["resource"] = "aws.default"
+            r["results"]["passed_checks"].append({"check_id": "CKV_AWS_41", "resource": address})
+            r["summary"]["passed"] = 3
+            with self.assertRaises(ValueError):
+                m.scan_report(r, 1)
+
     def test_clean_scan_not_security_gate(self):
         r = self.report()
         r["summary"]["failed"] = 0
