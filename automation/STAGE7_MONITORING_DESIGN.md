@@ -32,3 +32,9 @@ AWS documentation lists standard resolution alarms at illustrative USD 0.10 per 
 - Stage 6 formal acceptance remains required before Stage 7 live implementation. Stage 7.3 design readiness does not equal live functionality or any formal signoff.
 
 References: [AWS managed target-tracking alarms](https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html); [ECS metrics](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/available-metrics.html); [load-balancer metrics](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html); [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/); [AWS published example pricing](https://docs.aws.amazon.com/solutions/latest/automated-security-response-on-aws/cost.html).
+
+## Owner archive reconciliation outcome
+
+Owner archive replay at 06c66d9: both generated alarm actions matched the exact full policy ARN base with one createdBy UUID suffix; enabled single action per alarm. Archived high=OK, low=ALARM with 2/2 running/desired at the minimum of 2. BUG-034 (verifier exact-string mismatch, not AWS configuration fault) CLOSED within the verified archived scope. No additional AWS requests, mutations or claims of current health. Proposed alarm/dashboard thresholds, cost and approval remain pending.
+
+See [SNS and EventBridge candidate](STAGE7_ALERT_EVENT_DESIGN.md) for offline preparation of Steps 7.4–7.5.
