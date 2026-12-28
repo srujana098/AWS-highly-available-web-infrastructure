@@ -19,3 +19,9 @@ AWS publishes free monitoring and notifications for AWS Budgets, but budget acti
 Repeat the December Cost Explorer console report when the active resource tag propagates, using exact project tag and credits excluded, daily granularity and the same date range; compare to account-wide and untagged/shared costs. Capture only redacted summary evidence and date/metric settings; never publish billing identifiers or raw reports. This is not a deadline guarantee. Do not query paid Cost Explorer APIs or change account settings from this helper. Stage 6 and 7 remain 0/10 formal each, 60/100 cumulative.
 
 Official references: [DescribeBudgets](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_Budgets_DescribeBudgets.html); [CostTypes](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_budgets_CostTypes.html); [AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/); [Budget alert delay](https://docs.aws.amazon.com/cost-management/latest/userguide/bcm-lite-view-budget.html); [Terraform budget tag filter](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget).
+
+## Actual 7.7a owner result
+
+Owner run at c031607: 71 Stage 6 archive checksums and expected account guard PASS; two authorized AWS reads, complete metadata page of two monthly cost budgets, zero exact candidate-name matches and zero exact project-tag references, two budgets with no visible filter. Private evidence stage7-budget-discovery-_a32dz94. No AWS mutations or Cost Explorer API use. Existing budget scope remains unverified, tag availability and project cost still pending; preserve both existing budgets.
+
+No existing budget will be modified without separate approved scope review. No monthly limit or recipient approved.
