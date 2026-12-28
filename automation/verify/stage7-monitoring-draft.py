@@ -109,8 +109,11 @@ def isolated_env(scratch, mirror):
     return env
 
 
-def local_validate(config, workload, root):
-    validate_shape(config)
+def local_validate(config, workload, root, *, shape_check=validate_shape,
+                   evidence_prefix="stage7-monitoring-draft-", report_fields=None):
+    shape_check(config)
+    if report_fields is None:
+        report_fields = {"alarms": 3, "dashboards": 1, "widgets": 6, "actions_enabled": False}
     lock = workload / ".terraform.lock.hcl"
     mirror = workload / ".terraform" / "providers"
     require(lock.is_file() and not lock.is_symlink() and mirror.is_dir(), "Pinned local provider/lock unavailable")
@@ -119,7 +122,7 @@ def local_validate(config, workload, root):
     binary = shutil.which("terraform")
     require(binary is not None, "Terraform executable unavailable")
     os.umask(0o077)
-    evidence = Path(tempfile.mkdtemp(prefix="stage7-monitoring-draft-", dir=root))
+    evidence = Path(tempfile.mkdtemp(prefix=evidence_prefix, dir=root))
     print("Private validation evidence directory:", evidence, flush=True)
     with tempfile.TemporaryDirectory(prefix="stage7-validation-scratch-", dir=root) as tmp:
         scratch = Path(tmp)
@@ -151,8 +154,7 @@ def local_validate(config, workload, root):
         require(validation.get("valid") is True and validation.get("error_count") == 0
                 and type(validation.get("warning_count")) is int, "Terraform validation returned an invalid result")
         report = {"terraform_version": version, "provider_version": PROVIDER_VERSION,
-                  "draft_sha256": hashlib.sha256(raw).hexdigest(), "alarms": 3, "dashboards": 1,
-                  "widgets": 6, "actions_enabled": False, "valid": True,
+                  "draft_sha256": hashlib.sha256(raw).hexdigest(), **report_fields, "valid": True,
                   "warning_count": validation["warning_count"], "real_plan": False, "aws_mutations": False,
                   "formal_acceptance": False}
         (evidence / "results.json").write_text(json.dumps(report, indent=2) + "\n")
