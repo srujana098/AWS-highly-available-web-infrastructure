@@ -30,7 +30,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | ACCEPTED within tested scope | 10/10 | Release verified. [Open checks](#stage-5-follow-up) remain tracked |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | TECHNICAL REVIEW PASS; ACCEPTANCE PENDING | 0/10 | Steps 6.1–6.5 technical evidence passed within scope; seven review categories technically ready, requirements/scope, cost and formal acceptance pending |
-| 7 | Monitoring, events, audit and budgets | OFFLINE PREPARATION IN PROGRESS | 0/10 | [7.1 archived baseline inventory](STAGE7_PREPARATION.md) PASS (71 checksums); 7.2 bounded read-only monitoring discovery prepared; explicit read consent required, live implementation held until Stage 6 acceptance |
+| 7 | Monitoring, events, audit and budgets | OFFLINE PREPARATION IN PROGRESS | 0/10 | [7.1 archived baseline inventory](STAGE7_PREPARATION.md) PASS (71 checksums); 7.2 bounded monitoring discovery PASS; 7.3 candidate monitoring design and existing alarm classification prepared; live implementation held until Stage 6 acceptance |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
 | 9 | Documentation and final review | NOT STARTED | 0/10 | Evidence, cleanup and owner approval |
 
@@ -185,6 +185,8 @@ The [IAM and WAF regression helper](verify/stage6-iam-waf.py) verifies the execu
 
 
 ## Change log
+
+- 2026-12-28 (IST): Stage 7.2 owner run at 3ffda52 PASS within bounded discovery: 14 consented AWS reads, 2 healthy targets, Container Insights, 12 recent samples each CPU/memory/running-task/healthy-target metrics, three exact log groups and recent app-stream metadata. Private evidence stage7-monitoring-read-2pg8ixgj. Existing generated alarm states ALARM and OK, direction not identified, no all-alarms-healthy claim. Stage 7.3 [candidate design](STAGE7_MONITORING_DESIGN.md) drafted, 9 new synthetic classification cases pass (30 Stage 7 suite total), opt-in five-read alarm classifier prepared but actual classification/CI pending. No AWS mutations, no release, no Stage 6/7 formal signoff, cumulative 60/100. No Project 2 changes.
 
 - 2026-12-28 (IST): Stage 7.1 owner archive run at 6bbd9af PASS: 71 checksums, 63 managed no-op, zero drift, ECS identity/Container Insights/app log group. Three managed log groups, two managed scaling objects; no separately managed alarms/dashboards, EventBridge, SNS, CloudTrail or Budgets in saved workload plan. Does not prove absence from AWS account. Stage 7.2 scripted bounded read-only monitoring discovery (14 calls max, four GetMetricStatistics, no paid Cost Explorer API, explicit READ-STAGE7 consent before any AWS call); 8 new synthetic tests PASS (21 total for new Stage 7 suite). [CI 52288223791](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52288223791) succeeded on the helper/test commit; actual separately consented live read pending. No live implementation, formal reviews still 60/100, Stage 6 and 7 0/10. No AWS or Project 2 changes.
 
