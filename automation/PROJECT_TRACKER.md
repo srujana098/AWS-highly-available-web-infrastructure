@@ -30,7 +30,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | 4 | Scaling, self-healing and rollback | ACCEPTED — scoped exceptions and billing limitation approved | 10/10 | Scale-out/in, replacement and rollback demonstrated |
 | 5 | GitHub Actions, OIDC, Trivy, Checkov, Gitleaks, Hadolint and Zizmor | ACCEPTED within tested scope | 10/10 | Release verified. [Open checks](#stage-5-follow-up) remain tracked |
 | 6 | WAF, IAM hardening and read-only Prowler assessment | TECHNICAL REVIEW PASS; ACCEPTANCE PENDING | 0/10 | Steps 6.1–6.5 technical evidence passed within scope; seven review categories technically ready, requirements/scope, cost and formal acceptance pending |
-| 7 | Monitoring, events, audit and budgets | OFFLINE PREPARATION IN PROGRESS | 0/10 | [7.1 archived baseline inventory](STAGE7_PREPARATION.md) PASS (71 checksums); 7.2 bounded monitoring discovery PASS; 7.3 candidate monitoring design and existing alarm classification prepared; live implementation held until Stage 6 acceptance |
+| 7 | Monitoring, events, audit and budgets | OFFLINE PREPARATION IN PROGRESS | 0/10 | [7.1 archived baseline inventory](STAGE7_PREPARATION.md) PASS (71 checksums); 7.2 bounded monitoring discovery PASS; 7.3 alarm action review blocked pending exact diagnosis; candidate design drafted; live implementation held until Stage 6 acceptance |
 | 8 | End-to-end testing | NOT STARTED | 0/10 | Acceptance tests, negative pipeline security tests and drift review pass |
 | 9 | Documentation and final review | NOT STARTED | 0/10 | Evidence, cleanup and owner approval |
 
@@ -185,6 +185,8 @@ The [IAM and WAF regression helper](verify/stage6-iam-waf.py) verifies the execu
 
 
 ## Change log
+
+- 2026-12-28 (IST): Owner alarm review at 662dadf stopped with `Generated alarm action differs or disabled`: current account, scaling target/policy and exact alarm metric guards preceded the action check, but which alarm and which action field differed was not printed. Cause unclassified; do not assume damaged scaling or a verifier-only mismatch. No AWS mutation. Diagnostic retest retains a fail-closed action gate, keeps exact action ARNs private, reports enabled flag, count and exact policy/resource/account comparisons for each alarm, and blocks on disabled, missing, additional or nonmatching actions. Three added synthetic cases passed (33 Stage 7 tests total); actual diagnostic and CI pending. No formal acceptance or new monitoring resources.
 
 - 2026-12-28 (IST): Stage 7.2 owner run at 3ffda52 PASS within bounded discovery: 14 consented AWS reads, 2 healthy targets, Container Insights, 12 recent samples each CPU/memory/running-task/healthy-target metrics, three exact log groups and recent app-stream metadata. Private evidence stage7-monitoring-read-2pg8ixgj. Existing generated alarm states ALARM and OK, direction not identified, no all-alarms-healthy claim. Stage 7.3 [candidate design](STAGE7_MONITORING_DESIGN.md) drafted, 9 new synthetic classification cases pass (30 Stage 7 suite total), opt-in five-read alarm classifier prepared but [CI 52288903410](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52288903410) succeeded; actual separately consented classification pending. No AWS mutations, no release, no Stage 6/7 formal signoff, cumulative 60/100. No Project 2 changes.
 
