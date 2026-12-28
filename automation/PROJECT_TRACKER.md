@@ -16,7 +16,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Historical formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
 | Independent re-audit | 6/6 stage records reviewed; 60 historical categories mapped; 22/22 known evidence directories located; 18/18 distinct selected archive checks PASS; earlier verifier mismatches reconciled; residual scope/evidence limitations and project-specific gross usage reconciliation pending ([register](STAGE_0_TO_5_REAUDIT.md)) |
 | Known unresolved bugs | 0 of 33 recorded (BUG-033 fully retested; separate client timeout observation remains unclassified) |
-| AWS upgrade expenditure | Dec 28 owner console: December estimated net USD 0.00 (Pending), total estimated account-wide credit usage USD 29.74, estimated credits remaining USD 170.26; project-attributed gross usage and final invoice pending |
+| AWS upgrade expenditure | Dec 28 owner console: December estimated net USD 0.00 (Pending), total estimated account-wide credit usage USD 29.74, estimated credits remaining USD 170.26; project-attributed gross usage and final invoice pending; owner activated the resource tag `Project` at 13:47 IST and submitted December 2026 backfill, still processing |
 | Budget | INR 500 owner-approved target |
 
 ## Stage register
@@ -185,6 +185,8 @@ The [IAM and WAF regression helper](verify/stage6-iam-waf.py) verifies the execu
 
 
 ## Change log
+
+- 2026-12-28 (IST): Owner billing-console screenshots show exactly one activated cost allocation tag, case-sensitive `Project` of Resource type (13:47 IST). The separately listed IAM principal `Project` and lowercase resource `project` remained inactive. Owner submitted December 2026 backfill; request accepted, operation still in progress. This is a billing-report configuration change, not a workload mutation. Backfill applies account-wide current tag activation status to the selected month and cannot assign tags to previously untagged usage. No actual project gross cost verified yet; RA-07 and Stage 6 acceptance remain pending. No new formal signoffs or Stage 7 start.
 
 - 2026-12-28 (IST): Stage 6.5 technical final review PASS on owner run at fc242c9 (private evidence stage6-final-audit-tqsmdv5u). Archived IAM/task/WAF and eight Prowler checksums, live service/security regression and 63 no-op managed resources with zero refresh drift verified; both CI jobs passed at 52251854494. Seven review categories technically ready; scope, project gross cost and formal signoff pending. 60/100 historical formal audits remain signed off; Stage 6 0/10. No AWS apply or Project 2 changes in this review.
 
