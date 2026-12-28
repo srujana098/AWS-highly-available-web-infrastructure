@@ -15,7 +15,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Planned audit reviews (minimum) | 100 |
 | Historical formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
 | Independent re-audit | 6/6 stage records reviewed; 60 historical categories mapped; 22/22 known evidence directories located; 18/18 distinct selected archive checks PASS; earlier verifier mismatches reconciled; residual scope/evidence limitations and project-specific gross usage reconciliation pending ([register](STAGE_0_TO_5_REAUDIT.md)) |
-| Known unresolved bugs | 1 of 33 recorded (BUG-033 Gitleaks historical false-positive CI gate; retest pending; separate client timeout observation remains unclassified) |
+| Known unresolved bugs | 0 of 33 recorded (BUG-033 fully retested; separate client timeout observation remains unclassified) |
 | AWS upgrade expenditure | Dec 28 owner console: December estimated net USD 0.00 (Pending), total estimated account-wide credit usage USD 29.74, estimated credits remaining USD 170.26; project-attributed gross usage and final invoice pending |
 | Budget | INR 500 owner-approved target |
 
@@ -183,6 +183,8 @@ The [IAM and WAF regression helper](verify/stage6-iam-waf.py) verifies the execu
 
 
 ## Change log
+
+- 2026-12-28: BUG-033 CLOSED within tested scope. [CI 52249441665](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52249441665) at 1d9bea1 completed successfully: pinned full-history Gitleaks gate PASS using the single exact historical public-checksum fingerprint, all other CI checks and both jobs PASS. No secret exposed, broad suppression, IAM or AWS mutation. Stage 6.4e adapted live scan may proceed only with the existing explicit scoped terminal consent; live results and Stage 6 final acceptance pending. 33/33 recorded defects closed within tested scope.
 
 - 2026-12-28: BUG-033 OPEN (CI false-positive gate, not leaked credential). [CI 52247648516](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52247648516) Gitleaks found one historical result. Redacted metadata-only diagnostic [52249163267](https://github.com/srujana098/AWS-highly-available-web-infrastructure/actions/runs/52249163267) identified exactly generic-api-key at 9e993c1:automation/verify/stage6-prowler-adapter.py:16. Recomputed SHA-256 of official Prowler 5.55.0 not-publicly-accessible check source, exact match to public checksum on that historical line, independently compared in owner offline image test. No actual AWS key, secret or token at that location. Added one exact immutable historical fingerprint to .gitleaksignore; CI requires that exact entry, continues pinned full-history scan, returns nonzero on any new nonallowlisted finding, and logs only safe diagnostic metadata. No rule/path/global suppression or credential changes. Live Prowler scan held until credential-free CI retest passes.
 
