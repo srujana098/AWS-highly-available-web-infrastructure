@@ -4,6 +4,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 
@@ -19,6 +20,17 @@ READS = {("sts", "get-caller-identity"), ("ecs", "describe-services"),
          ("application-autoscaling", "describe-scaling-policies"), ("cloudwatch", "describe-alarms")}
 
 
+def action_match(action, policy_arn):
+    if action == policy_arn:
+        return "exact"
+    # Allow only the exact full policy ARN plus AWS's generated creator UUID annotation.
+    # Never discard arbitrary suffixes or accept a resource/name-only comparison.
+    uuid = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    if ":createdBy/" not in policy_arn and re.fullmatch(re.escape(policy_arn) + r":createdBy/" + uuid, action):
+        return "exact_base_with_createdBy_uuid"
+    return "mismatch"
+
+
 def action_metadata(alarm, policy_arn):
     actions = alarm.get("AlarmActions", [])
     require(isinstance(actions, list) and all(isinstance(a, str) for a in actions),
@@ -28,14 +40,15 @@ def action_metadata(alarm, policy_arn):
     summaries = []
     for action in actions:
         fields = action.split(":", 5)
-        summaries.append({"exact_policy": action == policy_arn,
+        summaries.append({"exact_policy": action == policy_arn, "match_kind": action_match(action, policy_arn),
                           "same_account_region": len(fields) == 6 and fields[:2] == policy_fields[:2]
                           and fields[3:5] == policy_fields[3:5],
                           "autoscaling_arn": len(fields) == 6 and fields[2] == "autoscaling",
                           "same_project_resource_name": f":resource/ecs/{RESOURCE}:policyName/" in action,
                           "same_policy_name": action.endswith(":policyName/project1-cpu-target-tracking")})
+    matches = len(actions) == 1 and summaries[0]["match_kind"] != "mismatch"
     return {"enabled": enabled, "count": len(actions), "exact_policy_only": actions == [policy_arn],
-            "actions_ok": enabled and actions == [policy_arn], "action_summaries": summaries,
+            "exact_base_policy_only": matches, "actions_ok": enabled and matches, "action_summaries": summaries,
             "private_action_arns": actions}
 
 
@@ -80,7 +93,7 @@ def review(read, selected):
             and not config.get("DisableScaleIn", False), "CPU target-tracking policy differs")
     policy_arn = policy["PolicyARN"]
     require(policy_arn.startswith(f"arn:aws:autoscaling:us-east-1:{account}:scalingPolicy:")
-            and f":resource/ecs/{RESOURCE}:policyName/project1-cpu-target-tracking" in policy_arn,
+            and policy_arn.endswith(f":resource/ecs/{RESOURCE}:policyName/project1-cpu-target-tracking"),
             "Scaling policy ARN differs")
     alarm_map = {a["AlarmName"]: a["AlarmARN"] for a in policy.get("Alarms", [])}
     require(len(alarm_map) == 2 and all(arn == f"arn:aws:cloudwatch:us-east-1:{account}:alarm:{name}"
@@ -126,9 +139,9 @@ def main():
         a = result["alarms"][kind]
         print(f"Generated CPU {kind} alarm: {a['state']}; threshold={a['threshold']}%")
         action = a["action"]
-        print(f"  Actions enabled: {action['enabled']}; action count: {action['count']}; exact policy only: {action['exact_policy_only']}")
+        print(f"  Actions enabled: {action['enabled']}; action count: {action['count']}; exact base policy only: {action['exact_base_policy_only']}")
         for index, item in enumerate(action["action_summaries"], 1):
-            print(f"  Action {index}: exact={item['exact_policy']}; same account/region={item['same_account_region']}; "
+            print(f"  Action {index}: match={item['match_kind']}; same account/region={item['same_account_region']}; "
                   f"autoscaling ARN={item['autoscaling_arn']}; same project resource={item['same_project_resource_name']}; "
                   f"same policy name={item['same_policy_name']}")
     print(f"Desired/running: {result['desired']}/{result['running']}; minimum=2, maximum=4; CPU target=50%")
