@@ -9,7 +9,11 @@ from test_stage7_monitoring import baseline, ACCOUNT
 spec = importlib.util.spec_from_file_location("alarm_review", Path(__file__).resolve().parents[1] / "verify/stage7-scaling-alarm-review.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
+replay_spec = importlib.util.spec_from_file_location("replay", Path(__file__).resolve().parents[1] / "verify/stage7-alarm-archive-reconcile.py")
+replay = importlib.util.module_from_spec(replay_spec)
+replay_spec.loader.exec_module(replay)
 POLICY = f"arn:aws:autoscaling:us-east-1:{ACCOUNT}:scalingPolicy:example:resource/ecs/{m.RESOURCE}:policyName/project1-cpu-target-tracking"
+CREATED = ":createdBy/12345678-1234-1234-1234-123456789abc"
 NAMES = ["project1-test-high", "project1-test-low"]
 ARNS = {n: f"arn:aws:cloudwatch:us-east-1:{ACCOUNT}:alarm:{n}" for n in NAMES}
 
@@ -112,6 +116,38 @@ class AlarmReviewTests(unittest.TestCase):
     def test_extra_action_requires_review(self):
         self.alarms[0]["AlarmActions"] = [POLICY, "extra-action"]
         self.assertEqual(m.review(self.read, self.selected)["conclusion"], "ACTION_REVIEW_REQUIRED")
+
+    def test_exact_base_with_createdby_uuid(self):
+        for a in self.alarms:
+            a["AlarmActions"] = [POLICY + CREATED]
+        result = m.review(self.read, self.selected)
+        self.assertEqual(result["conclusion"], "LOW_ALARM_AT_MINIMUM")
+        self.assertEqual(result["alarms"]["low"]["action"]["action_summaries"][0]["match_kind"],
+                         "exact_base_with_createdBy_uuid")
+
+    def test_wrong_base_with_createdby_uuid(self):
+        self.alarms[0]["AlarmActions"] = [POLICY.replace("scalingPolicy:example", "scalingPolicy:other") + CREATED]
+        self.assertEqual(m.review(self.read, self.selected)["conclusion"], "ACTION_REVIEW_REQUIRED")
+
+    def test_malformed_or_extra_suffix(self):
+        for suffix in (":createdBy/not-a-uuid", CREATED + ":extra/unsafe", ":other/12345678-1234-1234-1234-123456789abc"):
+            self.assertEqual(m.action_match(POLICY + suffix, POLICY), "mismatch")
+
+    def test_archived_replay(self):
+        for a in self.alarms:
+            a["AlarmActions"] = [POLICY + CREATED]
+        result = m.review(self.read, self.selected)
+        result["conclusion"] = "ACTION_REVIEW_REQUIRED"  # simulated original strict comparison
+        self.assertEqual(replay.reconcile(result, ACCOUNT), {"high": "exact_base_with_createdBy_uuid",
+                                                            "low": "exact_base_with_createdBy_uuid"})
+
+    def test_archived_replay_wrong_base_not_accepted(self):
+        for a in self.alarms:
+            a["AlarmActions"] = [POLICY + CREATED]
+        result = m.review(self.read, self.selected)
+        result["conclusion"] = "ACTION_REVIEW_REQUIRED"
+        result["alarms"]["high"]["action"]["private_action_arns"] = [POLICY.replace("scalingPolicy:example", "scalingPolicy:other") + CREATED]
+        self.assertEqual(replay.reconcile(result, ACCOUNT)["high"], "mismatch")
 
     def test_duplicate_alarm_direction(self):
         self.alarms[0]["ComparisonOperator"] = self.alarms[1]["ComparisonOperator"]
