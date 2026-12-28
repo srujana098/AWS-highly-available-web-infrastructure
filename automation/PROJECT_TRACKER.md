@@ -16,7 +16,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Historical formal audit reviews signed off | 50 implementation + 10 preflight (60 total of 100) |
 | Independent re-audit | 6/6 stage records reviewed; 60 historical categories mapped; 22/22 known evidence directories located; 18/18 distinct selected archive checks PASS; earlier verifier mismatches reconciled; residual scope/evidence limitations and project-specific gross usage reconciliation pending ([register](STAGE_0_TO_5_REAUDIT.md)) |
 | Known unresolved bugs | 0 of 33 recorded (BUG-033 fully retested; separate client timeout observation remains unclassified) |
-| AWS upgrade expenditure | Dec 28 owner console: December estimated net USD 0.00 (Pending), total estimated account-wide credit usage USD 29.74, estimated credits remaining USD 170.26; project-attributed gross usage and final invoice pending; owner activated the resource tag `Project` at 13:47 IST and submitted December 2026 backfill, still processing |
+| AWS upgrade expenditure | Dec 28 owner console: December estimated net USD 0.00 (Pending), total estimated account-wide credit usage USD 29.74, estimated credits remaining USD 170.26; project-attributed gross usage and final invoice pending; owner activated the resource tag `Project` at 13:47 IST and submitted December 2026 backfill (Succeeded); tag filter not yet populated; account-wide Dec 24–28 estimate excluding credits USD 9.40, actual project cost pending |
 | Budget | INR 500 owner-approved target |
 
 ## Stage register
@@ -185,6 +185,8 @@ The [IAM and WAF regression helper](verify/stage6-iam-waf.py) verifies the execu
 
 
 ## Change log
+
+- 2026-12-28 (IST): Owner screenshots on Dec 28 IST: December 2026 backfill Succeeded, but the Cost Explorer Tag dropdown still returned 0 results. Daily account-wide Cost Explorer report Dec 24–28 (UTC dates), Credit charge type excluded, no project tag filter, 21 services, USD 9.40 total / 1.88 daily average; Dec 24 0.67, Dec 25 2.05, Dec 26 3.74, Dec 27 2.94, Dec 28 0.00 (incomplete estimated day, not evidence of zero usage). Service totals USD: VPC 3.78, RDS 2.23, ECS 1.33, ELB 1.22, WAF 0.50, KMS 0.19, Secrets Manager 0.10, Cost Explorer 0.04, Bedrock 0.01, S3 0.01 (display rounding). VPC/ECS/ELB/WAF combined 6.83 is account-wide and not verified as Project 1 alone. Cost metric setting not shown; amounts are estimated, before credits, not a final invoice or exact gross project cost. Do not claim INR 500 compliance; wait for refreshed tag availability, then review project attribution and any untagged/shared usage. No new AWS resource changes. The formal Stage 6 gate remains pending.
 
 - 2026-12-28 (IST): Owner billing-console screenshots show exactly one activated cost allocation tag, case-sensitive `Project` of Resource type (13:47 IST). The separately listed IAM principal `Project` and lowercase resource `project` remained inactive. Owner submitted December 2026 backfill; request accepted, operation still in progress. This is a billing-report configuration change, not a workload mutation. Backfill applies account-wide current tag activation status to the selected month and cannot assign tags to previously untagged usage. No actual project gross cost verified yet; RA-07 and Stage 6 acceptance remain pending. No new formal signoffs or Stage 7 start.
 
