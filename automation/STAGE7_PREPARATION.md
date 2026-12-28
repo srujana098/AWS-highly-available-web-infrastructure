@@ -6,8 +6,8 @@ Stage 6 remains technically passed but formally unaccepted (0/10 Stage 6 signoff
 
 | Step | Scope | Evidence/acceptance criteria | Status |
 |---|---|---|---|
-| 7.1 | Saved baseline inventory | Recheck Stage 6 archive manifest; expected 63 no-op resources, zero drift, exact ECS identity and Container Insights; count existing managed monitoring objects without assuming missing types are absent in AWS | Offline script authored and 13 synthetic tests PASS; owner archive run pending |
-| 7.2 | Current monitoring discovery | After live-read gate, exact Project 1 cluster/service/target/log identities, recent metrics and log samples, no broad data collection; distinguish missing data from failure | Pending |
+| 7.1 | Saved baseline inventory | Recheck Stage 6 archive manifest; expected 63 no-op resources, zero drift, exact ECS identity and Container Insights; count existing managed monitoring objects without assuming missing types are absent in AWS | PASS (offline only); owner verified 71 checksums at 6bbd9af; 63 no-op, zero drift, exact identity and Container Insights/log group |
+| 7.2 | Current monitoring discovery | After separate owner consent, exact Project 1 cluster/service/target/log identities, generated scaling-alarm states and recent metric/log-stream metadata without collecting log contents; distinguish missing data from failure | Read-only helper authored; 8 new synthetic tests PASS; actual run/CI pending |
 | 7.3 | Alarm and dashboard design | Review existing autoscaling alarms first; propose only necessary scoped operational alarms and dashboard, explicit dimensions, thresholds, missing data and cost estimates; no production alert mutation | Pending |
 | 7.4 | SNS notifications | Dedicated project topic, reviewed policy, owner-approved subscription/recipient, confirmation and one bounded delivery test only after approval | Pending |
 | 7.5 | EventBridge | Exact Project 1 service or cluster event scope, negative pattern tests for unrelated projects, scoped target; no account-wide rule | Pending |
@@ -20,6 +20,14 @@ Stage 6 remains technically passed but formally unaccepted (0/10 Stage 6 signoff
 ## First offline checkpoint
 
 Run the helper against the private Stage 6 final-audit directory. The archive checksum manifest protects against accidental changes but is not independent cryptographic attestation. Counts cover only managed resources in the saved workload plan, not automatically generated or out-of-state resources. No AWS CLI, Terraform invocation, network call, disk write or raw evidence disclosure. Existing private evidence stays local. The helper cannot validate live metrics, real SNS delivery, CloudTrail records or project costs.
+
+## Stage 7.1 actual archived baseline
+
+Owner terminal output at 6bbd9af: 71 archived checksums verified, 63 unique managed no-op resources, zero drift, ECS identity and Container Insights/app log group PASS. Archived workload plan counts: three log groups, two autoscaling targets/policies combined (one each per prior live evidence), zero separately managed CloudWatch alarms/dashboards, EventBridge rules/targets, SNS topics/subscriptions, CloudTrail trails and AWS Budgets. Zero is not evidence of account-wide absence; autoscaling-generated alarms may exist outside Terraform. No AWS calls or changes. This passes one offline checkpoint, not formal stage acceptance.
+
+## Stage 7.2 separate live-read gate
+
+`verify/stage7-monitoring-read.py` checks the same archive, derives the exact project cluster, service, LB, target group and three log groups, and requires explicit terminal owner consent `READ-STAGE7` before AWS access. Up to 14 API reads, one attempt each: identity, ECS cluster/service, target health, exact autoscaling policy and its two generated alarms, four 5-minute metric series over a bounded hour, three exact log-group retention checks and up to five application log-stream metadata records. No log payloads, Cost Explorer API calls, account-wide scan, new monitoring, notifications, service deployments or write operations. API reads may be metered. The private result summarizes recent metric samples and log metadata; it is not proof that every alarm delivered or log content was correct. Missing data means review required. Stage 6 formal approval is still required for live implementation, separately from consent for reads; Stage 7 formal signoffs remain 0/10.
 
 ## Cost and isolation guardrails
 
