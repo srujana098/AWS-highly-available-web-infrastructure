@@ -1,0 +1,18 @@
+# Stage 6 — ten formal review categories (draft, not signed off)
+
+**Status:** Stage 6 remains IN PROGRESS, 0/10 formal reviews accepted. 60/100 prior-stage historical approvals stand within documented scope. Owner-reported live substeps are evidence, not automatic formal acceptance. Execute final technical review and review exceptions before requesting signoff.
+
+| Category | Evidence and remaining gate |
+|---|---|
+| Requirements | WAF live configuration/block, execution-role trust hardening and restricted Prowler assessment performed; owner must review scope (four ECR checks only, no account-wide Prowler compliance claim). WAF/IAM/ECS are separately tested with AWS APIs and sampled runtime checks. |
+| Configuration | Historical 6.1 WAF/release settings and 6.3 exact trust apply passed. Final live configuration and fresh Terraform format/validate/no-op plan pending. |
+| Dependencies | Docker connection fixed, pinned 5.55.0 image/CLI/check source hashes and real SDK adapter preflight passed; no independent publisher-signature verification. CI 52249441665 passed after exact Gitleaks false-positive reconciliation. Final evidence manifest recheck pending. |
+| Functionality | WAF 403 + unique redacted log, controlled fresh Fargate image pull/log and four real Prowler results passed. Final service, approved image, matching target and HTTPS test pending. |
+| Negative testing | WAF expected block, strict temporary-session out-of-scope repository/region deny, native unfiltered discovery correctly denied; offline adapter invalid target/registry/paging/extra result blocked. Credential-free guard tests and CI gate. No adversarial PR test until Stage 8. |
+| Security | Execution trust restricts account/region ECS source; least-privilege identity policies/unchanged release OIDC, no extra role grants; Prowler selected controls PASS. Final live recheck and eight artifact SHA-256 verification pending. Ten historical Checkov findings remain open to Stage 9 dispositions; no universal zero findings/security claim. |
+| Reliability | Fresh isolated Fargate task started and stopped, service remained healthy in Stage 6.3, Prowler temporary container cleaned up. Archived STOPPED/image/log and two healthy current targets across AZs, scaling and current HTTPS verification pending. No repeated failure-induction test in this stage. |
+| Cost | December net estimate USD 0.00 with pending bill; account-wide estimated credit use USD 29.74, remaining USD 170.26 at earlier 2026-12-28 owner screenshots. One bounded fresh task explicitly approved, scanner read-only calls and local Docker with no new persistent workload. Actual project-specific gross usage, credits expiry/free-plan expiry, INR 500 target and final invoice unresolved (RA-07). No zero-cost claim. Review current owner billing evidence and record limitation/deferral or required further verification before signoff; no cost-related configuration change without owner approval. |
+| Regression | Check exact released revision/digest, retained rollback image, private networking, scaling, stable service/HTTPS, reviewed IAM and WAF, fresh workload plan; final helper pending. No live end-to-end Project 2 test or changes; preserve original main. |
+| Final acceptance | Pending final technical review, complete CI retest, owner scope/cost limitation review and explicit formal approval. Do not mark accepted or start Stage 7 before these gates. |
+
+Evidence: [tracker](PROJECT_TRACKER.md), [Prowler scope/source review](STAGE6_PROWLER_SCOPE.md), [independent historical review](STAGE_0_TO_5_REAUDIT.md), [final technical audit helper](verify/stage6-final-audit.py). Raw plan, reports, account identities, state, and logs remain private.
