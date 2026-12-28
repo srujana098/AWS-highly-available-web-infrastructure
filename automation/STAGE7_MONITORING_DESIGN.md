@@ -3,6 +3,10 @@
 ## Existing evidence
 Stage 7.2 owner run at 3ffda52: two current healthy service targets, Container Insights enabled, all four metrics returned 12 samples with recent timestamps, three exact log groups and recent application stream metadata, 14 read calls, no AWS changes. Generated scaling alarms were reported as ALARM and OK without their directional identity. The current diagnosis cannot assume which alarm is active. Terraform target tracking policy has CPU target 50%, minimum two and maximum four tasks. AWS manages the high/low scaling alarms; do not edit, delete, or duplicate those alarms. The five-read opt-in helper checks the exact live scaling target/policy, classifies high/low direction and current task capacity, and stops on mismatched details or unresolved states. No state override. Even a low alarm at minimum is a sampled capacity explanation, not an unconditional health guarantee.
 
+## First alarm review result
+
+Owner alarm review at 662dadf stopped with `Generated alarm action differs or disabled`: current account, scaling target/policy and exact alarm metric guards preceded the action check, but which alarm and which action field differed was not printed. Cause unclassified; do not assume damaged scaling or a verifier-only mismatch. No AWS mutation. Diagnostic retest retains a fail-closed action gate, keeps exact action ARNs private, reports enabled flag, count and exact policy/resource/account comparisons for each alarm, and blocks on disabled, missing, additional or nonmatching actions. Three added synthetic cases passed (33 Stage 7 tests total); actual diagnostic and CI pending. No formal acceptance or new monitoring resources.
+
 ## Candidate operational monitoring (requires owner/cost review, not implemented)
 A small incremental design rather than many redundant alarms. Existing target tracking controls scaling; the proposed operational alarms only notify, later through an exact project SNS topic subject to owner approval. The values below are proposed, not production-approved thresholds.
 
