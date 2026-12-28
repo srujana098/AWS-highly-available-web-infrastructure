@@ -18,3 +18,9 @@ Official documentation: [CloudWatch alarm notifications](https://docs.aws.amazon
 ## Actual owner offline check
 
 Owner run at b68e660: 71 archive checksums, exact SNS topic/three alarm source ARNs and source account, exact ECS event pattern, one expected match and seven expected rejections, one scoped log target PASS. No AWS calls, writes, notifications or mutations. Offline design verification only; actual native event match, policies/encryption, approvals, cost and delivery remain open.
+
+## Dependency-independent native filter evaluation (7.5b)
+
+Owner requested execution of dependency-independent Stage 7 work while billing is blocked, without waiving formal gates. Stage 7.5b native EventBridge TestEventPattern helper prepared: same verified archived project account/region/service ARN and exact pattern, one expected match and seven expected rejections (source, detail type, account, region, service, completed deployment, missing event name); nine single-attempt API calls including STS identity; explicit TEST-STAGE7-EVENT-PATTERN consent. No PutEvents, event bus/rule/target creation, logs, SNS, Terraform or AWS mutation. Native evaluator result remains pending; eight new local unit tests PASS (86 Stage 7 total). API usage may be metered. Actual deployed rules, logging, policies, recipient and delivery not independently verified. No new cost or implementation approval.
+
+[Official TestEventPattern command example](https://docs.aws.amazon.com/cli/latest/userguide/cli_eventbridge_code_examples.html). The crafted events are submitted only for evaluation, never published. A successful result will establish service-native pattern match behavior for those eight synthetic fixtures, not actual ECS event delivery or runtime permission verification.
