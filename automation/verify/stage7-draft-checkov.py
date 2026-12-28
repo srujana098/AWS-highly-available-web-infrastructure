@@ -1,0 +1,195 @@
+"""Offline Checkov pre-review of the exact schema-validated conditional Stage 7 draft."""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+
+spec = importlib.util.spec_from_file_location("combined", Path(__file__).with_name("stage7-combined-draft.py"))
+combined = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(combined)
+require = combined.require
+EXPECTED = combined.rehearsal.NEW
+EXTRA = {"provider.aws"} | {"variable." + k for k in combined.VARIABLES}
+IMAGE = "bridgecrew/checkov@sha256:760dcad40676ef6f792317bbbbb4cc2558b423c81e2189cc4cbbfbb513d75030"
+VERSION = "3.4.16"
+
+# The candidate JSON has known Terraform blocks, distinct from object-valued
+# attributes (tags, dimensions). Convert only this fixed configuration subset
+# to ordinary HCL for Checkov's Terraform source runner; no variable resolution.
+BLOCKS = {
+    "required_providers", "validation", "lifecycle", "rule",
+    "apply_server_side_encryption_by_default", "versioning_configuration", "filter",
+    "expiration", "noncurrent_version_expiration", "abort_incomplete_multipart_upload",
+    "advanced_event_selector", "field_selector", "cost_filter", "cost_types", "notification",
+}
+
+
+def hcl_value(value):
+    if isinstance(value, str) and value.startswith("${") and value.endswith("}") and value.count("${") == 1:
+        return value[2:-1]
+    if isinstance(value, list):
+        return "[" + ", ".join(hcl_value(v) for v in value) + "]"
+    if isinstance(value, dict):
+        return "{" + ", ".join(json.dumps(k) + " = " + hcl_value(v) for k, v in value.items()) + "}"
+    return json.dumps(value, ensure_ascii=True)
+
+
+def body(values, depth):
+    lines = []
+    indent = "  " * depth
+    for k, v in values.items():
+        require(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) is not None, "Unexpected HCL key")
+        if k in BLOCKS and isinstance(v, (dict, list)):
+            for b in v if isinstance(v, list) else [v]:
+                require(isinstance(b, dict), "Invalid HCL block")
+                lines.append(indent + k + " {")
+                lines.extend(body(b, depth + 1))
+                lines.append(indent + "}")
+        elif k == "type":
+            require(v in ("string", "number"), "Unexpected variable type")
+            lines.append(indent + k + " = " + v)
+        elif k == "depends_on":
+            require(isinstance(v, list) and all(x in EXPECTED for x in v), "Unexpected draft dependency")
+            lines.append(indent + k + " = [" + ", ".join(v) + "]")
+        else:
+            lines.append(indent + k + " = " + hcl_value(v))
+    return lines
+
+
+def render_hcl(config):
+    require(set(config) == {"terraform", "provider", "variable", "resource"}, "Unexpected draft root")
+    require({f"{k}.{n}" for k, rows in config["resource"].items() for n in rows} == EXPECTED,
+            "Unexpected resource set")
+    lines = []
+    def block(header, values):
+        lines.append(header + " {")
+        lines.extend(body(values, 1))
+        lines.extend(["}", ""])
+    block("terraform", config["terraform"])
+    for key, rows in (("provider", config["provider"]), ("variable", config["variable"])):
+        for name, values in rows.items():
+            block(key + " " + json.dumps(name), values)
+    for kind, rows in config["resource"].items():
+        for name, values in rows.items():
+            block("resource " + json.dumps(kind) + " " + json.dumps(name), values)
+    return "\n".join(lines).encode()
+
+
+def schema_evidence(folder, config):
+    report = combined.scope.digest_entry(folder, "results.json", "checksums.txt")
+    validation = combined.scope.digest_entry(folder, "validate.stdout", "checksums.txt")
+    raw = (json.dumps(config, indent=2) + "\n").encode()
+    require(report.get("draft_sha256") == hashlib.sha256(raw).hexdigest()
+            and report.get("provider_version") == "6.75.0"
+            and report.get("terraform_version") == "1.17.2"
+            and report.get("candidate_resources") == 20 and report.get("required_inputs") == 7
+            and report.get("groups") == {k: len(v) for k, v in combined.rehearsal.GROUPS.items()}
+            and report.get("valid") is True and report.get("warning_count") == 0
+            and all(report.get(k) is False for k in ("actions_enabled", "rule_enabled",
+                "trail_logging_enabled", "real_plan", "aws_mutations", "formal_acceptance"))
+            and validation.get("valid") is True and validation.get("error_count") == 0
+            and validation.get("warning_count") == 0,
+            "Exact previously validated draft or schema evidence differs")
+    return report["draft_sha256"]
+
+
+def scan_report(report, rc):
+    if isinstance(report, list):
+        require(len(report) == 1, "Expected one Terraform report")
+        report = report[0]
+    require(report["check_type"] == "terraform" and rc in (0, 1), "Unexpected scan framework or exit code")
+    summary, results = report["summary"], report["results"]
+    passed, failed = results["passed_checks"], results["failed_checks"]
+    require(str(summary["checkov_version"]) == VERSION and summary["passed"] == len(passed) > 0
+            and summary["failed"] == len(failed) and summary["skipped"] == 0
+            and summary["parsing_errors"] == 0 and not results.get("skipped_checks")
+            and not results.get("parsing_errors") and rc == int(bool(failed)),
+            "Invalid Checkov counts, skipped checks, parsing errors or exit code")
+    seen = set()
+    for row in passed + failed:
+        require(row.get("resource") in EXPECTED | EXTRA and isinstance(row.get("check_id"), str)
+                and re.fullmatch(r"CKV[0-9]*_[A-Z0-9_]+", row["check_id"]),
+                "Unexpected resource/check in scanner output")
+        seen.add(row["resource"])
+    require(type(summary["resource_count"]) is int and 0 < summary["resource_count"] <= len(EXPECTED | EXTRA)
+            and seen & EXPECTED, "No valid resource coverage")
+    findings = sorted({(f["check_id"], f["resource"]) for f in failed})
+    require(len(findings) == len(failed), "Duplicate findings; review raw report")
+    return {"passed": len(passed), "failed": len(failed), "reported_resource_count": summary["resource_count"],
+            "resources_with_checks": len(seen & EXPECTED),
+            "extra_addresses_checked": sorted(seen & EXTRA), "no_check_addresses": sorted(EXPECTED - seen),
+            "findings": [{"check_id": k, "resource": v} for k, v in findings],
+            "security_gate_pass": False, "formal_acceptance": False, "aws_mutations": False}
+
+
+def run_scan(hcl, root, draft_sha):
+    docker = shutil.which("docker")
+    require(docker is not None, "Docker client unavailable")
+    # No pull or registry fallback. No credential or project folder is mounted.
+    inspect = subprocess.run([docker, "image", "inspect", IMAGE, "--format", "{{json .RepoDigests}}"],
+                             capture_output=True, timeout=30)
+    require(inspect.returncode == 0 and any(x in (IMAGE, "docker.io/" + IMAGE)
+            for x in json.loads(inspect.stdout)),
+            "Previously pinned Checkov image unavailable; start Docker Desktop and review cache")
+    os.umask(0o077)
+    folder = Path(tempfile.mkdtemp(prefix="stage7-draft-checkov-", dir=root))
+    print("Private scan evidence directory:", folder, flush=True)
+    name = "project1-stage7-checkov-" + uuid.uuid4().hex[:12]
+    # Explicit local scanner only. Stdin is reconstructed candidate HCL, not AWS state/credentials.
+    command = [docker, "run", "--rm", "--pull=never", "--network", "none", "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges", "--name", name, "-i", "--entrypoint", "/bin/sh", IMAGE,
+        "-c", "set -eu; umask 077; mkdir -p /tmp/stage7scan; cat > /tmp/stage7scan/candidate.tf; "
+        "exec checkov --skip-download --download-external-modules false --framework terraform "
+        "--directory /tmp/stage7scan --output json"]
+    try:
+        p = subprocess.run(command, input=hcl, capture_output=True, timeout=240)
+        (folder / "checkov.json").write_bytes(p.stdout)
+        (folder / "checkov-stderr.txt").write_bytes(p.stderr)
+        report = scan_report(json.loads(p.stdout), p.returncode)
+        report.update(draft_sha256=draft_sha, scanner_input_sha256=hashlib.sha256(hcl).hexdigest(),
+                      checkov_version=VERSION, image=IMAGE, source_representation="generated_HCL",
+                      docker_network="none", image_pull=False, real_plan=False)
+        (folder / "results.json").write_text(json.dumps(report, indent=2) + "\n")
+        (folder / "checksums.txt").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()
+            + "  " + p.name + "\n" for p in sorted(folder.iterdir())))
+    finally:
+        # --rm normally removes the container; cleanup is name-scoped on error/timeout.
+        subprocess.run([docker, "rm", "-f", name], capture_output=True, timeout=30)
+    return report
+
+
+def main():
+    require(len(sys.argv) == 6, "Usage: stage7-draft-checkov.py STAGE6_DIR DRIFT_DIR TRAIL_DIR BUDGET_DIR COMBINED_DRAFT_DIR")
+    root = Path.home() / ".local/share/project1-security"
+    config, _, n = combined.archived_config(root, *sys.argv[1:5])
+    folder = combined.scope.checked_folder(Path(sys.argv[5]), root, "stage7-combined-draft-")
+    digest = schema_evidence(folder, config)
+    hcl = render_hcl(config)
+    print(f"Stage 6 archive: {n} checksums; exact schema-validated JSON draft SHA256: PASS", flush=True)
+    print("Generate equivalent HCL source representation of the 20 conditional draft addresses for Checkov.", flush=True)
+    print("Local pinned scanner only; no image pull, Docker network, host mounts, AWS or Terraform calls.", flush=True)
+    result = run_scan(hcl, root, digest)
+    print(f"Checkov {VERSION}: checks passed={result['passed']}, findings={result['failed']}, no skips/parsing errors")
+    print(f"Candidate addresses with reported checks: {result['resources_with_checks']}/20")
+    for address in result["no_check_addresses"]:
+        print("NO REPORTED CHECK:", address)
+    for finding in result["findings"]:
+        print("REVIEW:", finding["check_id"], finding["resource"])
+    print("STAGE 7.8a DRAFT SECURITY SCAN COLLECTED. Findings and uncovered addresses require review.")
+    print("No security gate acceptance, live IAM/KMS proof, plan, apply or AWS changes.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        print("BLOCKED: private draft evidence, Docker cache, scanner execution or report integrity. Keep raw evidence private.",
+              file=sys.stderr)
+        sys.exit(1)

@@ -178,32 +178,39 @@ def check(config, plan, result, state_arn, log_arn):
             "Draft actions or logging enabled")
 
 
-def main():
-    require(len(sys.argv) == 5, "Usage: stage7-combined-draft.py STAGE6_FINAL_AUDIT_DIR STAGE3_DRIFT_DIR STAGE7_TRAIL_DIR STAGE7_BUDGET_DIR")
-    root = Path.home() / ".local/share/project1-security"
-    plan, result, n = rehearsal.archive.read_archive(Path(sys.argv[1]), root)
+def archived_config(root, stage6, drift, trail_folder, budget_folder):
+    plan, result, n = rehearsal.archive.read_archive(Path(stage6), root)
     rehearsal.archive.inspect(plan, result)
     require(len(rehearsal.managed(plan)) == 63 and not (set(rehearsal.managed(plan)) & rehearsal.NEW),
             "Archived workload candidate collision")
     _, log = scope.discovery.candidate(plan, result)
     log_arn = log["FieldSelectors"][2]["StartsWith"][0].removesuffix("/")
-    folder = scope.checked_folder(Path(sys.argv[2]), root, "final-drift-")
+    folder = scope.checked_folder(Path(drift), root, "final-drift-")
     state_bucket, state_arn = scope.state_identity(scope.digest_entry(folder, "bootstrap-before.tfstate", "state-checksums.txt"))
     workload = Path(__file__).resolve().parents[1] / "terraform/workload"
     backend = workload / ".terraform/terraform.tfstate"
     require(backend.is_file() and not backend.is_symlink(), "Missing private backend metadata")
     scope.backend_identity(json.loads(backend.read_text()), state_bucket)
-    trail = scope.checked_folder(Path(sys.argv[3]), root, "stage7-cloudtrail-discovery-")
+    trail = scope.checked_folder(Path(trail_folder), root, "stage7-cloudtrail-discovery-")
     scope.discovery_evidence(scope.digest_entry(trail, "results.json", "checksums.txt"))
-    budgets = scope.checked_folder(Path(sys.argv[4]), root, "stage7-budget-discovery-")
+    budgets = scope.checked_folder(Path(budget_folder), root, "stage7-budget-discovery-")
     rehearsal.budget_evidence(scope.digest_entry(budgets, "results.json", "checksums.txt"))
     config = configuration(plan, result, state_arn, log_arn)
+    check(config, plan, result, state_arn, log_arn)
+    return config, workload, n
+
+
+def main():
+    require(len(sys.argv) == 5, "Usage: stage7-combined-draft.py STAGE6_FINAL_AUDIT_DIR STAGE3_DRIFT_DIR STAGE7_TRAIL_DIR STAGE7_BUDGET_DIR")
+    root = Path.home() / ".local/share/project1-security"
+    config, workload, n = archived_config(root, *sys.argv[1:5])
     print(f"Stage 6 archive checksums: {n}; exact historical state/log bucket and budget scopes: PASS", flush=True)
     print("20 conditional resources: 7 monitoring/SNS, 4 event capture, 8 object audit, 1 budget.", flush=True)
     print("Seven required owner inputs unset; alarms, event rule and trail logging disabled in draft.", flush=True)
     print("Disposable root; local provider only; no AWS calls, plan, apply or active configuration change.", flush=True)
+    validated_input = json.dumps(config, indent=2)
     report = m.local_validate(config, workload, root,
-        shape_check=lambda c: check(c, plan, result, state_arn, log_arn),
+        shape_check=lambda c: require(json.dumps(c, indent=2) == validated_input, "Draft changed before validation"),
         evidence_prefix="stage7-combined-draft-",
         report_fields={"candidate_resources": 20, "required_inputs": len(VARIABLES),
                        "groups": {k: len(v) for k, v in rehearsal.GROUPS.items()},
