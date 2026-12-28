@@ -21,9 +21,19 @@ ACCOUNT = "123456789012"  # illustrative fixture only; never an authenticated id
 OTHER = "210987654321"
 NAMES = ("scoped_reference", "scoped_literal", "owner_only", "unscoped_service",
          "other_account", "wildcard_principal")
+# Scanner expectations from upstream 3.4.16, not expected IAM authorization.
+CONDITION_EXPECTED = {
+    "original_owner_only": "FAIL",
+    "revised_scoped_reference": "PASS",
+    "revised_scoped_literal": "PASS",
+    "isolated_other_account": "FAIL",
+    "isolated_conditioned_other_account": "PASS",
+    "isolated_wildcard": "PASS",
+    "isolated_unscoped_service": "PASS",
+}
 
 
-def build_fixtures():
+def build_fixtures(condition_review=False):
     topic = f"arn:aws:sns:{scan.combined.REGION}:{ACCOUNT}:project1-monitoring-alerts"
     owner = {"Sid": "OwnerManagement", "Effect": "Allow",
              "Principal": {"AWS": f"arn:aws:iam::{ACCOUNT}:root"},
@@ -56,6 +66,25 @@ def build_fixtures():
         "other_account": (json.dumps(topic), doc(owner, other)),
         "wildcard_principal": (json.dumps(topic), doc(owner, wildcard)),
     }
+    if condition_review:
+        # An explicit same-account constraint is a candidate for later owner review.
+        # Keep the original CloudWatch statement, actions, principal and resource unchanged.
+        owner_checked = copy.deepcopy(owner)
+        owner_checked["Condition"] = {"StringEquals": {"aws:PrincipalAccount": ACCOUNT}}
+        conditioned_other = copy.deepcopy(other)
+        conditioned_other["Condition"] = {"StringEquals": {"aws:PrincipalAccount": OTHER}}
+        variants = {
+            "original_owner_only": (json.dumps(topic), doc(owner)),
+            "revised_scoped_reference": ("aws_sns_topic.fixture.arn", doc(owner_checked, scoped)),
+            "revised_scoped_literal": (json.dumps(topic), doc(owner_checked, scoped)),
+            # Isolate each intentionally unacceptable fixture. The original owner
+            # statement must not mask the scanner's actual handling of these cases.
+            "isolated_other_account": (json.dumps(topic), doc(other)),
+            "isolated_conditioned_other_account": (json.dumps(topic), doc(conditioned_other)),
+            "isolated_wildcard": (json.dumps(topic), doc(wildcard)),
+            "isolated_unscoped_service": (json.dumps(topic), doc(unscoped)),
+        }
+        require(set(variants) == set(CONDITION_EXPECTED), "Unexpected condition fixture names")
     # Separate hypothetical policy examples. Never plan/apply this fixture file.
     source = ['resource "aws_sns_topic" "fixture" {', '  name = "project1-monitoring-alerts"', '}']
     for name, (arn, policy) in variants.items():
@@ -64,7 +93,7 @@ def build_fixtures():
     return ("\n".join(source) + "\n").encode()
 
 
-def parse(report, rc):
+def parse(report, rc, names=NAMES):
     if isinstance(report, list):
         require(len(report) == 1, "Expected one report")
         report = report[0]
@@ -81,19 +110,22 @@ def parse(report, rc):
         for row in rows:
             address = row.get("resource")
             require(row.get("check_id") == CHECK and address in
-                    {"aws_sns_topic_policy." + n for n in NAMES}, "Unexpected fixture/check")
+                    {"aws_sns_topic_policy." + n for n in names}, "Unexpected fixture/check")
             name = address.split(".", 1)[1]
             require(name not in mapping, "Duplicate fixture")
             mapping[name] = status
-    require(set(mapping) == set(NAMES), "Missing fixture coverage")
+    require(set(mapping) == set(names), "Missing fixture coverage")
     return mapping
 
 
 def main():
-    require(len(sys.argv) == 1, "Usage: stage7-sns-checkov-fixtures.py")
+    require(sys.argv[1:] in ([], ["--account-condition-review"]),
+            "Usage: stage7-sns-checkov-fixtures.py [--account-condition-review]")
+    condition_review = bool(sys.argv[1:])
+    names = tuple(CONDITION_EXPECTED) if condition_review else NAMES
     docker = shutil.which("docker")
     require(docker is not None, "Docker unavailable")
-    source = build_fixtures()
+    source = build_fixtures(condition_review)
     image = scan.IMAGE
     inspect = subprocess.run([docker, "image", "inspect", image, "--format", "{{json .RepoDigests}}"],
                              capture_output=True, timeout=30)
@@ -101,10 +133,11 @@ def main():
             for r in json.loads(inspect.stdout)), "Pinned local image unavailable")
     root = Path.home() / ".local/share/project1-security"
     os.umask(0o077)
-    folder = Path(tempfile.mkdtemp(prefix="stage7-sns-checkov-fixtures-", dir=root))
+    prefix = "stage7-sns-account-condition-" if condition_review else "stage7-sns-checkov-fixtures-"
+    folder = Path(tempfile.mkdtemp(prefix=prefix, dir=root))
     name = "project1-stage7-sns-fixtures-" + uuid.uuid4().hex[:12]
     print("Private synthetic evidence directory:", folder, flush=True)
-    print("Six dummy SNS policies, one pinned Checkov rule, no AWS or Docker network.", flush=True)
+    print(f"{len(names)} dummy SNS policies, one pinned Checkov rule, no AWS or Docker network.", flush=True)
     try:
         command = [docker, "run", "--rm", "--pull=never", "--network", "none", "--cap-drop", "ALL",
                    "--security-opt", "no-new-privileges", "--name", name, "-i", "--entrypoint", "/bin/sh", image,
@@ -117,15 +150,20 @@ def main():
         (folder / "checkov-stderr.txt").write_bytes(p.stderr)
         (folder / "metadata.json").write_text(json.dumps({"image": image, "exit_code": p.returncode,
             "input_sha256": hashlib.sha256(source).hexdigest(), "synthetic_only": True,
-            "aws_calls": 0, "security_gate_pass": False}, indent=2) + "\n")
-        result = parse(json.loads(p.stdout), p.returncode)
-        controls = result["owner_only"] == "PASS" and result["other_account"] == result["wildcard_principal"] == "FAIL"
+            "aws_calls": 0, "condition_review": condition_review, "security_gate_pass": False}, indent=2) + "\n")
+        result = parse(json.loads(p.stdout), p.returncode, names)
+        controls = (result == CONDITION_EXPECTED if condition_review else
+                    result["owner_only"] == "PASS" and result["other_account"] == result["wildcard_principal"] == "FAIL")
         (folder / "results.json").write_text(json.dumps({"fixture_results": result,
             "control_expectations_met": controls, "actual_finding_closed": False,
             "effective_policy_verified": False}, indent=2) + "\n")
-        for key in NAMES:
+        for key in names:
             print(key + ":", result[key])
-        print("Control expectations:", "MET" if controls else "NOT MET; scanner behavior needs review")
+        if condition_review:
+            print("Upstream rule behavior reproduced:", "YES" if controls else "NO; further review required")
+            print("Unsafe isolated examples may PASS this rule; no security or IAM claim.")
+        else:
+            print("Control expectations:", "MET" if controls else "NOT MET; scanner behavior needs review")
         print("SYNTHETIC CHECKOV DIAGNOSTIC COLLECTED. Actual CKV_AWS_385 remains open.")
         print("No actual policy, credential, key, notification, Terraform or AWS change.")
     finally:

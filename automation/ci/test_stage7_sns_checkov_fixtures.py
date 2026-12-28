@@ -1,6 +1,7 @@
 """No Docker/AWS required for these fixture and strict report-parser tests."""
 import copy
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 
@@ -29,6 +30,38 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(text.count(m.OTHER), 1)
         self.assertEqual(text.count("arn = aws_sns_topic.fixture.arn"), 1)
         self.assertTrue(all(n in text for n in m.NAMES))
+
+    def test_condition_fixture_exact_changes(self):
+        def policies(src):
+            rows = {}
+            for line in src.decode().splitlines():
+                if line.startswith('resource "aws_sns_topic_policy"'):
+                    name = line.split('"')[3]
+                if line.startswith("  policy = "):
+                    rows[name] = json.loads(json.loads(line.split(" = ", 1)[1]))["Statement"]
+            return rows
+        original = policies(m.build_fixtures())
+        revised = policies(m.build_fixtures(True))
+        self.assertEqual(set(revised), set(m.CONDITION_EXPECTED))
+        self.assertEqual(revised["revised_scoped_reference"], revised["revised_scoped_literal"])
+        owner, cloudwatch = copy.deepcopy(revised["revised_scoped_reference"])
+        self.assertEqual(owner.pop("Condition"), {"StringEquals": {"aws:PrincipalAccount": m.ACCOUNT}})
+        self.assertEqual([owner, cloudwatch], original["scoped_reference"])
+        for key in ("isolated_other_account", "isolated_conditioned_other_account",
+                    "isolated_wildcard", "isolated_unscoped_service"):
+            self.assertEqual(len(revised[key]), 1)
+        self.assertEqual(revised["isolated_conditioned_other_account"][0]["Principal"],
+                         {"AWS": f"arn:aws:iam::{m.OTHER}:root"})
+
+    def test_condition_result_counts(self):
+        r = sample()
+        for status, key in (("PASS", "passed_checks"), ("FAIL", "failed_checks")):
+            r["results"][key] = [{"resource": "aws_sns_topic_policy." + n, "check_id": m.CHECK}
+                                 for n, v in m.CONDITION_EXPECTED.items() if v == status]
+            r["summary"][key.split("_")[0]] = len(r["results"][key])
+        self.assertEqual(m.parse(r, 1, tuple(m.CONDITION_EXPECTED)), m.CONDITION_EXPECTED)
+        with self.assertRaises(ValueError):
+            m.parse(r, 1)
 
     def test_complete_report(self):
         result = m.parse([sample()], 1)
