@@ -75,10 +75,93 @@ def source_guard(boot,tracked):
                 "Bootstrap pinned source differs")
 
 
-def verify_plan(plan,state,account,bucket,owner):
+BUCKET_ADDRESS="aws_s3_bucket.state"
+LIFECYCLE_ADDRESS="aws_s3_bucket_lifecycle_configuration.state"
+RULE_ID="abort-incomplete-uploads-only"
+INACTIVE=("expiration","noncurrent_version_expiration","noncurrent_version_transition","transition")
+
+
+def exact_legacy_rule(value):
+    """The v6.75.0 deprecated bucket attribute is an Optional+Computed mirror."""
+    if not isinstance(value,list) or len(value)!=1 or not isinstance(value[0],dict):
+        return False
+    r=value[0]
+    expected={"id","enabled","abort_incomplete_multipart_upload_days","prefix","tags",*INACTIVE}
+    return (set(r)<=expected and r.get("id")==RULE_ID and r.get("enabled") is True
+            and type(r.get("abort_incomplete_multipart_upload_days")) is int
+            and r["abort_incomplete_multipart_upload_days"]==7
+            and r.get("prefix") in (None,"") and r.get("tags") in (None,{})
+            and all(r.get(k) in (None,[]) for k in INACTIVE))
+
+
+def exact_managed_rule(value):
+    if not isinstance(value,list) or len(value)!=1 or not isinstance(value[0],dict):
+        return False
+    r=value[0]
+    allowed={"id","status","prefix","filter","abort_incomplete_multipart_upload",*INACTIVE}
+    if not (set(r)<=allowed and r.get("id")==RULE_ID and r.get("status")=="Enabled"
+            and r.get("prefix") in (None,"")
+            and r.get("abort_incomplete_multipart_upload")==[{"days_after_initiation":7}]
+            and all(r.get(k) in (None,[]) for k in INACTIVE)):
+        return False
+    f=r.get("filter")
+    # The committed configuration uses filter {}. No prefix, tags, size bounds,
+    # expiration, object deletion, or transition may be hidden in this review.
+    if not isinstance(f,list) or len(f)!=1 or not isinstance(f[0],dict):
+        return False
+    f=f[0]
+    return (set(f)<={"prefix","and","tag","object_size_greater_than","object_size_less_than"}
+            and f.get("prefix") in (None,"") and f.get("and") in (None,[])
+            and f.get("tag") in (None,[]) and f.get("object_size_greater_than") is None
+            and f.get("object_size_less_than") is None)
+
+
+def review_lifecycle_mirror(plan,state,bucket):
+    """Admit only the one exact, independently managed 7-day cleanup mirror.
+    Preserve the observed drift. Never accept a bucket change, conflicting rule,
+    object expiry, rule deletion, additional drift, or an incomplete plan.
+    """
+    rows=plan.get("resource_drift") or []
+    require(len(rows)==1 and rows[0].get("address")==BUCKET_ADDRESS
+            and rows[0].get("mode")=="managed","Unexpected drift; no lifecycle mirror exception")
+    c=rows[0]["change"];b,a=c["before"],c["after"]
+    require(c["actions"]==["update"] and isinstance(b,dict) and isinstance(a,dict)
+            and not c.get("replace_paths") and not c.get("importing")
+            and {k for k in b.keys()|a.keys() if b.get(k)!=a.get(k)}=={"lifecycle_rule"},
+            "Drift is not confined to the deprecated lifecycle mirror")
+    require(all(x.get("id")==bucket and x.get("bucket")==bucket
+                and x.get("arn")=="arn:aws:s3:::"+bucket for x in (b,a)),
+            "Drift bucket identity differs")
+    require((b.get("lifecycle_rule") in (None,[]) or exact_legacy_rule(b["lifecycle_rule"]))
+            and exact_legacy_rule(a.get("lifecycle_rule")),
+            "Legacy lifecycle values do not match the exact existing 7-day incomplete-upload cleanup")
+    original={r["type"]+"."+r["name"]:r["instances"][0]["attributes"]
+              for r in state["resources"] if r["mode"]=="managed"}
+    old=original[BUCKET_ADDRESS];managed=original[LIFECYCLE_ADDRESS]
+    require(old.get("lifecycle_rule")==b.get("lifecycle_rule")
+            and managed.get("bucket")==bucket and exact_managed_rule(managed.get("rule")),
+            "Current local state does not establish the exact existing lifecycle rule")
+    changes={r["address"]:r["change"] for r in plan["resource_changes"] if r.get("mode")=="managed"}
+    bucket_change=changes[BUCKET_ADDRESS];life=changes[LIFECYCLE_ADDRESS]
+    require(bucket_change["actions"]==["no-op"] and bucket_change["before"]==bucket_change["after"]==a
+            and life["actions"]==["no-op"] and life["before"]==life["after"]
+            and life["before"].get("bucket")==bucket and exact_managed_rule(life["before"].get("rule")),
+            "Refreshed bucket or dedicated lifecycle would actually change")
+    prior={r["address"]:r["values"] for r in plan["prior_state"]["values"]["root_module"]["resources"]
+           if r.get("mode")=="managed"}
+    require(prior.get(BUCKET_ADDRESS)==a and prior.get(LIFECYCLE_ADDRESS)==life["before"],
+            "Refreshed prior-state and no-op plan do not agree")
+    return {"observed_drift":1,"reviewed_provider_mirror":1,"unreviewed_drift":0,
+            "rule":"7_DAY_INCOMPLETE_MULTIPART_CLEANUP_ONLY","lifecycle_update_planned":False}
+
+
+def verify_plan(plan,state,account,bucket,owner,*,review_exact_mirror=False):
     require(plan.get("applyable") is True and plan.get("complete",True) is True
-            and plan.get("errored",False) is False and not plan.get("resource_drift")
-            and not plan.get("deferred_changes"),"Plan has drift, errors, or incomplete changes")
+            and plan.get("errored",False) is False
+            and not plan.get("deferred_changes"),"Plan has errors or incomplete changes")
+    if plan.get("resource_drift"):
+        require(review_exact_mirror is True,"Plan has observed drift; exact review required")
+        review_lifecycle_mirror(plan,state,bucket)
     values={"expected_account_id":account,"state_bucket_name":bucket,VAR:owner}
     require(set(plan["variables"])==set(values) and all(plan["variables"][k]["value"]==v for k,v in values.items()),
             "Unexpected bootstrap plan inputs")
