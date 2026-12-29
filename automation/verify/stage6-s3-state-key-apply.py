@@ -19,7 +19,7 @@ spec = importlib.util.spec_from_file_location("keyplan", Path(__file__).with_nam
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 require = m.require
-CEILING = Decimal("1000")
+CEILING = Decimal("1500")
 RESERVE = Decimal("50")
 MAX_AGE = 900
 
@@ -114,7 +114,8 @@ def apply_and_probe(*, out, repo, boot, state_path, backend, state_raw, backend_
     ev = Path(tempfile.mkdtemp(prefix="stage6-s3-state-key-apply-", dir=private))
     print("Private apply evidence directory:", ev, flush=True)
     journal = {"plan_folder": out.name, "plan_sha256": hashes["state-key.tfplan"],
-               "owner_estimate_inr": str(gross), "apply_attempted": False, "apply_succeeded": False,
+               "owner_estimate_inr": str(gross), "owner_ceiling_inr": str(CEILING),
+               "near_term_reserve_inr": str(RESERVE), "apply_attempted": False, "apply_succeeded": False,
                "live_key_verified": False, "probes": [], "backend_changed": False,
                "state_object_written": False, "formal_acceptance": False}
     def save():
@@ -209,10 +210,14 @@ def apply_and_probe(*, out, repo, boot, state_path, backend, state_raw, backend_
 
 
 def main():
-    print("Stage 6 new key and disposable object proof. The INR 1,000 total includes prior charges.")
+    print("Stage 6 new key and disposable object proof. Owner-approved INR 1,500 total includes prior charges.")
     print("Use a conservative updated project gross INR estimate including known untagged usage, tax and allowance for delay.")
     print("If you cannot estimate confidently, type UNKNOWN. No paid key will be created. INR 50 is a near-term reserve, not a hard limit.")
-    gross = budget_guard(input("Conservative total project cost so far (INR or UNKNOWN): "))
+    try:
+        gross = budget_guard(input("Conservative total project cost so far (INR or UNKNOWN): "))
+    except ValueError as exc:
+        print("BUDGET HOLD:", str(exc), "; no plan, AWS calls, or changes.", file=sys.stderr)
+        sys.exit(1)
     m.main(apply_hook=lambda **ctx: apply_and_probe(**ctx, gross=gross))
 
 if __name__ == "__main__":
