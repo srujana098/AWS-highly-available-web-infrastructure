@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+from unittest.mock import patch
 import unittest
 
 from test_stage7_monitoring import baseline
@@ -142,6 +144,41 @@ class DraftCheckovTests(unittest.TestCase):
                 m.scan_report(r, 1)
         with self.assertRaises(ValueError):
             m.scan_report(self.report(), 0)
+
+
+    def test_local_scanner_reports_daemon_missing_without_raw_stderr(self):
+        raw = b"failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; private path"
+        p = subprocess.CompletedProcess([], 1, b"", raw)
+        with patch.object(m.shutil, "which", return_value="docker"), patch.object(m.subprocess, "run", return_value=p) as run:
+            with self.assertRaisesRegex(m.ScannerPreflightError, "Local Docker engine unavailable"):
+                m.local_scanner()
+            self.assertEqual(run.call_count, 1)
+            args = run.call_args.args[0]
+            self.assertEqual(args[:4], ["docker", "image", "inspect", m.IMAGE])
+            self.assertNotIn("pull", args)
+
+    def test_local_scanner_missing_image_stops_without_pull(self):
+        p = subprocess.CompletedProcess([], 1, b"", b"Error: No such image: private")
+        with patch.object(m.shutil, "which", return_value="docker"), patch.object(m.subprocess, "run", return_value=p):
+            with self.assertRaisesRegex(m.ScannerPreflightError, "not present in local cache"):
+                m.local_scanner()
+
+    def test_local_scanner_exact_digest_checks(self):
+        for raw in (b"not-json", b"null", b'["unexpected"]'):
+            p = subprocess.CompletedProcess([], 0, raw, b"")
+            with patch.object(m.shutil, "which", return_value="docker"), patch.object(m.subprocess, "run", return_value=p):
+                with self.assertRaises(m.ScannerPreflightError):
+                    m.local_scanner()
+        for name in (m.IMAGE, "docker.io/"+m.IMAGE):
+            p = subprocess.CompletedProcess([], 0, json.dumps([name]).encode(), b"")
+            with patch.object(m.shutil, "which", return_value="docker"), patch.object(m.subprocess, "run", return_value=p):
+                self.assertEqual(m.local_scanner(), "docker")
+
+    def test_no_docker_client_never_calls_subprocess(self):
+        with patch.object(m.shutil, "which", return_value=None), patch.object(m.subprocess, "run") as run:
+            with self.assertRaisesRegex(m.ScannerPreflightError, "Docker client unavailable"):
+                m.local_scanner()
+            run.assert_not_called()
 
 
 if __name__ == "__main__":

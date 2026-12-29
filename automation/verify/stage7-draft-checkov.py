@@ -142,15 +142,38 @@ def scan_report(report, rc):
             "security_gate_pass": False, "formal_acceptance": False, "aws_mutations": False}
 
 
-def run_scan(hcl, root, draft_sha):
+class ScannerPreflightError(ValueError):
+    """Sanitized local Docker prerequisite failure; never expose engine stderr."""
+
+
+def local_scanner():
     docker = shutil.which("docker")
-    require(docker is not None, "Docker client unavailable")
+    if docker is None:
+        raise ScannerPreflightError("Docker client unavailable in this terminal.")
     # No pull or registry fallback. No credential or project folder is mounted.
     inspect = subprocess.run([docker, "image", "inspect", IMAGE, "--format", "{{json .RepoDigests}}"],
                              capture_output=True, timeout=30)
-    require(inspect.returncode == 0 and any(x in (IMAGE, "docker.io/" + IMAGE)
-            for x in json.loads(inspect.stdout)),
-            "Previously pinned Checkov image unavailable; start Docker Desktop and review cache")
+    if inspect.returncode != 0:
+        err = inspect.stderr.lower()
+        if any(marker in err for marker in (
+                b"failed to connect to the docker api", b"cannot connect to the docker daemon",
+                b"error during connect", b"dockerdesktoplinuxengine", b"connection refused",
+                b"docker daemon is not running", b"the system cannot find the file specified")):
+            raise ScannerPreflightError("Local Docker engine unavailable. Start Docker Desktop and wait until Server is ready.")
+        if any(marker in err for marker in (b"no such image", b"no such object", b"image not known")):
+            raise ScannerPreflightError("Exact pinned Checkov image not present in local cache. No image pulled.")
+        raise ScannerPreflightError("Docker image inspection failed. Review local engine access/cache; no image pulled.")
+    try:
+        digests = json.loads(inspect.stdout)
+    except (ValueError, UnicodeError):
+        raise ScannerPreflightError("Docker image inspection returned invalid digest metadata.") from None
+    if not isinstance(digests, list) or not any(x in (IMAGE, "docker.io/" + IMAGE) for x in digests):
+        raise ScannerPreflightError("Cached image does not match the exact pinned Checkov digest. No image pulled.")
+    return docker
+
+
+def run_scan(hcl, root, draft_sha):
+    docker = local_scanner()
     os.umask(0o077)
     folder = Path(tempfile.mkdtemp(prefix="stage7-draft-checkov-", dir=root))
     print("Private scan evidence directory:", folder, flush=True)
@@ -215,6 +238,9 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except ScannerPreflightError as error:
+        print("BLOCKED: " + str(error), file=sys.stderr)
+        sys.exit(1)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         print("BLOCKED: private draft evidence, Docker cache, scanner execution or report integrity. Keep raw evidence private.",
               file=sys.stderr)

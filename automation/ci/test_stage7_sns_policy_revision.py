@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import tempfile
 import importlib.util
 import json
 from pathlib import Path
@@ -92,6 +94,63 @@ class Tests(unittest.TestCase):
                 after["security_gate_pass"]=True
             with self.subTest(flag=flag), self.assertRaises(ValueError):
                 m.compare_scan(scan_fixture(),after)
+
+
+    def saved_fixture(self, d, original="a", revised="b"):
+        report = {"draft_sha256":revised,"original_draft_sha256":original,"revision":"sns_owner_account_only",
+                  "provider_version":"6.75.0","terraform_version":"1.17.2","candidate_resources":20,
+                  "required_inputs":len(m.combined.VARIABLES),"valid":True,"warning_count":0}
+        report.update({k:False for k in ("actions_enabled","rule_enabled","trail_logging_enabled","real_plan",
+                                        "aws_mutations","formal_acceptance")})
+        for name in m.VALIDATION_FILES:
+            (d/name).write_text("")
+        (d/"results.json").write_text(json.dumps(report))
+        (d/"version.stdout").write_text(json.dumps({"terraform_version":"1.17.2"}))
+        (d/"validate.stdout").write_text(json.dumps({"valid":True,"error_count":0,"warning_count":0}))
+        self.manifest(d)
+        return report
+
+    def manifest(self, d):
+        (d/"checksums.txt").write_text("".join(hashlib.sha256((d/n).read_bytes()).hexdigest()+"  "+n+"\n"
+                                                for n in sorted(m.VALIDATION_FILES)))
+
+    def test_resume_exact_saved_schema(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            expected = self.saved_fixture(d)
+            self.assertEqual(m.saved_revision_validation(d, "a", "b"), expected)
+            with self.assertRaises(ValueError):
+                m.saved_revision_validation(d, "a", "wrong")
+            with self.assertRaises(ValueError):
+                m.saved_revision_validation(d, "wrong", "b")
+
+    def test_resume_rejects_tampering_or_new_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            self.saved_fixture(d)
+            (d/"init.stderr").write_text("changed")
+            with self.assertRaises(ValueError):
+                m.saved_revision_validation(d,"a","b")
+            self.saved_fixture(d)
+            (d/"unexpected").touch()
+            with self.assertRaises(ValueError):
+                m.saved_revision_validation(d,"a","b")
+
+    def test_resume_rejects_rehashed_scope_or_invalid_schema(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for flag in ("actions_enabled","rule_enabled","trail_logging_enabled","aws_mutations","formal_acceptance"):
+                report = self.saved_fixture(d)
+                report[flag] = True
+                (d/"results.json").write_text(json.dumps(report))
+                self.manifest(d)
+                with self.assertRaises(ValueError):
+                    m.saved_revision_validation(d,"a","b")
+            self.saved_fixture(d)
+            (d/"validate.stdout").write_text(json.dumps({"valid":False,"error_count":1,"warning_count":0}))
+            self.manifest(d)
+            with self.assertRaises(ValueError):
+                m.saved_revision_validation(d,"a","b")
 
 
 if __name__=="__main__":
