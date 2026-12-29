@@ -164,6 +164,29 @@ def exact_rows(data, key, identity, expected):
     return {r[identity]: r for r in rows}
 
 
+ECS_COMBINED_CONTROL = "Circuit breaker, rollback, ECS Exec disabled, tag propagation"
+ECS_CONTROL_LABELS = ("Deployment circuit breaker enabled", "Deployment rollback enabled",
+                      "ECS Exec disabled", "Service tag propagation SERVICE")
+
+
+def ecs_control_states(service):
+    """Return safe field-level observations and statuses, never private API values."""
+    config = service.get("deploymentConfiguration")
+    breaker = config.get("deploymentCircuitBreaker") if isinstance(config, dict) else None
+    breaker = breaker if isinstance(breaker, dict) else {}
+    def boolean(value, expected):
+        if type(value) is not bool:
+            return {"observed": "NOT_RETURNED" if value is None else "UNEXPECTED_TYPE", "status": "BLOCKED"}
+        return {"observed": str(value).upper(), "status": "PASS" if value is expected else "FAIL"}
+    propagation = service.get("propagateTags")
+    if propagation in ("NONE", "TASK_DEFINITION", "SERVICE"):
+        tags = {"observed": propagation, "status": "PASS" if propagation == "SERVICE" else "FAIL"}
+    else:
+        tags = {"observed": "NOT_RETURNED" if propagation is None else "UNEXPECTED_VALUE", "status": "BLOCKED"}
+    return dict(zip(ECS_CONTROL_LABELS, (boolean(breaker.get("enable"), True),
+        boolean(breaker.get("rollback"), True), boolean(service.get("enableExecuteCommand"), False), tags)))
+
+
 class Audit:
     def __init__(self, read, s):
         self.read, self.s, self.v = read, s, s["values"]
@@ -196,7 +219,7 @@ class Audit:
         c = exact_rows(cluster, "clusters", "clusterArn", [s["cluster"]])[s["cluster"]]
         self.check("Active cluster and Container Insights", c["status"] == "ACTIVE" and
                    any(x["name"] == "containerInsights" and x["value"] in {"enabled", "enhanced"} for x in c["settings"]))
-        response = self.read("ecs", "describe-services", "--cluster", s["cluster"], "--services", s["service"])
+        response = self.read("ecs", "describe-services", "--cluster", s["cluster"], "--services", s["service"], "--include", "TAGS")
         require(not response.get("failures"), "Service failure")
         e = exact_rows(response, "services", "serviceArn", [s["service"]])[s["service"]]
         expected = v[gate.ADDRESS]
@@ -207,9 +230,8 @@ class Audit:
         n, cfg = e["networkConfiguration"]["awsvpcConfiguration"], expected["network_configuration"][0]
         self.check("Private task connectivity, no public IP assignment", n["assignPublicIp"] == "DISABLED"
                    and set(n["subnets"]) == set(cfg["subnets"]) and set(n["securityGroups"]) == set(cfg["security_groups"]))
-        self.check("Circuit breaker, rollback, ECS Exec disabled, tag propagation", e["deploymentConfiguration"]["deploymentCircuitBreaker"]
-                   == {"enable": True, "rollback": True} and e.get("enableExecuteCommand") is False
-                   and e.get("propagateTags") == "SERVICE")
+        for label, state in ecs_control_states(e).items():
+            self.record(label, state["status"])
         definition = expected["task_definition"]
         require(e["taskDefinition"] == definition, "Task definition differs; new release review needed")
         d = self.read("ecs", "describe-task-definition", "--task-definition", definition)["taskDefinition"]

@@ -234,7 +234,7 @@ class Tests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             audit.group("ECS", audit.ecs)
         self.assertFalse(data)
-        self.assertEqual([x["status"] for x in audit.rows], ["PASS"]*4+["BLOCKED"])
+        self.assertEqual([x["status"] for x in audit.rows], ["PASS"]*7+["BLOCKED"])
 
 
 if __name__ == "__main__":

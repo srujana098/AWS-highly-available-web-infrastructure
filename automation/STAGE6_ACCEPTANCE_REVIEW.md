@@ -55,3 +55,7 @@ Owner executed b359fd1 after explicitly entering APPLY-PROJECT1-COST-TAGS. Owner
 ### Owner-approved complementary native security review (2026-12-29 IST)
 
 See [Stage 6 native security audit](STAGE6_NATIVE_SECURITY_AUDIT.md). The four historical project ECR Prowler checks remain valid within their exact scope. The added owner-run native API audit covers selected configuration controls across nine live project service areas; CloudTrail remains historical/PENDING until Stage 7 delivery. No account-wide or full scanner-equivalence claim. Owner execution and result review pending, and no formal acceptance or AWS changes are authorized by this documentation.
+
+### Native review actual owner result
+
+Owner-reported 55 PASS, 1 aggregate ECS FAIL, 4 REVIEW, 3 PENDING, 0 BLOCKED, 53 read-only calls, no AWS mutations at 27ef5be. See [targeted audit and follow-up](STAGE6_NATIVE_SECURITY_AUDIT.md). The exact failed field is not yet identified; no AWS configuration remediation or formal acceptance claimed. Retain other sampled results and target only the combined ECS check using two approved reads. Cost and future natural task-tag evidence still separate.

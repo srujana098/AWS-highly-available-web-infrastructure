@@ -57,3 +57,21 @@ Local mocked/offline tests only; actual owner execution and GitHub CI pending.
 Stage 6 cost attribution/natural replacement-tag proof/acceptance and Stage 7
 design findings/cost approval/implementation still pending. No actual cloud
 audit results are claimed by adding this script.
+
+## Owner-run result and isolated follow-up
+
+Owner reported 53 live reads at 27ef5be, 55 PASS, 1 FAIL, 4 REVIEW, 3 PENDING,
+0 BLOCKED, no AWS mutations. The one FAIL was the compound ECS setting check.
+Since raw current responses were not retained, the original evidence cannot
+identify which setting was responsible. Do not assume failure is either actual
+drift or a verifier defect. All other PASS rows remain historical observations.
+A dedicated `stage6-native-ecs-recheck.py` checksums the original report and
+uses the exact archived final post-tag-apply service response as a historical
+comparison. At most two fresh read-only calls after explicit owner approval:
+STS identity and exact DescribeServices with TAGS. The four fields are evaluated
+independently, including explicit BLOCKED for absent or unsupported metadata.
+The full audit now also uses this field-wise evaluation. The follow-up links
+the prior report's SHA256 without editing it. No re-run of all native reads,
+no Terraform runs, no task restart or remediation, and no new live results
+claimed until the owner executes the targeted check. See
+https://docs.aws.amazon.com/cli/latest/reference/ecs/describe-services.html .
