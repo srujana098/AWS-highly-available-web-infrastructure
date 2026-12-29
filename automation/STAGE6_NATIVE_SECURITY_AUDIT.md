@@ -75,3 +75,7 @@ the prior report's SHA256 without editing it. No re-run of all native reads,
 no Terraform runs, no task restart or remediation, and no new live results
 claimed until the owner executes the targeted check. See
 https://docs.aws.amazon.com/cli/latest/reference/ecs/describe-services.html .
+
+### Targeted ECS follow-up: actual owner result (2026-12-29 IST)
+
+Owner-reported `stage6-native-ecs-recheck-xy7ca3as` at 9de0f07: original report checksum verified, two read-only calls after consent, historical post-tag-apply snapshot and fresh service metadata individually match all four ECS settings (breaker enabled, rollback enabled, Exec disabled, propagation SERVICE). The prior compound FAIL is resolved for the current targeted sample; the historical raw response is unavailable, so its underlying cause cannot be determined. Preserve the old report and carry forward 55 earlier PASS plus four current individual PASS, no unresolved observed native FAIL/BLOCKED, four REVIEW and three PENDING. No cloud changes; no new full scan, formal acceptance or wider coverage claim. Cost/INR 500 and natural task-tag acceptance plus Stage 7 actual deployment/delivery remain outstanding. Do not rerun the complete audit solely to clear the historical combined FAIL.
