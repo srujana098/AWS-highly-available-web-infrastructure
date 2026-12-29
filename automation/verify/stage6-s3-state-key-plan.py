@@ -243,7 +243,7 @@ def verify_plan(plan,state,account,bucket,owner,*,review_exact_mirror=False):
     return True
 
 
-def main():
+def main(apply_hook=None):
     require(len(sys.argv)==8,"Usage: STAGE6_DIR TAG_APPLY_DIR DRIFT_DIR TRAIL_DIR PROWLER_DIR S3_DRAFT_DIR READINESS_DIR")
     private=Path.home()/".local/share/project1-security"
     s=native.preflight(sys.argv[1:5],private)
@@ -281,7 +281,7 @@ def main():
                 and not (b.get("config") or {}).get("workspace_dir"),"Unexpected bootstrap backend metadata")
     print("All S3 and baseline evidence verified; current local bootstrap and exact opt-in source match.",flush=True)
     print("Actual key-only Terraform plan: STS identity plus provider reads of the eight existing Project 1 bootstrap resources and exact caller; local lock only.",flush=True)
-    print("No key creation, workload state object reads, S3/config modifications, apply, or Project 2 lookup. API usage may be metered.",flush=True)
+    print("Plan phase only: no key creation, workload state object reads, S3/config modifications, apply, or Project 2 lookup. API usage may be metered.",flush=True)
     require(input("Type PLAN-PROJECT1-STATE-KEY to approve: ").strip()=="PLAN-PROJECT1-STATE-KEY","Owner did not approve plan")
     reader=ready.Reader(selected)
     obj=reader("sts","get-caller-identity")
@@ -313,7 +313,9 @@ def main():
                  "-var-file="+str(variables),"-out="+str(saved)],codes=(2,),timeout=360)
     raw=call("show",["show","-json",str(saved)])
     decoded=json.loads(raw)
-    verify_plan(decoded,current,account,bucket,owner)
+    # Only the separate apply entry point can admit the already reviewed exact mirror.
+    verify_plan(decoded,current,account,bucket,owner,review_exact_mirror=apply_hook is not None)
+    observed_drift=len(decoded.get("resource_drift") or [])
     identity_source=caller_identity_evidence(decoded,account,owner)
     require(state_path.read_bytes()==state_raw and backend.read_bytes()==backend_raw,
             "Local state or workload backend metadata changed while planning")
@@ -321,16 +323,20 @@ def main():
     report={"baseline_sha256":baseline_sha,"local_bootstrap_state_sha256":sha(state_raw),
             "workload_backend_sha256":sha(backend_raw),"bootstrap_source":SOURCE,
             "commit":git("rev-parse","HEAD"),"direct_aws_reads":reader.calls,"key_creates":1,
-            "existing_noops":8,"updates":0,"deletes":0,"drift":0,"provider_identity_exact":True,
+            "existing_noops":8,"updates":0,"deletes":0,"drift":observed_drift,"provider_identity_exact":True,
             "plan_policy_exact":True,"provider_identity_source":identity_source,
             "kms_live_permission_verified":False,"aws_mutations":False,
             "apply":False,"formal_acceptance":False}
     (out/"results.json").write_text(json.dumps(report,indent=2)+"\n")
     (out/"checksums.txt").write_text("".join(sha(f.read_bytes())+"  "+f.name+"\n" for f in sorted(out.iterdir()) if f.is_file()))
-    print("Actual plan verified: one new dedicated symmetric rotating KMS key; eight existing resources unchanged; zero drift.")
+    print("Actual plan verified: one new dedicated symmetric rotating KMS key; eight existing resources unchanged; observed drift:", observed_drift, "(exact reviewed mirror only, if present).",flush=True)
     print("Exact owner, restricted root recovery, and Project 1 S3-only key policy: PASS (plan, not effective permissions).")
     print("Existing local bootstrap state and workload backend unchanged; saved private plan checksums: PASS.")
-    print("STATE KEY PLAN VERIFIED. Nothing applied. Cost/owner approval and live KMS permissions remain pending.")
+    print("STATE KEY PLAN VERIFIED. Nothing applied yet; cost/owner approval and live KMS permissions remain pending.",flush=True)
+    if apply_hook is not None:
+        apply_hook(out=out, repo=repo, boot=boot, state_path=state_path, backend=backend,
+                   state_raw=state_raw, backend_raw=backend_raw, account=account, bucket=bucket,
+                   owner=owner, env=env, tracked=tracked, decoded=decoded, report=report)
 
 
 if __name__=="__main__":
