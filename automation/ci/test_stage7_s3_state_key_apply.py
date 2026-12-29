@@ -42,8 +42,9 @@ def fixture():
 
 class KeyApplyTests(unittest.TestCase):
     def test_budget_guard(self):
-        self.assertEqual(str(a.budget_guard("950.00")), "950.00")
-        for invalid in ("UNKNOWN", "950.01", "-1", "NaN", "1e2", "", "1000", "10.001"):
+        self.assertEqual(str(a.budget_guard("1450.00")), "1450.00")
+        self.assertEqual(str(a.budget_guard("1250")), "1250")
+        for invalid in ("UNKNOWN", "1450.01", "-1", "NaN", "1e2", "", "1500", "10.001"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 a.budget_guard(invalid)
 
