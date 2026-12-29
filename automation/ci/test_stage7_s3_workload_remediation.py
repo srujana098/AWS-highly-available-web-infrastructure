@@ -39,6 +39,22 @@ class TestWorkload(unittest.TestCase):
         a=backend();b=copy.deepcopy(a);b["backend"]["config"]["kms_key_id"]=K;m.backend_guard(a,b,B,K)
         b["backend"]["config"]["key"]="other"
         with self.assertRaises(ValueError):m.backend_guard(a,b,B,K)
+    def test_exact_interrupted_account_guard(self):
+        old=backend();old["backend"]["config"]["allowed_account_ids"]=["123456789012"]
+        recover=copy.deepcopy(old);recover["backend"]["config"].update(allowed_account_ids=None,kms_key_id=K)
+        m.permitted_interrupted_backend(old,recover,B,K,"123456789012")
+        with self.assertRaises(ValueError):m.backend_guard(old,recover,B,K)
+        recover["backend"]["config"]["allowed_account_ids"]=["123456789012"]
+        m.backend_guard(old,recover,B,K)
+        with self.assertRaises(ValueError):m.permitted_interrupted_backend(old,recover,B,K,"123456789012")
+    def test_interruption_other_diff_rejected(self):
+        old=backend();old["backend"]["config"]["allowed_account_ids"]=["123456789012"]
+        recover=copy.deepcopy(old);recover["backend"]["config"].update(allowed_account_ids=None,kms_key_id=K,profile="unexpected")
+        with self.assertRaises(ValueError):m.permitted_interrupted_backend(old,recover,B,K,"123456789012")
+    def test_private_backend_config_contains_account_guard(self):
+        self.assertEqual(m.private_backend_config(B,K,"123456789012"),
+                         'bucket = "project1-state"\nallowed_account_ids = ["123456789012"]\nkms_key_id = "'+K+'"\n')
+        with self.assertRaises(ValueError):m.private_backend_config(B,K,"wrong")
     def test_state_version(self):
         a={"VersionId":"old","ServerSideEncryption":"AES256"};b={"VersionId":"new","ServerSideEncryption":"aws:kms","SSEKMSKeyId":K}
         m.head_migration(a,b,K)
