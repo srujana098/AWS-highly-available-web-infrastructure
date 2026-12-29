@@ -69,6 +69,15 @@ def state_rows(state):
         result[addr] = inst["attributes"]
     return result
 
+def decode_aws_json(raw, service, operation):
+    # AWS CLI can emit zero bytes for an S3 bucket with logging disabled.
+    # This is allowed ONLY after a successful get-bucket-logging call.
+    if service == "s3api" and operation == "get-bucket-logging" and not raw.strip():
+        return {}
+    value = json.loads(raw)
+    require(isinstance(value, dict), "Unexpected AWS response shape")
+    return value
+
 def check_encryption(v, bucket, key=None):
     require(v["bucket"] == bucket and len(v["rule"]) == 1, "Encryption bucket or rule differs")
     rule = v["rule"][0]
@@ -205,8 +214,8 @@ def main():
         require(q.returncode in codes,label+" failed; keep evidence private");return q.stdout
     def tf(label,args,codes=(0,),timeout=120):return call(label,["terraform","-chdir="+str(boot),*args],codes,timeout)
     def aws(label,service,op,*args):
-        return json.loads(call(label,["aws",service,op,*args,"--region",m.REGION,"--output","json","--no-cli-pager","--no-paginate",
-            "--cli-connect-timeout","10","--cli-read-timeout","20"]))
+        return decode_aws_json(call(label,["aws",service,op,*args,"--region",m.REGION,"--output","json","--no-cli-pager","--no-paginate",
+            "--cli-connect-timeout","10","--cli-read-timeout","20"]), service, op)
     def head(label): return aws(label,"s3api","head-object","--bucket",bucket,"--key",m.ready.STATE_PATH,"--expected-bucket-owner",account)
     save()
     try:
