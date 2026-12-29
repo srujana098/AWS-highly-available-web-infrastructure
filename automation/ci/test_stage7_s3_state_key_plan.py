@@ -25,7 +25,10 @@ def fixture():
     plan=dict(applyable=True,complete=True,errored=False,variables={k:{"value":v} for k,v in
               {"expected_account_id":A,"state_bucket_name":B,m.VAR:OWNER}.items()},resource_changes=rows,
               planned_values={"root_module":{"resources":[{"mode":"data","address":m.IDENTITY,
-              "values":{"arn":OWNER,"account_id":A}}]}})
+              "type":"aws_caller_identity","provider_name":"registry.terraform.io/hashicorp/aws",
+              "values":{"arn":OWNER,"account_id":A}}]}},
+              checks=[{"address":{"to_display":m.KEY.removesuffix("[0]")},"status":"pass",
+                       "instances":[{"address":{"to_display":m.KEY},"status":"pass"}]}])
     return s,plan
 
 
