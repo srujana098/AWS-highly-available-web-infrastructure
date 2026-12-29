@@ -62,3 +62,7 @@ Recommendation when INR 1,000 is a hard total cap: D, only after explicit user a
 - [Fargate platform networking/AWS ECR endpoint dependencies](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/platform-version-migration.html)
 - [ALB IP types](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html)
 - [Cost Explorer refresh](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-enable.html)
+
+## Updated owner decision — 2026-12-29 IST
+
+Owner explicitly increased total lifetime Project 1 budget from INR 1,000 to INR 1,500 and requested urgent Stage 6 completion followed by Stage 7. Earlier INR 1,000 choice is historical, not current. Latest visible relevant-service account proxy USD 11.47 at illustrative INR90/USD is INR 1032.30; an illustrative planning estimate INR 1,250 allows INR 217.70 uncertainty for FX/tax/delayed charges, not a verified bill or upper bound. Owner should use newer estimate if available; if uncertainty exceeds reserve or gross estimate above INR 1,450, do not create key. INR 50 near-term reserve and explicit fresh key-only approval retained; ongoing workload costs and KMS/S3 subsequent charges remain. Do not interpret INR 1,500 as authorization to exceed it or create all Stage 7 resources without assessing costs. No pause action authorized. Project 2 stays untouched.
