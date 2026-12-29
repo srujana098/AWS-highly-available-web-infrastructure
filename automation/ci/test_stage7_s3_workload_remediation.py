@@ -1,0 +1,49 @@
+import copy
+import importlib.util
+from pathlib import Path
+import unittest
+spec=importlib.util.spec_from_file_location("workload",Path(__file__).resolve().parents[1]/"verify/stage6-s3-workload-remediation.py")
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+A="project1-alb-bucket";S="project1-s3-access-audit-0123456789abcdef";B="project1-state";K="arn:aws:kms:us-east-1:123456789012:key/abc"
+def row(addr,v,actions=None):
+    return {"mode":"managed","address":addr,"change":{"actions":actions or ["no-op"],"before":v,"after":v}}
+def baseline():
+    values=[row(m.BUCKET,{"bucket":A,"id":A,"logging":[]})]
+    values.extend(row("aws_test.example["+str(i)+"]",{"id":str(i)}) for i in range(62))
+    return {"complete":True,"applyable":True,"variables":{"old":{"value":"one"}},"resource_changes":values}
+def proposed():
+    b=baseline()
+    p=copy.deepcopy(b);p["variables"][m.VAR]={"value":S}
+    n=row(m.ADD,{"bucket":A,"target_bucket":S,"target_prefix":"alb-logs/"},["create"]);n["change"]["before"]=None
+    p["resource_changes"].append(n)
+    return b,p
+def backend():
+    return {"backend":{"type":"s3","config":{"bucket":B,"region":"us-east-1","key":"project1/workload/terraform.tfstate","encrypt":True,"use_lockfile":True,"kms_key_id":None}}}
+class TestWorkload(unittest.TestCase):
+    def test_exact(self):
+        b,p=proposed();m.verify_plan(p,b,A,S)
+    def test_wrong_target(self):
+        b,p=proposed();p["resource_changes"][-1]["change"]["after"]["target_bucket"]="wrong"
+        with self.assertRaises(ValueError):m.verify_plan(p,b,A,S)
+    def test_existing_update(self):
+        b,p=proposed();p["resource_changes"][0]["change"]["actions"]=["update"]
+        with self.assertRaises(ValueError):m.verify_plan(p,b,A,S)
+    def test_final(self):
+        b,p=proposed();f=copy.deepcopy(p);n=f["resource_changes"][-1]["change"];n["before"]=n["after"];n["actions"]=["no-op"]
+        self.assertFalse(m.verify_final(f,p,A,S))
+    def test_mirror(self):
+        old={"bucket":A,"logging":[]};new={**old,"logging":[{"target_bucket":S,"target_prefix":"alb-logs/"}]}
+        self.assertTrue(m.mirror_only([{"address":m.BUCKET,"change":{"actions":["update"],"before":old,"after":new}}],A,S))
+        with self.assertRaises(ValueError):m.mirror_only([{"address":m.BUCKET,"change":{"actions":["update"],"before":old,"after":{**new,"bucket":"wrong"}}}],A,S)
+    def test_backend(self):
+        a=backend();b=copy.deepcopy(a);b["backend"]["config"]["kms_key_id"]=K;m.backend_guard(a,b,B,K)
+        b["backend"]["config"]["key"]="other"
+        with self.assertRaises(ValueError):m.backend_guard(a,b,B,K)
+    def test_state_version(self):
+        a={"VersionId":"old","ServerSideEncryption":"AES256"};b={"VersionId":"new","ServerSideEncryption":"aws:kms","SSEKMSKeyId":K}
+        m.head_migration(a,b,K)
+        with self.assertRaises(ValueError):m.head_migration(a,{**b,"VersionId":"old"},K)
+    def test_state_rows(self):
+        d={"resources":[{"mode":"managed","type":"aws_x","name":"example","instances":[{"index_key":"a","attributes":{"id":"a"}},{"index_key":2,"attributes":{"id":"b"}}]}]}
+        self.assertEqual(set(m.state_rows(d)),{'aws_x.example["a"]','aws_x.example[2]'})
+if __name__=="__main__":unittest.main()
