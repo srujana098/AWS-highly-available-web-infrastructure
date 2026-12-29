@@ -87,6 +87,8 @@ def main():
     result=m.review_lifecycle_mirror(plan,current,bucket)
     print("Observed one legacy bucket lifecycle mirror difference; exact separate 7-day incomplete-upload rule unchanged.",flush=True)
     m.verify_plan(plan,current,account,bucket,owner,review_exact_mirror=True)
+    identity_source=m.caller_identity_evidence(plan,account,owner)
+    print("Exact provider caller and key precondition: PASS; evidence source:",identity_source,flush=True)
     require(saved_inventory(original)==hashes and statepath.read_bytes()==rawstate
             and backend.read_bytes()==rawbackend,"Private evidence or local state changed during review")
     m.source_guard(boot,tracked)
@@ -96,7 +98,9 @@ def main():
              "backend_metadata_sha256":m.sha(rawbackend),"bootstrap_source":m.SOURCE,
              "commit":git("rev-parse","HEAD"),"key_creates":1,"existing_noops":8,"updates":0,"deletes":0,
              "saved_plan_decoded_and_matched":True,"original_manifest_preexisted":False,
-             "historical_plan_only":True,"aws_reads":0,"aws_mutations":False,
+             "historical_plan_only":True,"provider_identity_source":identity_source,
+             "provider_identity_exact":True,"caller_precondition_pass":True,
+             "aws_reads":0,"aws_mutations":False,
              "kms_live_permissions_verified":False,"apply":False,"formal_acceptance":False}
     (out/"results.json").write_text(json.dumps(summary,indent=2)+"\n")
     (out/"checksums.txt").write_text(m.sha((out/"results.json").read_bytes())+"  results.json\n")
