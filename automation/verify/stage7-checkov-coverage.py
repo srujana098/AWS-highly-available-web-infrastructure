@@ -28,7 +28,7 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def checked_scan(folder, config, draft_sha):
+def checked_scan(folder, config, draft_sha, *, sns_revised=False):
     manifest = folder / "checksums.txt"
     require(manifest.is_file() and not manifest.is_symlink(), "Missing scan checksum manifest")
     require({p.name for p in folder.iterdir()} == FILES | {"checksums.txt"}, "Unexpected scan evidence inventory")
@@ -54,10 +54,13 @@ def checked_scan(folder, config, draft_sha):
         checkov_version=scan.VERSION, image=scan.IMAGE, source_representation="generated_HCL",
         docker_network="none", image_pull=False, real_plan=False)
     require(parsed == json.loads(observed["results.json"]), "Stored scan results differ from raw report")
-    require(parsed["passed"] == 21 and parsed["failed"] == 14
+    expected_findings = set(review.FINDINGS)
+    if sns_revised:
+        expected_findings.remove(("CKV_AWS_385", "aws_sns_topic_policy.stage7_alerts"))
+    require(parsed["passed"] == (22 if sns_revised else 21) and parsed["failed"] == len(expected_findings)
             and parsed["reported_resource_count"] == 20 and parsed["resources_with_checks"] == 12
             and parsed["default_provider_alias_count"] == 1 and set(parsed["no_check_addresses"]) == UNCHECKED
-            and {(f["check_id"], f["resource"]) for f in parsed["findings"]} == set(review.FINDINGS),
+            and {(f["check_id"], f["resource"]) for f in parsed["findings"]} == expected_findings,
             "Fresh result differs from owner-observed finding or coverage inventory")
     return parsed
 
