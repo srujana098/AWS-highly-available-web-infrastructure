@@ -155,6 +155,53 @@ def review_lifecycle_mirror(plan,state,bucket):
             "rule":"7_DAY_INCOMPLETE_MULTIPART_CLEANUP_ONLY","lifecycle_update_planned":False}
 
 
+def caller_identity_evidence(plan,account,owner):
+    """A normal plan-time data read has no planned change in Terraform v1.17.2.
+
+    The provider result is written to the refresh/prior state. Verify every
+    available representation instead of assuming it must be in planned_values.
+    A missing, deferred, conflicting, unexpected, or failed identity is rejected.
+    """
+    planned_root=plan["planned_values"]["root_module"]
+    prior_root=(plan.get("prior_state") or {}).get("values",{}).get("root_module",{})
+    locations=[]
+    for label,root in (("PLANNED_VALUES",planned_root),("REFRESHED_PRIOR_STATE",prior_root)):
+        require(not root.get("child_modules"),"Unexpected nested provider identity scope")
+        rows=[r for r in root.get("resources",[]) if r.get("mode")=="data"]
+        if not rows:
+            continue
+        require(len(rows)==1 and rows[0].get("address")==IDENTITY
+                and rows[0].get("type")=="aws_caller_identity"
+                and rows[0].get("provider_name")=="registry.terraform.io/hashicorp/aws",
+                "Unexpected provider data resource in "+label)
+        v=rows[0].get("values") or {}
+        require(v.get("account_id")==account and v.get("arn")==owner,
+                "AWS provider caller/account differs in "+label)
+        locations.append(label)
+    require(bool(locations),"No exact observed provider caller in plan or refreshed prior state")
+    # A normal plan-time lookup is already resolved. Do not accept a pending
+    # apply-time Read as proof that the actor has been verified.
+    changes=[r for r in plan["resource_changes"] if r.get("mode")=="data"]
+    require(len(changes)<=1 and all(r.get("address")==IDENTITY and
+                r.get("change",{}).get("actions")==["no-op"] for r in changes),
+            "Unexpected or deferred provider identity action")
+    for r in changes:
+        v=r["change"].get("after") or {}
+        require(v.get("account_id")==account and v.get("arn")==owner,
+                "Provider identity change evidence differs")
+    # Check the resource-specific precondition from the exact pinned HCL:
+    # provider caller ARN and account must both equal the supplied inputs.
+    checks=[r for r in plan.get("checks") or []
+            if (r.get("address") or {}).get("to_display")==KEY.removesuffix("[0]")]
+    require(len(checks)==1 and checks[0].get("status")=="pass",
+            "Exact state-key caller precondition not recorded as PASS")
+    instances=checks[0].get("instances") or []
+    require(len(instances)==1 and (instances[0].get("address") or {}).get("to_display")==KEY
+            and instances[0].get("status")=="pass" and not instances[0].get("problems"),
+            "Exact state-key caller instance precondition not PASS")
+    return "+".join(locations)
+
+
 def verify_plan(plan,state,account,bucket,owner,*,review_exact_mirror=False):
     require(plan.get("applyable") is True and plan.get("complete",True) is True
             and plan.get("errored",False) is False
@@ -188,10 +235,7 @@ def verify_plan(plan,state,account,bucket,owner,*,review_exact_mirror=False):
             and a.get("tags_all")=={**a["tags"],"Project":PROJECT,"ManagedBy":"Terraform"},
             "Key tags differ")
     require(native.policy_equal(a["policy"],key_policy(account,bucket,owner)),"Key policy differs")
-    data=[r for r in plan["planned_values"]["root_module"]["resources"] if r.get("mode")=="data"]
-    require(len(data)==1 and data[0]["address"]==IDENTITY
-            and data[0]["values"]["account_id"]==account and data[0]["values"]["arn"]==owner,
-            "AWS provider caller differs")
+    caller_identity_evidence(plan,account,owner)
     require(all(r.get("mode")=="managed" or (r.get("mode")=="data" and r["address"]==IDENTITY
                 and r["change"]["actions"] in (["no-op"],["read"])) for r in plan["resource_changes"])
             and all(c["actions"]==["no-op"] for c in plan.get("output_changes",{}).values()),
@@ -268,7 +312,9 @@ def main():
     call("plan",["plan","-input=false","-no-color","-refresh=true","-lock-timeout=60s","-detailed-exitcode",
                  "-var-file="+str(variables),"-out="+str(saved)],codes=(2,),timeout=360)
     raw=call("show",["show","-json",str(saved)])
-    verify_plan(json.loads(raw),current,account,bucket,owner)
+    decoded=json.loads(raw)
+    verify_plan(decoded,current,account,bucket,owner)
+    identity_source=caller_identity_evidence(decoded,account,owner)
     require(state_path.read_bytes()==state_raw and backend.read_bytes()==backend_raw,
             "Local state or workload backend metadata changed while planning")
     source_guard(boot,tracked)
@@ -276,7 +322,8 @@ def main():
             "workload_backend_sha256":sha(backend_raw),"bootstrap_source":SOURCE,
             "commit":git("rev-parse","HEAD"),"direct_aws_reads":reader.calls,"key_creates":1,
             "existing_noops":8,"updates":0,"deletes":0,"drift":0,"provider_identity_exact":True,
-            "plan_policy_exact":True,"kms_live_permission_verified":False,"aws_mutations":False,
+            "plan_policy_exact":True,"provider_identity_source":identity_source,
+            "kms_live_permission_verified":False,"aws_mutations":False,
             "apply":False,"formal_acceptance":False}
     (out/"results.json").write_text(json.dumps(report,indent=2)+"\n")
     (out/"checksums.txt").write_text("".join(sha(f.read_bytes())+"  "+f.name+"\n" for f in sorted(out.iterdir()) if f.is_file()))
