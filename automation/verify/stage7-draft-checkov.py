@@ -104,7 +104,9 @@ def schema_evidence(folder, config):
     return report["draft_sha256"]
 
 
-def scan_report(report, rc):
+def scan_report(report, rc, *, extra_addresses=()):
+    allowed_extra = EXTRA | set(extra_addresses)
+    require(set(extra_addresses) <= {"variable.stage7_cloudtrail_kms_key_arn"}, "Unexpected scan scope extension")
     if isinstance(report, list):
         require(len(report) == 1, "Expected one Terraform report")
         report = report[0]
@@ -122,7 +124,7 @@ def scan_report(report, rc):
         address, check_id = row.get("resource"), row.get("check_id")
         alias = (check_id, address) == DEFAULT_PROVIDER_ALIAS
         require(isinstance(address, str) and isinstance(check_id, str)
-                and (address in EXPECTED | EXTRA or alias)
+                and (address in EXPECTED | allowed_extra or alias)
                 and re.fullmatch(r"CKV[0-9]*_[A-Z0-9_]+", check_id),
                 "Unexpected resource/check in scanner output")
         alias_count += int(alias)
@@ -130,13 +132,13 @@ def scan_report(report, rc):
     require(alias_count <= 1 and not (alias_count and any(
         row.get("check_id") == DEFAULT_PROVIDER_ALIAS[0] and row.get("resource") == "provider.aws"
         for row in passed + failed)), "Duplicate default AWS provider check")
-    require(type(summary["resource_count"]) is int and 0 < summary["resource_count"] <= len(EXPECTED | EXTRA)
+    require(type(summary["resource_count"]) is int and 0 < summary["resource_count"] <= len(EXPECTED | allowed_extra)
             and seen & EXPECTED, "No valid resource coverage")
     findings = sorted({(f["check_id"], f["resource"]) for f in failed})
     require(len(findings) == len(failed), "Duplicate findings; review raw report")
     return {"passed": len(passed), "failed": len(failed), "reported_resource_count": summary["resource_count"],
             "resources_with_checks": len(seen & EXPECTED),
-            "extra_addresses_checked": sorted(seen & EXTRA), "default_provider_alias_count": alias_count,
+            "extra_addresses_checked": sorted(seen & allowed_extra), "default_provider_alias_count": alias_count,
             "no_check_addresses": sorted(EXPECTED - seen),
             "findings": [{"check_id": k, "resource": v} for k, v in findings],
             "security_gate_pass": False, "formal_acceptance": False, "aws_mutations": False}
@@ -172,7 +174,7 @@ def local_scanner():
     return docker
 
 
-def run_scan(hcl, root, draft_sha):
+def run_scan(hcl, root, draft_sha, *, extra_addresses=()):
     docker = local_scanner()
     os.umask(0o077)
     folder = Path(tempfile.mkdtemp(prefix="stage7-draft-checkov-", dir=root))
@@ -195,7 +197,7 @@ def run_scan(hcl, root, draft_sha):
             "source_representation": "generated_HCL", "docker_network": "none",
             "image_pull": False, "real_plan": False, "aws_mutations": False,
             "formal_acceptance": False}, indent=2) + "\n")
-        report = scan_report(json.loads(p.stdout), p.returncode)
+        report = scan_report(json.loads(p.stdout), p.returncode, extra_addresses=extra_addresses)
         report.update(draft_sha256=draft_sha, scanner_input_sha256=hashlib.sha256(hcl).hexdigest(),
                       checkov_version=VERSION, image=IMAGE, source_representation="generated_HCL",
                       docker_network="none", image_pull=False, real_plan=False)
