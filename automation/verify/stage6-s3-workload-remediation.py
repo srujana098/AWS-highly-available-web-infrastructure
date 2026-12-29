@@ -118,6 +118,36 @@ def backend_guard(old,new,bucket,key):
             and {k:v for k,v in a.items() if k!="kms_key_id"}=={k:v for k,v in c.items() if k!="kms_key_id"},
             "Backend change is not exactly the dedicated key")
 
+def permitted_interrupted_backend(old,interrupted,bucket,key,account):
+    """Recognize only the precisely observed missing account guard; never accept it for planning."""
+    m.scope.backend_identity(old,bucket);m.scope.backend_identity(interrupted,bucket)
+    a,c=old["backend"]["config"],interrupted["backend"]["config"]
+    require(a.get("allowed_account_ids")==[account] and not a.get("kms_key_id") and not a.get("sse_customer_key")
+            and c=={**a,"allowed_account_ids":None,"kms_key_id":key},
+            "Interrupted backend differs beyond exact omitted account guard")
+
+def private_backend_config(bucket,key,account):
+    require(re.fullmatch(r"[0-9]{12}",account) is not None,"Unexpected account input")
+    return ("bucket = "+json.dumps(bucket)+"\nallowed_account_ids = "+json.dumps([account])+
+            "\nkms_key_id = "+json.dumps(key)+"\n")
+
+def interrupted_evidence(folder, private, recovery, rr, current, bucket, key, account):
+    folder=m.scope.checked_folder(folder,private,"stage6-s3-workload-remediation-")
+    hashes=m.native.complete_manifest(folder)
+    j=json.loads((folder/"results.json").read_text())
+    require(j.get("source_recovery")==recovery.name and j.get("source_recovery_manifest_sha256")==m.sha((recovery/"checksums.txt").read_bytes())
+            and j.get("backend_reconfigure_attempted") is True and
+            all(j.get(k) is False for k in ("backend_reconfigured","apply_attempted","apply_succeeded",
+                  "state_kms_verified","old_state_version_preserved","live_logging_verified","final_noop","unchanged_workload","formal_acceptance"))
+            and "backend-before.json" in hashes and "backend-after.json" in hashes and "init.stdout" in hashes
+            and "state-before.stdout" in hashes and "plan.stdout" not in hashes and "apply.stdout" not in hashes,
+            "Not the exact pre-plan interrupted attempt")
+    a=(folder/"backend-before.json").read_bytes()
+    require(m.sha(a)==rr["workload_backend_sha256"] and current==(folder/"backend-after.json").read_bytes(),
+            "Current backend or original input differs")
+    permitted_interrupted_backend(json.loads(a),json.loads(current),bucket,key,account)
+    return a,json.loads((folder/"state-before.stdout").read_text()),folder,hashes
+
 def head_migration(old,new,key):
     require(old["ServerSideEncryption"]=="AES256" and old.get("VersionId") not in (None,"","null")
             and new.get("VersionId") not in (None,"","null",old["VersionId"])
@@ -125,7 +155,7 @@ def head_migration(old,new,key):
             "Latest state object not verified under exact KMS key")
 
 def main():
-    require(len(sys.argv)==11,"Expected ten evidence directories")
+    require(len(sys.argv) in (11,12),"Expected ten evidence directories, optionally exact interrupted workload attempt")
     private=Path.home()/".local/share/project1-security"
     s=m.native.preflight(sys.argv[1:5],private)
     project,rep,scan=m.draft.load_evidence(s,Path(sys.argv[5]),private)
@@ -157,10 +187,20 @@ def main():
     repo=Path(__file__).resolve().parents[2];boot=repo/"automation/terraform/bootstrap";tf=repo/"automation/terraform/workload"
     bs=boot/"terraform.tfstate";backend=tf/".terraform/terraform.tfstate"
     require(all(x.is_file() and not x.is_symlink() for x in (bs,backend)) and bs.read_bytes()==newraw,"Local bootstrap state differs")
-    backend_raw=backend.read_bytes()
-    require(m.sha(backend_raw)==rr["workload_backend_sha256"]==json.loads((old_plan/"results.json").read_text())["workload_backend_sha256"],"Workload backend changed")
+    start_backend_raw=backend.read_bytes()
+    resume=None;pre_saved=None
+    if len(sys.argv)==12:
+        backend_raw,pre_saved,resume,resume_hashes=interrupted_evidence(Path(sys.argv[11]),private,recovery,rr,start_backend_raw,bucket,key,account)
+        r.compare_head(oldhead,r.archived(resume,"state-head-before"))
+        i=r.archived(resume,"identity")
+        require(i["Account"]==account and i["Arn"]==owner,"Interrupted identity differs")
+        print("Exact pre-plan interruption recognized: omitted backend account guard; no apply. Restore account guard before further Terraform state reads.")
+    else:
+        backend_raw=start_backend_raw
+    require(m.sha(backend_raw)==rr["workload_backend_sha256"]==json.loads((old_plan/"results.json").read_text())["workload_backend_sha256"],"Original workload backend changed")
     old_backend=json.loads(backend_raw);m.scope.backend_identity(old_backend,bucket)
-    require(not old_backend["backend"]["config"].get("kms_key_id"),"Backend already reconfigured")
+    require(not old_backend["backend"]["config"].get("kms_key_id") and
+            old_backend["backend"]["config"].get("allowed_account_ids")==[account],"Original backend account guard differs")
     b.source_guard(boot);b.local_backend_guard(boot)
     tagapply=m.scope.checked_folder(Path(sys.argv[2]),private,"stage6-ecs-cost-tag-apply-")
     baseline=json.loads((tagapply/"final-show.stdout").read_text())
@@ -194,14 +234,17 @@ def main():
     os.umask(0o077);out=Path(tempfile.mkdtemp(prefix="stage6-s3-workload-remediation-",dir=private))
     print("Private evidence directory:",out,flush=True)
     (out/"backend-before.json").write_bytes(backend_raw)
+    if resume:(out/"backend-recovery-start.json").write_bytes(start_backend_raw)
     cfg=out/"project1-kms-backend.hcl"
-    cfg.write_text("bucket = "+json.dumps(bucket)+"\nkms_key_id = "+json.dumps(key)+"\n")
+    cfg.write_text(private_backend_config(bucket,key,account))
     varfile=out/"approved-workload.tfvars.json";varfile.write_text(json.dumps(variables,indent=2)+"\n")
     cli=out/"terraform-cli.tfrc";cli.write_text("disable_checkpoint = true\n");env["TF_CLI_CONFIG_FILE"]=str(cli)
     j={"source_recovery":recovery.name,"source_recovery_manifest_sha256":m.sha((recovery/"checksums.txt").read_bytes()),
        "backend_reconfigure_attempted":False,"backend_reconfigured":False,"apply_attempted":False,"apply_succeeded":False,
        "state_kms_verified":False,"old_state_version_preserved":False,"live_logging_verified":False,"final_noop":False,
        "unchanged_workload":False,"formal_acceptance":False}
+    if resume:
+        j.update(interrupted_attempt=resume.name,interrupted_manifest_sha256=m.sha((resume/"checksums.txt").read_bytes()))
     calls=0
     def save(): (out/"results.json").write_text(json.dumps(j,indent=2)+"\n")
     def call(label,args,codes=(0,),timeout=120):
@@ -232,16 +275,22 @@ def main():
         require(re.fullmatch(r"1\.17\.(?:[2-9]|[1-9][0-9]+)",version["terraform_version"]) and version["provider_selections"]["registry.terraform.io/hashicorp/aws"]=="6.75.0","Pinned Terraform/provider differs")
         require(terraform("workspace-before",["workspace","show"]).strip()==b"default","Unexpected workspace")
         # Reading a state file is sensitive; save private, never print contents.
-        pre=json.loads(terraform("state-before",["state","pull"]))
+        if resume:
+            pre=pre_saved
+            (out/"state-before.stdout").write_bytes((resume/"state-before.stdout").read_bytes())
+        else:
+            pre=json.loads(terraform("state-before",["state","pull"]))
         require(len(state_rows(pre))==63 and set(state_rows(pre))==set(managed(baseline)),"Current workload state scope differs")
         expected=managed(baseline)[m.native.gate.ADDRESS]["after"]
         before=m.native.apply.snapshot(read,account,s["cluster"],s["service"],s["tg"],expected,s["approved"],"SERVICE",True)
         https("https-before")
-        source();require(backend.read_bytes()==backend_raw,"Original backend changed")
+        source();require(backend.read_bytes()==start_backend_raw,"Current backend changed")
+        if resume:require(m.native.complete_manifest(resume)==resume_hashes,"Interrupted evidence changed")
         j["backend_reconfigure_attempted"]=True;save()
         terraform("init",["init","-reconfigure","-input=false","-no-color","-get=false","-lockfile=readonly","-backend-config="+str(cfg)],timeout=240)
         new_backend_raw=backend.read_bytes();(out/"backend-after.json").write_bytes(new_backend_raw)
         backend_guard(old_backend,json.loads(new_backend_raw),bucket,key)
+        require(json.loads(new_backend_raw)["backend"]["config"]["allowed_account_ids"]==[account],"Backend account guard not restored")
         require(terraform("workspace-after",["workspace","show"]).strip()==b"default","Workspace changed")
         require(json.loads(terraform("state-after-init",["state","pull"]))==pre,"State content changed during backend reconfiguration")
         j["backend_reconfigured"]=True;save()
@@ -252,7 +301,7 @@ def main():
         plan=json.loads(terraform("show",["show","-json",str(saved)]));verify_plan(plan,baseline,alb,sink)
         digest=m.sha(saved.read_bytes())
         require(json.loads(terraform("state-preapply",["state","pull"]))==pre and bs.read_bytes()==newraw and backend.read_bytes()==new_backend_raw,"State or backend changed while planning")
-        print("PLAN PASS: one S3 access logging create, 63 no-ops, zero drift/deletes/replacements. Same state and KMS backend verified.",flush=True)
+        print("PLAN PASS: one S3 access logging create, 63 no-ops, zero drift/deletes/replacements. Same state, exact account guard and KMS backend verified.",flush=True)
         require(input("Type APPLY-PROJECT1-WORKLOAD-S3 to approve: ").strip()=="APPLY-PROJECT1-WORKLOAD-S3","Owner declined apply")
         require(0<=time.time()-saved.stat().st_mtime<=900 and m.sha(saved.read_bytes())==digest and backend.read_bytes()==new_backend_raw,"Plan or backend changed")
         source()
