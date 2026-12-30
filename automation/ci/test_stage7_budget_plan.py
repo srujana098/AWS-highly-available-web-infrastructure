@@ -1,5 +1,7 @@
 import copy
 import importlib.util
+import json
+import tempfile
 import subprocess
 import unittest
 from pathlib import Path
@@ -60,8 +62,50 @@ class TestBudgetPlan(unittest.TestCase):
     def test_exact_missing_budget_not_denial(self):
         msg=b'An error occurred (NotFoundException) when calling the DescribeBudget operation: Budget not found'
         m.only_absent(subprocess.CompletedProcess([],254,b'',msg))
-        for rc,err in ((0,b''),(254,b'An error occurred (AccessDeniedException)'),(254,b'Connection timeout')):
-            with self.subTest(rc=rc),self.assertRaises(ValueError):m.only_absent(subprocess.CompletedProcess([],rc,b'',err))
+        retry=msg.replace(b'operation:',b'operation (reached max retries: 0):')
+        m.only_absent(subprocess.CompletedProcess([],254,b'',retry+b'\n'))
+        for rc,out,err in ((0,b'',msg),(254,b'{"Budget":{}}',msg),
+                (254,b'',b'An error occurred (AccessDeniedException)'),
+                (254,b'',b'Connection timeout'),(254,b'',msg.replace(b'DescribeBudget',b'CreateBudget')),
+                (254,b'',msg.replace(b'NotFoundException',b'ThrottlingException'))):
+            with self.subTest(rc=rc,err=err),self.assertRaises(ValueError):
+                m.only_absent(subprocess.CompletedProcess([],rc,out,err))
+    def test_resume_exact_interrupted_email(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);work=root/'stage6-s3-workload-remediation-test';work.mkdir()
+            (work/'checksums.txt').write_text('example-manifest')
+            folder=root/'stage7-budget-plan-test';folder.mkdir()
+            owner={'Account':A,'Arn':f'arn:aws:iam::{A}:user/test'}
+            variables={'expected_account_id':A}
+            journal={'stage6_workload_evidence':work.name,'stage6_workload_manifest_sha256':m.digest((work/'checksums.txt').read_bytes()),
+                     'budget_usd':15,'budget_period':'MONTHLY','aws_reads':2,'plan_verified':False,
+                     'apply_attempted':False,'aws_mutations':False,'formal_acceptance':False}
+            files={'approved-workload.tfvars.json':json.dumps({**variables,m.EMAIL:E}),
+                   'terraform-cli.tfrc':'disable_checkpoint = true\n','results.json':json.dumps(journal),
+                   'identity.stdout':json.dumps(owner),'identity.stderr':'','exact-budget-absence.stdout':'',
+                   'exact-budget-absence.stderr':'An error occurred (NotFoundException) when calling the DescribeBudget operation (reached max retries: 0): absent'}
+            def write():
+                for name,data in files.items(): (folder/name).write_text(data)
+                (folder/'checksums.txt').write_text(''.join(m.digest((folder/name).read_bytes())+'  '+name+'\n' for name in sorted(files)))
+            write()
+            self.assertEqual(m.resume_email(folder,root,work,owner,variables),E)
+            # Unverified changes or unexpectedly progressed attempts cannot resume.
+            (folder/'identity.stdout').write_text('{}')
+            with self.assertRaises(ValueError): m.resume_email(folder,root,work,owner,variables)
+            for name,value in [('results.json',json.dumps({**journal,'apply_attempted':True})),
+                               ('results.json',json.dumps({**journal,'aws_reads':3})),
+                               ('results.json',json.dumps({**journal,'stage6_workload_manifest_sha256':'wrong'})),
+                               ('approved-workload.tfvars.json',json.dumps({'expected_account_id':'wrong',m.EMAIL:E})),
+                               ('identity.stdout',json.dumps({**owner,'Account':'wrong'})),
+                               ('exact-budget-absence.stderr','An error occurred (AccessDeniedException) when calling the DescribeBudget operation: denied'),
+                               ('exact-budget-absence.stdout','{"Budget":{}}')]:
+                with self.subTest(name=name),self.assertRaises(ValueError):
+                    prev=files[name];files[name]=value;write()
+                    try: m.resume_email(folder,root,work,owner,variables)
+                    finally: files[name]=prev
+            write()
+            (folder/'budget.tfplan').write_text('unexpected')
+            with self.assertRaises(ValueError): m.resume_email(folder,root,work,owner,variables)
     def test_private_email_and_kms_version(self):
         for value in ('bad','a@b','a@example.invalid\n','a b@example.invalid','a@example.invalid,a@b.invalid'):
             self.assertFalse(m.valid_email(value))
