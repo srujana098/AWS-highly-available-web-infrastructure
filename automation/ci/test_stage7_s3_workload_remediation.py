@@ -1,4 +1,5 @@
 import copy
+import json
 import importlib.util
 from pathlib import Path
 import unittest
@@ -55,6 +56,20 @@ class TestWorkload(unittest.TestCase):
         self.assertEqual(m.private_backend_config(B,K,"123456789012"),
                          'bucket = "project1-state"\nallowed_account_ids = ["123456789012"]\nkms_key_id = "'+K+'"\n')
         with self.assertRaises(ValueError):m.private_backend_config(B,K,"wrong")
+    def test_restored_status(self):
+        original=backend();original["backend"]["config"]["allowed_account_ids"]=["123456789012"]
+        interrupted=copy.deepcopy(original);interrupted["backend"]["config"].update(allowed_account_ids=None,kms_key_id=K)
+        corrected=copy.deepcopy(original);corrected["backend"]["config"]["kms_key_id"]=K
+        encode=lambda value:json.dumps(value).encode()
+        self.assertFalse(m.restored_backend_status(encode(original),encode(interrupted),encode(interrupted),B,K,"123456789012"))
+        self.assertTrue(m.restored_backend_status(encode(original),encode(interrupted),encode(corrected),B,K,"123456789012"))
+        corrected["backend"]["config"]["key"]="other"
+        with self.assertRaises(ValueError):m.restored_backend_status(encode(original),encode(interrupted),encode(corrected),B,K,"123456789012")
+    def test_restore_only_blocks_mutations(self):
+        for args in (["apply","plan"],["plan"],["state","push","file"],["init","-migrate-state"],["destroy"],["state","rm","resource"]):
+            self.assertFalse(m.restore_terraform_allowed(args))
+        self.assertTrue(m.restore_terraform_allowed(["state","pull"]))
+        self.assertTrue(m.restore_terraform_allowed(["init","-reconfigure","-input=false","-no-color","-get=false","-lockfile=readonly","-backend-config=private.hcl"]))
     def test_state_version(self):
         a={"VersionId":"old","ServerSideEncryption":"AES256"};b={"VersionId":"new","ServerSideEncryption":"aws:kms","SSEKMSKeyId":K}
         m.head_migration(a,b,K)
