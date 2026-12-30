@@ -16,9 +16,16 @@ p,w,require=m.p,m.w,m.require
 APPROVAL='APPLY-PROJECT1-MONITORING'
 MAX_READS=8
 MAX_AGE=3600
-# A separate, reviewed commit must set this after a current gross cost estimate,
-# a bounded test window and the owner's explicit paid-resource authorization.
-COST_AUTHORIZATION=None
+# Owner explicitly approved the six-hour bounded scenario on 2026-12-30 IST.
+# Original plan freshness remains independently required; this is not a hard billing cap.
+COST_AUTHORIZATION={
+    'owner_approved':True,'limit_inr':2000,
+    'conservative_gross_inr':'1800','bounded_test_reserve_inr':'200',
+    'evidence_reference':'2026-12-30 owner Dec 1-30 Cost Explorer service breakdown; non-RDS proxy and uncertainty reserve',
+    'reviewed_at_utc':'2026-12-30T12:16:41+00:00',
+    'apply_authorized_until_utc':'2026-12-30T13:16:41+00:00',
+    'test_window_hours':6,'test_review_deadline_utc':'2026-12-30T18:16:41+00:00'
+}
 
 
 def utc(value):
@@ -43,6 +50,9 @@ def verify_cost_authorization(gate,now):
     reviewed,valid_until=utc(gate['reviewed_at_utc']),utc(gate['apply_authorized_until_utc'])
     require(reviewed<=now<=valid_until and 0<(valid_until-reviewed).total_seconds()<=MAX_AGE,
         'Cost authorization expired or not currently valid')
+    review_deadline=utc(gate.get('test_review_deadline_utc'))
+    require(gate.get('test_window_hours')==6 and valid_until<=review_deadline
+        and 0<(review_deadline-reviewed).total_seconds()<=21600,'Bounded testing review deadline differs')
     return gross,reserve
 
 
@@ -183,6 +193,7 @@ def main():
     guard()
     require(sys.stdin.isatty(),'Use your own interactive terminal')
     print('Cost review: conservative gross INR',gross,'plus bounded test reserve INR',reserve,'within INR 2000; estimate, not hard cap.')
+    print('Review costs by',COST_AUTHORIZATION['test_review_deadline_utc'],'UTC; resources continue billing unless separately paused.')
     print('One saved monitoring-only apply: 9 creates, 65 unchanged. No updates/deletes/replacements, new deployment, Project 2 or state migration.')
     print('Creates an encrypted topic and email subscription; AWS sends a confirmation to the privately approved address. Alarm actions remain disabled.')
     print('Up to 8 direct scoped metadata reads plus Terraform apply/state/locks; new monitoring and running workload may incur charges. Actual delivery and final drift verification remain pending.')
