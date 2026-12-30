@@ -246,7 +246,10 @@ def main():
         require(age>=0,"Cost evidence clock differs")
         gross=Decimal(kj["owner_estimate_inr"])+Decimal(str(age))*Decimal("15")
         if age>4 or gross>Decimal("1450"):
-            gross=b.a.budget_guard(input("Updated conservative gross project INR (including tax/lag/untagged usage or UNKNOWN): "))
+            print("Total approved Project 1 budget is INR 1,500. This is NOT the value to enter below.")
+            print("Enter estimated money ALREADY SPENT on Project 1 (before credits, including tax, untagged and delayed usage).")
+            print("If you cannot verify the estimate, enter UNKNOWN. At least INR 50 estimated headroom is required.")
+            gross=b.a.budget_guard(input("Project 1 cost already incurred (INR, NOT budget, or UNKNOWN): "))
         require(gross<=Decimal("1450"),"Estimated remaining budget reserve inadequate")
         print("Recovered bootstrap checksums and 63-resource workload baseline verified. Estimate with elapsed allowance:",format(gross,".2f"),"INR (not a hard cap).")
         print("Reconfigure SAME state bucket/key/region/default workspace and S3 lockfile, adding ONLY the exact new KMS key. No copy or state push.")
