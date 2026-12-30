@@ -1,0 +1,156 @@
+{
+  "variable": {
+    "stage7_alert_email": {
+      "type": "string",
+      "sensitive": true,
+      "nullable": false,
+      "validation": {
+        "condition": "${can(regex(\"^[^@[:space:]]+@[^@[:space:]]+\\\\.[^@[:space:]]+$\", var.stage7_alert_email))}",
+        "error_message": "Supply the privately approved Project 1 alert email."
+      }
+    }
+  },
+  "resource": {
+    "aws_kms_key": {
+      "stage7_alerts": {
+        "description": "Project 1 monitoring SNS only",
+        "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+        "key_usage": "ENCRYPT_DECRYPT",
+        "enable_key_rotation": true,
+        "is_enabled": true,
+        "multi_region": false,
+        "deletion_window_in_days": 30,
+        "bypass_policy_lockout_safety_check": false,
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"AccountIAMDelegation\",\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::${var.expected_account_id}:root\"},\"Action\":\"kms:*\",\"Resource\":\"*\"},{\"Sid\":\"Project1CloudWatchEncrypt\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"cloudwatch.amazonaws.com\"},\"Action\":[\"kms:GenerateDataKey*\",\"kms:Decrypt\"],\"Resource\":\"*\",\"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":[\"arn:aws:cloudwatch:us-east-1:${var.expected_account_id}:alarm:project1-healthy-targets-low\",\"arn:aws:cloudwatch:us-east-1:${var.expected_account_id}:alarm:project1-memory-high\",\"arn:aws:cloudwatch:us-east-1:${var.expected_account_id}:alarm:project1-target-5xx\"]},\"StringEquals\":{\"aws:SourceAccount\":\"${var.expected_account_id}\"}}},{\"Sid\":\"Project1SNSUse\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"sns.amazonaws.com\"},\"Action\":[\"kms:GenerateDataKey\",\"kms:Decrypt\"],\"Resource\":\"*\",\"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":\"arn:aws:sns:us-east-1:${var.expected_account_id}:project1-monitoring-alerts\"},\"StringEquals\":{\"kms:EncryptionContext:aws:sns:topicArn\":\"arn:aws:sns:us-east-1:${var.expected_account_id}:project1-monitoring-alerts\"}}}]}",
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        },
+        "lifecycle": {
+          "prevent_destroy": true
+        }
+      }
+    },
+    "aws_kms_alias": {
+      "stage7_alerts": {
+        "name": "alias/project1-monitoring-alerts",
+        "target_key_id": "${aws_kms_key.stage7_alerts.key_id}"
+      }
+    },
+    "aws_sns_topic": {
+      "stage7_alerts": {
+        "name": "project1-monitoring-alerts",
+        "kms_master_key_id": "${aws_kms_key.stage7_alerts.arn}",
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        }
+      }
+    },
+    "aws_sns_topic_policy": {
+      "stage7_alerts": {
+        "arn": "${aws_sns_topic.stage7_alerts.arn}",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"OwnerManagement\",\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::${var.expected_account_id}:root\"},\"Action\":[\"sns:GetTopicAttributes\",\"sns:SetTopicAttributes\",\"sns:Subscribe\",\"sns:ListSubscriptionsByTopic\",\"sns:DeleteTopic\",\"sns:TagResource\",\"sns:UntagResource\",\"sns:ListTagsForResource\"],\"Resource\":\"arn:aws:sns:us-east-1:${var.expected_account_id}:project1-monitoring-alerts\",\"Condition\":{\"StringEquals\":{\"aws:PrincipalAccount\":\"${var.expected_account_id}\"}}},{\"Sid\":\"Project1AlarmPublish\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"cloudwatch.amazonaws.com\"},\"Action\":\"sns:Publish\",\"Resource\":\"arn:aws:sns:us-east-1:${var.expected_account_id}:project1-monitoring-alerts\",\"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":[\"arn:aws:cloudwatch:us-east-1:${var.expected_account_id}:alarm:project1-healthy-targets-low\",\"arn:aws:cloudwatch:us-east-1:${var.expected_account_id}:alarm:project1-memory-high\",\"arn:aws:cloudwatch:us-east-1:${var.expected_account_id}:alarm:project1-target-5xx\"]},\"StringEquals\":{\"aws:SourceAccount\":\"${var.expected_account_id}\"}}}]}"
+      }
+    },
+    "aws_sns_topic_subscription": {
+      "stage7_email": {
+        "topic_arn": "${aws_sns_topic.stage7_alerts.arn}",
+        "protocol": "email",
+        "endpoint": "${var.stage7_alert_email}",
+        "depends_on": [
+          "aws_sns_topic_policy.stage7_alerts"
+        ]
+      }
+    },
+    "aws_cloudwatch_metric_alarm": {
+      "stage7_healthy_targets": {
+        "alarm_name": "project1-healthy-targets-low",
+        "alarm_description": "Project 1 operational monitoring; actions enabled only after confirmed delivery review",
+        "namespace": "AWS/ApplicationELB",
+        "metric_name": "HealthyHostCount",
+        "dimensions": {
+          "LoadBalancer": "${aws_lb.app.arn_suffix}",
+          "TargetGroup": "${aws_lb_target_group.app.arn_suffix}"
+        },
+        "statistic": "Minimum",
+        "comparison_operator": "LessThanThreshold",
+        "threshold": 2,
+        "period": 60,
+        "datapoints_to_alarm": 2,
+        "evaluation_periods": 3,
+        "treat_missing_data": "breaching",
+        "actions_enabled": false,
+        "alarm_actions": [
+          "${aws_sns_topic.stage7_alerts.arn}"
+        ],
+        "ok_actions": [],
+        "insufficient_data_actions": [],
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        }
+      },
+      "stage7_memory": {
+        "alarm_name": "project1-memory-high",
+        "alarm_description": "Project 1 operational monitoring; actions enabled only after confirmed delivery review",
+        "namespace": "AWS/ECS",
+        "metric_name": "MemoryUtilization",
+        "dimensions": {
+          "ClusterName": "${aws_ecs_cluster.app.name}",
+          "ServiceName": "${aws_ecs_service.app.name}"
+        },
+        "statistic": "Average",
+        "comparison_operator": "GreaterThanOrEqualToThreshold",
+        "threshold": 80,
+        "period": 300,
+        "datapoints_to_alarm": 3,
+        "evaluation_periods": 3,
+        "treat_missing_data": "missing",
+        "actions_enabled": false,
+        "alarm_actions": [
+          "${aws_sns_topic.stage7_alerts.arn}"
+        ],
+        "ok_actions": [],
+        "insufficient_data_actions": [],
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        }
+      },
+      "stage7_target_5xx": {
+        "alarm_name": "project1-target-5xx",
+        "alarm_description": "Project 1 operational monitoring; actions enabled only after confirmed delivery review",
+        "namespace": "AWS/ApplicationELB",
+        "metric_name": "HTTPCode_Target_5XX_Count",
+        "dimensions": {
+          "LoadBalancer": "${aws_lb.app.arn_suffix}",
+          "TargetGroup": "${aws_lb_target_group.app.arn_suffix}"
+        },
+        "statistic": "Sum",
+        "comparison_operator": "GreaterThanOrEqualToThreshold",
+        "threshold": 5,
+        "period": 300,
+        "datapoints_to_alarm": 2,
+        "evaluation_periods": 3,
+        "treat_missing_data": "notBreaching",
+        "actions_enabled": false,
+        "alarm_actions": [
+          "${aws_sns_topic.stage7_alerts.arn}"
+        ],
+        "ok_actions": [],
+        "insufficient_data_actions": [],
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        }
+      }
+    },
+    "aws_cloudwatch_dashboard": {
+      "stage7_project": {
+        "dashboard_name": "project1-monitoring-dashboard",
+        "dashboard_body": "{\"widgets\":[{\"type\":\"metric\",\"x\":0,\"y\":0,\"width\":12,\"height\":6,\"properties\":{\"title\":\"CPU utilization\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Average\",\"period\":300,\"metrics\":[[\"AWS/ECS\",\"CPUUtilization\",\"ClusterName\",\"${aws_ecs_cluster.app.name}\",\"ServiceName\",\"${aws_ecs_service.app.name}\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":0,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Memory utilization\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Average\",\"period\":300,\"metrics\":[[\"AWS/ECS\",\"MemoryUtilization\",\"ClusterName\",\"${aws_ecs_cluster.app.name}\",\"ServiceName\",\"${aws_ecs_service.app.name}\"]]}},{\"type\":\"metric\",\"x\":0,\"y\":6,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Running task count\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Average\",\"period\":300,\"metrics\":[[\"ECS/ContainerInsights\",\"RunningTaskCount\",\"ClusterName\",\"${aws_ecs_cluster.app.name}\",\"ServiceName\",\"${aws_ecs_service.app.name}\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":6,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Healthy targets\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Minimum\",\"period\":300,\"metrics\":[[\"AWS/ApplicationELB\",\"HealthyHostCount\",\"LoadBalancer\",\"${aws_lb.app.arn_suffix}\",\"TargetGroup\",\"${aws_lb_target_group.app.arn_suffix}\"]]}},{\"type\":\"metric\",\"x\":0,\"y\":12,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Target HTTP 5xx\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Sum\",\"period\":300,\"metrics\":[[\"AWS/ApplicationELB\",\"HTTPCode_Target_5XX_Count\",\"LoadBalancer\",\"${aws_lb.app.arn_suffix}\",\"TargetGroup\",\"${aws_lb_target_group.app.arn_suffix}\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":12,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Load balancer HTTP 5xx\",\"region\":\"us-east-1\",\"view\":\"timeSeries\",\"stat\":\"Sum\",\"period\":300,\"metrics\":[[\"AWS/ApplicationELB\",\"HTTPCode_ELB_5XX_Count\",\"LoadBalancer\",\"${aws_lb.app.arn_suffix}\"]]}}]}"
+      }
+    }
+  }
+}
