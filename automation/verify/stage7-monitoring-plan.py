@@ -31,6 +31,8 @@ NEW={
     'aws_cloudwatch_metric_alarm.stage7_target_5xx','aws_cloudwatch_dashboard.stage7_project'
 }
 APPROVAL='PLAN-PROJECT1-MONITORING'
+REPLAY_APPROVAL='VERIFY-PROJECT1-MONITORING-PLAN'
+INTERRUPTED_SOURCE='163b852fcb970b2a3d9515ba847809d0234f89db'
 TAGS={'Project':p.PROJECT,'ManagedBy':'Terraform'}
 
 
@@ -115,12 +117,19 @@ def verify_new(plan,expected,account):
                 # These are exact source references to resources not created yet.
                 require(unknown(u.get(k)) and (observed is None or observed==[] or observed==[None]),
                     'Future resource reference is unexpectedly known: '+addr)
+            elif (addr.startswith('aws_cloudwatch_metric_alarm.')
+                  and k in ('ok_actions','insufficient_data_actions') and v==[]):
+                # The pinned provider serializes explicitly empty optional action sets
+                # as null in the real saved plan. Only known, empty sets are equivalent.
+                require(k in actual and (observed is None or observed==[])
+                    and u.get(k,False) is False,'Unexpected or unknown empty alarm action: '+addr+' '+k)
             else:
                 require(observed==v,'Planned monitoring attribute differs: '+addr+' '+k)
         if 'tags' in fields:
             require(actual.get('tags_all')==TAGS,'Effective project tags differ')
         if addr.startswith('aws_cloudwatch_metric_alarm.'):
-            require(not actual.get('metric_query') and not actual.get('ok_actions') and not actual.get('insufficient_data_actions'),
+            require(not actual.get('metric_query') and not actual.get('ok_actions') and not actual.get('insufficient_data_actions') and not u.get('metric_query')
+                and not u.get('ok_actions') and not u.get('insufficient_data_actions'),
                 'Unexpected alarm query/action')
 
 
@@ -154,8 +163,62 @@ def missing(result,codes,operation):
         for code in codes)
 
 
+
+def read_interrupted(archive,root,folder,baseline,inputs,state,head,key,account,owner,src):
+    archive=p.m.scope.checked_folder(archive,root,'stage7-monitoring-plan-')
+    manifest=p.m.native.complete_manifest(archive)
+    labels=('identity','state-head-before','alarm-absence','dashboard-absence','topic-absence','alias-absence',
+            'version','workspace','state-before','validate','plan','show')
+    require(set(manifest)=={'approved-workload.tfvars.json','terraform-cli.tfrc','monitoring.tfplan','results.json'} |
+        {label+suffix for label in labels for suffix in ('.stdout','.stderr')},'Interrupted monitoring archive inventory differs')
+    j=json.loads((archive/'results.json').read_text())
+    require(j.get('source_commit')==INTERRUPTED_SOURCE and j.get('budget_final_evidence')==folder.name
+        and j.get('budget_final_manifest_sha256')==p.digest((folder/'checksums.txt').read_bytes())
+        and j.get('aws_reads')==6 and all(j.get(k) is False for k in
+            ('plan_verified','apply_attempted','aws_mutations','formal_acceptance')),
+        'Expected exact interrupted monitoring journal')
+    def read(label):
+        return json.loads((archive/(label+'.stdout')).read_text())
+    ident=read('identity')
+    require(ident['Account']==account and ident['Arn']==owner['Arn'],'Archived monitoring operator differs')
+    p.verify_head(head,read('state-head-before'),key)
+    alarm=read('alarm-absence')
+    require(not alarm.get('NextToken') and alarm.get('MetricAlarms')==[] and alarm.get('CompositeAlarms')==[],
+        'Archived candidate alarm absence differs')
+    for label,codes,operation in (
+        ('dashboard-absence',{'ResourceNotFound','ResourceNotFoundException'},'GetDashboard'),
+        ('topic-absence',{'NotFound','NotFoundException'},'GetTopicAttributes'),
+        ('alias-absence',{'NotFoundException'},'DescribeKey')):
+        # The originating verifier already required a nonzero result before plan;
+        # independently check its exact archived absence response again.
+        response=subprocess.CompletedProcess([],1,(archive/(label+'.stdout')).read_bytes(),
+            (archive/(label+'.stderr')).read_bytes())
+        require(missing(response,codes,operation),'Archived candidate absence differs: '+label)
+    version=read('version')
+    require(re.fullmatch(r'1\.17\.(?:[2-9]|[1-9][0-9]+)',version['terraform_version'])
+        and version['provider_selections']['registry.terraform.io/hashicorp/aws']=='6.75.0'
+        and (archive/'workspace.stdout').read_bytes().strip()==b'default','Archived tool/workspace differs')
+    valid=read('validate')
+    require(valid.get('valid') is True and valid.get('error_count')==0 and valid.get('warning_count')==0,
+        'Archived schema validation differs')
+    before=read('state-before');p.verify_state_same(state,before)
+    approved=json.loads((archive/'approved-workload.tfvars.json').read_text())
+    require(p.valid_email(approved.get(EMAIL)) and approved=={**inputs,EMAIL:approved[EMAIL]},
+        'Archived private monitoring input differs')
+    expected=rendered_source(src,baseline,account,approved[EMAIL]);show=read('show')
+    verify_plan(show,baseline,approved,expected,account)
+    require((archive/'monitoring.tfplan').stat().st_size>0,'Empty saved plan')
+    stamp=datetime.fromisoformat(j['observed_at_utc'])
+    require(stamp.tzinfo is not None,'Archived observation has no timezone')
+    if isinstance(show.get('timestamp'),str):
+        plan_stamp=datetime.fromisoformat(show['timestamp'].replace('Z','+00:00'))
+        require(plan_stamp.tzinfo is not None and plan_stamp<=stamp,'Saved plan timestamp differs')
+        stamp=plan_stamp
+    return archive,manifest,approved,expected,show,before,stamp
+
+
 def main():
-    require(len(sys.argv)==3,'Usage: stage7-monitoring-plan.py STAGE6_FINAL_AUDIT BUDGET_FINAL_REVIEW')
+    require(len(sys.argv) in (3,4),'Usage: stage7-monitoring-plan.py STAGE6_FINAL_AUDIT BUDGET_FINAL_REVIEW [INTERRUPTED_MONITORING_PLAN]')
     root=Path.home()/'.local/share/project1-security'
     folder,manifest,baseline,inputs,state,head,backend_raw,bucket,key,account,owner=read_final(Path(sys.argv[1]),Path(sys.argv[2]),root)
     repo=Path(__file__).resolve().parents[2];tf=repo/'automation/terraform/workload';backend=tf/'.terraform/terraform.tfstate'
@@ -179,16 +242,30 @@ def main():
     guard()
     src=json.loads((repo/SOURCE).read_text())
     require(sys.stdin.isatty(),'Use your own interactive terminal')
-    print('65 verified existing resources. Plan only: three alarms, one dashboard, one SNS topic/policy/subscription, one dedicated KMS key and alias.')
-    print('Existing state key, budget, scaling alarms, application and Project 2 unchanged. Alarm actions disabled until email confirmation and later delivery test.')
-    print('Seven exact metadata reads plus Terraform refresh/state/temporary lock; no create, apply, notification or deployment. Requests may be metered.')
-    print('Monitoring costs require a separate apply approval. Your existing AWS workload continues billing.')
-    email=getpass.getpass('Monitoring alert email (hidden; Enter to reuse private budget email): ').strip()
-    if not email:email=inputs[p.EMAIL]
-    else:require(getpass.getpass('Confirm monitoring email (hidden): ').strip()==email,'Email confirmation differs')
-    require(p.valid_email(email),'Invalid private email')
-    inputs={**inputs,EMAIL:email};expected=rendered_source(src,baseline,account,email)
-    require(input('Type '+APPROVAL+' to approve plan only: ').strip()==APPROVAL,'Owner declined plan')
+    replay=None
+    if len(sys.argv)==4:
+        replay=read_interrupted(Path(sys.argv[3]),root,folder,baseline,inputs,state,head,key,account,owner,src)
+        archive,archive_manifest,inputs,expected,archived_show,before,archive_stamp=replay
+        print('Archived monitoring plan contents PASS: 9 creates, 65 no-ops, known empty recovery actions, alarm actions disabled.',flush=True)
+        age=(datetime.now(timezone.utc)-archive_stamp).total_seconds()
+        require(age>=0,'Archived observation timestamp is in the future')
+        if age>3600:
+            print('ARCHIVED PLAN CONTENT REVIEW PASS; older than 60 minutes. No AWS calls; fresh plan needed before any apply. Current state verification pending.')
+            return
+        print('Reuse saved plan: local redecode, caller identity, state pull and exact state HEAD only. No refresh, new plan or apply. Requests may be metered.')
+        require(input('Type '+REPLAY_APPROVAL+' to approve these read-only checks: ').strip()==REPLAY_APPROVAL,'Owner declined replay')
+        require(0<=(datetime.now(timezone.utc)-archive_stamp).total_seconds()<=3600,'Archived plan expired before replay; no new plan')
+    else:
+        print('65 verified existing resources. Plan only: three alarms, one dashboard, one SNS topic/policy/subscription, one dedicated KMS key and alias.')
+        print('Existing state key, budget, scaling alarms, application and Project 2 unchanged. Alarm actions disabled until email confirmation and later delivery test.')
+        print('Seven exact metadata reads plus Terraform refresh/state/temporary lock; no create, apply, notification or deployment. Requests may be metered.')
+        print('Monitoring costs require a separate apply approval. Your existing AWS workload continues billing.')
+        email=getpass.getpass('Monitoring alert email (hidden; Enter to reuse private budget email): ').strip()
+        if not email:email=inputs[p.EMAIL]
+        else:require(getpass.getpass('Confirm monitoring email (hidden): ').strip()==email,'Email confirmation differs')
+        require(p.valid_email(email),'Invalid private email')
+        inputs={**inputs,EMAIL:email};expected=rendered_source(src,baseline,account,email)
+        require(input('Type '+APPROVAL+' to approve plan only: ').strip()==APPROVAL,'Owner declined plan')
     os.umask(0o077);out=Path(tempfile.mkdtemp(prefix='stage7-monitoring-plan-',dir=root))
     print('Private plan evidence directory:',out,flush=True)
     varfile=out/'approved-workload.tfvars.json';varfile.write_text(json.dumps(inputs,indent=2)+'\n')
@@ -196,13 +273,19 @@ def main():
     saved=out/'monitoring.tfplan';calls=0
     report={'budget_final_evidence':folder.name,'budget_final_manifest_sha256':p.digest((folder/'checksums.txt').read_bytes()),
         'plan_verified':False,'apply_attempted':False,'aws_mutations':False,'formal_acceptance':False,'source_commit':git('rev-parse','HEAD')}
+    if replay:
+        require(p.m.native.complete_manifest(archive)==archive_manifest,'Interrupted archive changed')
+        saved.write_bytes((archive/'monitoring.tfplan').read_bytes())
+        require(p.digest(saved.read_bytes())==archive_manifest['monitoring.tfplan'],'Saved plan copy differs')
+        report.update(replayed_archive=archive.name,replayed_archive_manifest_sha256=p.digest((archive/'checksums.txt').read_bytes()),
+            original_plan_time_utc=archive_stamp.isoformat(),archived_aws_reads=6)
     def call(label,args,timeout=120):
         r=subprocess.run(args,cwd=repo,env=env,capture_output=True,timeout=timeout)
         (out/(label+'.stdout')).write_bytes(r.stdout);(out/(label+'.stderr')).write_bytes(r.stderr);return r
     def aws(label,service,op,*args,absent=None):
         nonlocal calls
         calls+=1
-        require(calls<=7 and (service,op) in {('sts','get-caller-identity'),('s3api','head-object'),
+        require(calls<=(2 if replay else 7) and (not replay or (service,op) in {('sts','get-caller-identity'),('s3api','head-object')}) and (service,op) in {('sts','get-caller-identity'),('s3api','head-object'),
             ('cloudwatch','describe-alarms'),('cloudwatch','get-dashboard'),('sns','get-topic-attributes'),('kms','describe-key')},'Unexpected AWS operation')
         r=call(label,['aws',service,op,*args,'--region',p.REGION,'--output','json','--no-cli-pager','--no-paginate',
             '--color','off','--cli-connect-timeout','10','--cli-read-timeout','20'],60)
@@ -211,7 +294,7 @@ def main():
             return None
         require(r.returncode==0,label+' failed; keep evidence private');return json.loads(r.stdout)
     def terraform(label,args,expected_code=0,timeout=120):
-        require(args[0] in ('version','workspace','validate','state','plan','show')
+        require((not replay or args[0] in ('version','workspace','show','state')) and args[0] in ('version','workspace','validate','state','plan','show')
             and (args[0]!='state' or args==['state','pull']) and (args[0]!='workspace' or args==['workspace','show']),
             'Unexpected Terraform operation')
         r=call(label,['terraform','-chdir='+str(tf),*args],timeout)
@@ -219,32 +302,44 @@ def main():
     def head_now(label):
         return aws(label,'s3api','head-object','--bucket',bucket,'--key',p.STATE_PATH,'--expected-bucket-owner',account)
     try:
+        if replay:
+            version=json.loads(terraform('version',['version','-json']))
+            original_version=json.loads((archive/'version.stdout').read_text())
+            require(version['terraform_version']==original_version['terraform_version']
+                and version['provider_selections']==original_version['provider_selections']
+                and terraform('workspace',['workspace','show']).strip()==b'default','Replay tool/workspace differs')
+            show=json.loads(terraform('show',['show','-json',str(saved)]))
+            require(show==archived_show,'Archived plan redecode differs')
+            verify_plan(show,baseline,inputs,expected,account)
+            guard()
         ident=aws('identity','sts','get-caller-identity')
         require(ident['Account']==account and ident['Arn']==owner['Arn'],'Unexpected operator')
-        p.verify_head(head,head_now('state-head-before'),key)
-        alarm=aws('alarm-absence','cloudwatch','describe-alarms','--alarm-names',*m.alerts.ALARM_NAMES,'--alarm-types','MetricAlarm','CompositeAlarm')
-        require(not alarm.get('NextToken') and alarm.get('MetricAlarms')==[] and alarm.get('CompositeAlarms')==[],
-            'Candidate alarm exists or response incomplete')
-        aws('dashboard-absence','cloudwatch','get-dashboard','--dashboard-name',DASH,absent=({'ResourceNotFound','ResourceNotFoundException'},'GetDashboard'))
-        aws('topic-absence','sns','get-topic-attributes','--topic-arn',f'arn:aws:sns:{p.REGION}:{account}:{TOPIC}',
-            absent=({'NotFound','NotFoundException'},'GetTopicAttributes'))
-        aws('alias-absence','kms','describe-key','--key-id',ALIAS,absent=({'NotFoundException'},'DescribeKey'))
-        print('Four exact candidate-name absence checks passed. No existing resources will be overwritten.',flush=True)
-        version=json.loads(terraform('version',['version','-json']))
-        require(re.fullmatch(r'1\.17\.(?:[2-9]|[1-9][0-9]+)',version['terraform_version'])
-            and version['provider_selections']['registry.terraform.io/hashicorp/aws']=='6.75.0','Pinned Terraform/provider differs')
-        require(terraform('workspace',['workspace','show']).strip()==b'default','Unexpected workspace')
-        before=json.loads(terraform('state-before',['state','pull']));p.verify_state_same(state,before)
-        valid=json.loads(terraform('validate',['validate','-json']))
-        require(valid.get('valid') is True and valid.get('error_count')==0 and valid.get('warning_count')==0,'Monitoring schema validation failed or warned')
-        guard()
-        terraform('plan',['plan','-input=false','-no-color','-refresh=true','-lock-timeout=60s','-detailed-exitcode',
-            '-var-file='+str(varfile),'-out='+str(saved)],2,360)
-        show=json.loads(terraform('show',['show','-json',str(saved)]))
+        if not replay:
+            p.verify_head(head,head_now('state-head-before'),key)
+            alarm=aws('alarm-absence','cloudwatch','describe-alarms','--alarm-names',*m.alerts.ALARM_NAMES,'--alarm-types','MetricAlarm','CompositeAlarm')
+            require(not alarm.get('NextToken') and alarm.get('MetricAlarms')==[] and alarm.get('CompositeAlarms')==[],
+                'Candidate alarm exists or response incomplete')
+            aws('dashboard-absence','cloudwatch','get-dashboard','--dashboard-name',DASH,absent=({'ResourceNotFound','ResourceNotFoundException'},'GetDashboard'))
+            aws('topic-absence','sns','get-topic-attributes','--topic-arn',f'arn:aws:sns:{p.REGION}:{account}:{TOPIC}',
+                absent=({'NotFound','NotFoundException'},'GetTopicAttributes'))
+            aws('alias-absence','kms','describe-key','--key-id',ALIAS,absent=({'NotFoundException'},'DescribeKey'))
+            print('Four exact candidate-name absence checks passed. No existing resources will be overwritten.',flush=True)
+            version=json.loads(terraform('version',['version','-json']))
+            require(re.fullmatch(r'1\.17\.(?:[2-9]|[1-9][0-9]+)',version['terraform_version'])
+                and version['provider_selections']['registry.terraform.io/hashicorp/aws']=='6.75.0','Pinned Terraform/provider differs')
+            require(terraform('workspace',['workspace','show']).strip()==b'default','Unexpected workspace')
+            before=json.loads(terraform('state-before',['state','pull']));p.verify_state_same(state,before)
+            valid=json.loads(terraform('validate',['validate','-json']))
+            require(valid.get('valid') is True and valid.get('error_count')==0 and valid.get('warning_count')==0,'Monitoring schema validation failed or warned')
+            guard()
+            terraform('plan',['plan','-input=false','-no-color','-refresh=true','-lock-timeout=60s','-detailed-exitcode',
+                '-var-file='+str(varfile),'-out='+str(saved)],2,360)
+            show=json.loads(terraform('show',['show','-json',str(saved)]))
         verify_plan(show,baseline,inputs,expected,account)
         p.verify_state_same(before,json.loads(terraform('state-after',['state','pull'])))
         p.verify_head(head,head_now('state-head-after'),key);guard()
         require(p.m.native.complete_manifest(folder)==manifest,'Budget final evidence changed')
+        if replay:require(p.m.native.complete_manifest(archive)==archive_manifest,'Interrupted archive changed')
         report.update(plan_verified=True,plan_sha256=p.digest(saved.read_bytes()),source_sha256=p.digest((repo/SOURCE).read_bytes()),
             backend_sha256=p.digest(backend_raw),state_lineage=before['lineage'],state_serial=before['serial'],create_count=9,existing_noops=65)
         print('STAGE 7 MONITORING PLAN PASS: 9 creates, 65 no-ops; no deletes/updates/replacements. Alarm actions disabled.')

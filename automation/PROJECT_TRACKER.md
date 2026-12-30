@@ -964,3 +964,22 @@ python3 -IB automation/verify/stage7-monitoring-plan.py \\
 "$E/stage7-budget-final-review-z1s2a53f"
 ```
 Press Enter at the private monitoring email prompt to reuse the approved budget email, or type and confirm a different private email. Enter PLAN-PROJECT1-MONITORING for plan only. Do not apply manually.
+
+
+## 2026-12-30 IST — monitoring plan stopped at known-empty alarm action representation
+
+Owner ran the monitoring-only saved plan at 163b852; private evidence `stage7-monitoring-plan-gv723elt`. Four candidate-name absence checks and Terraform plan generation passed; verification stopped at `aws_cloudwatch_metric_alarm.stage7_healthy_targets ok_actions` before final state verification. No apply, resource create, notification, or deployment. Owner's zero-AWS-call diagnostic reports all three alarms: both ok_actions and insufficient_data_actions NULL and not unknown, alarm_actions NULL with future reference unknown, metric_query empty list and known, actions_enabled false. The source intentionally specifies empty action sets; the verifier incorrectly demanded literal empty lists. The exact planned configuration remains unchanged. Accept only known explicit null or empty list for the two explicitly empty optional fields on these three monitoring alarms; reject missing, nonempty, wrong-type or unknown action sets, unexpected metric queries and all other existing strict gates. New targeted tests cover these shapes and interrupted archive integrity; all 349 available local Stage 7 tests pass (8 targeted). This is local fixture evidence, not live replay verification.
+
+Optional third private archive argument replays the exact original checksummed source/journal, six scoped read responses, prior version/workspace/schema/state, approved inputs and all saved-plan gates before any new AWS call; no repeated email entry. When fresh (within 60 minutes of original plan timestamp when available, otherwise original report observation for review only), explicit read-only approval permits local saved-plan redecode and two direct calls (identity, exact KMS state HEAD), plus Terraform state pull. No new plan, refresh, apply, state write, notifications or Project 2 lookup. Preserve original archive and new review evidence. If archived plan is stale, offline contents can be reviewed but current verification is not complete and a fresh plan is required before apply; no new AWS calls on stale replay. Later apply requires independent freshness and absence validation, cost headroom review and specific owner approval. Formal Stage 7 acceptance remains 0/10; cumulative 70/100, no added spend authorization.
+
+Owner replay command:
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-plan.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-plan-gv723elt"
+```
+Only if prompted, enter VERIFY-PROJECT1-MONITORING-PLAN. Do not manually apply. Actual saved-plan replay/current state verification pending.

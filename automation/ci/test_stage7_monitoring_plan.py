@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from test_stage7_budget_apply import planned,A,E
 from test_stage7_monitoring import LB,TG,baseline
@@ -80,6 +81,78 @@ class TestMonitoringPlan(unittest.TestCase):
             m.w.managed(plan)[addr]['after'][key]=value
             with self.subTest(addr=addr,key=key),self.assertRaises(ValueError):
                 m.verify_plan(plan,old,inputs,expected,A)
+
+    def test_known_null_empty_alarm_actions(self):
+        old,plan,inputs,expected=fixture()
+        for addr,c in m.w.managed(plan).items():
+            if addr.startswith('aws_cloudwatch_metric_alarm.stage7_'):
+                c['after'].update(ok_actions=None,insufficient_data_actions=None,alarm_actions=None,metric_query=[])
+                c['after_unknown']['alarm_actions']=True
+        m.verify_plan(plan,old,inputs,expected,A)
+
+    def test_empty_alarm_action_not_a_waiver(self):
+        addr='aws_cloudwatch_metric_alarm.stage7_memory'
+        for field in ('ok_actions','insufficient_data_actions'):
+            for bad in ('nonempty','unknown','missing','wrong_type'):
+                old,plan,inputs,expected=fixture()
+                c=m.w.managed(plan)[addr]
+                if bad=='nonempty': c['after'][field]=['arn:aws:sns:us-east-1:123456789012:unexpected']
+                elif bad=='unknown':
+                    c['after'][field]=None
+                    c['after_unknown'][field]=True
+                elif bad=='missing': del c['after'][field]
+                else: c['after'][field]={}
+                with self.subTest(field=field,bad=bad),self.assertRaises(ValueError):
+                    m.verify_plan(plan,old,inputs,expected,A)
+        old,plan,inputs,expected=fixture()
+        c=m.w.managed(plan)[addr];c['after_unknown']['metric_query']=True
+        with self.assertRaises(ValueError):m.verify_plan(plan,old,inputs,expected,A)
+
+    def test_interrupted_archive_replay_and_negative(self):
+        old,plan,approved,expected=fixture()
+        inputs={k:v for k,v in approved.items() if k!=m.EMAIL}
+        state={'lineage':'fixture','serial':1}
+        key='fixture-kms-key';head={'VersionId':'fixture','ETag':'fixture','ContentLength':1,
+            'ServerSideEncryption':'aws:kms','SSEKMSKeyId':key}
+        owner={'Account':A,'Arn':'fixture-operator'}
+        for addr,c in m.w.managed(plan).items():
+            if addr.startswith('aws_cloudwatch_metric_alarm.stage7_'):
+                c['after'].update(ok_actions=None,insufficient_data_actions=None)
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);folder=root/'stage7-budget-final-review-fixture';folder.mkdir()
+            (folder/'checksums.txt').write_text('fixture')
+            a=root/'stage7-monitoring-plan-fixture';a.mkdir()
+            j={'source_commit':m.INTERRUPTED_SOURCE,'budget_final_evidence':folder.name,
+                'budget_final_manifest_sha256':m.p.digest((folder/'checksums.txt').read_bytes()),'aws_reads':6,
+                'plan_verified':False,'apply_attempted':False,'aws_mutations':False,'formal_acceptance':False,
+                'observed_at_utc':'2026-12-30T10:00:00+00:00'}
+            def write(name,obj): (a/name).write_text(json.dumps(obj))
+            for label in ('identity','state-head-before','alarm-absence','dashboard-absence','topic-absence',
+                          'alias-absence','version','workspace','state-before','validate','plan','show'):
+                for suffix in ('.stdout','.stderr'): (a/(label+suffix)).write_text('')
+            write('identity.stdout',owner);write('state-head-before.stdout',head)
+            write('alarm-absence.stdout',{'MetricAlarms':[],'CompositeAlarms':[]})
+            for label,code in (('dashboard-absence','ResourceNotFound'),('topic-absence','NotFound'),('alias-absence','NotFoundException')):
+                write(label+'.stderr',{'Code':code,'Message':'absent'})
+            write('version.stdout',{'terraform_version':'1.17.2','provider_selections':{'registry.terraform.io/hashicorp/aws':'6.75.0'}})
+            (a/'workspace.stdout').write_text('default')
+            write('state-before.stdout',state);write('validate.stdout',{'valid':True,'error_count':0,'warning_count':0})
+            write('show.stdout',plan);write('approved-workload.tfvars.json',approved);write('results.json',j)
+            (a/'terraform-cli.tfrc').write_text('disable_checkpoint = true')
+            (a/'monitoring.tfplan').write_bytes(b'fixture, not a real plan')
+            def manifest():
+                (a/'checksums.txt').write_text(''.join(m.p.digest(p.read_bytes())+'  '+p.name+'\n'
+                    for p in sorted(a.iterdir()) if p.name!='checksums.txt'))
+            def read():
+                return m.read_interrupted(a,root,folder,old,inputs,state,head,key,A,owner,SRC)
+            manifest();self.assertEqual(read()[4],plan)
+            write('results.json',{**j,'apply_attempted':True});manifest()
+            with self.assertRaises(ValueError):read()
+            write('results.json',j);manifest()
+            (a/'monitoring.tfplan').write_bytes(b'tamper')
+            with self.assertRaises(ValueError):read()
+            manifest();write('alias-absence.stderr',{'Code':'AccessDenied','Message':'denied'});manifest()
+            with self.assertRaises(ValueError):read()
 
     def test_exact_absence_not_denial(self):
         code={'NotFoundException'}
