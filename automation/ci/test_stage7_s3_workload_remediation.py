@@ -70,6 +70,14 @@ class TestWorkload(unittest.TestCase):
             self.assertFalse(m.restore_terraform_allowed(args))
         self.assertTrue(m.restore_terraform_allowed(["state","pull"]))
         self.assertTrue(m.restore_terraform_allowed(["init","-reconfigure","-input=false","-no-color","-get=false","-lockfile=readonly","-backend-config=private.hcl"]))
+    def test_workload_budget_updated_without_changing_key_history(self):
+        self.assertEqual(str(m.WORKLOAD_CEILING),"2000")
+        self.assertEqual(str(m.b.a.CEILING),"1500")
+        self.assertEqual(str(m.workload_budget_guard("1950")),"1950")
+        self.assertEqual(str(m.workload_budget_guard("1900.00")),"1900.00")
+    def test_workload_budget_denies_missing_headroom(self):
+        for v in ("1950.01","2000","UNKNOWN","-1","NaN","1e3"):
+            with self.subTest(v=v),self.assertRaises(ValueError):m.workload_budget_guard(v)
     def test_state_version(self):
         a={"VersionId":"old","ServerSideEncryption":"AES256"};b={"VersionId":"new","ServerSideEncryption":"aws:kms","SSEKMSKeyId":K}
         m.head_migration(a,b,K)
