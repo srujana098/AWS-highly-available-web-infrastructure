@@ -100,6 +100,46 @@ def verify_head(before, after, key):
             'Exact KMS-encrypted workload state version changed')
 
 
+def canonical_checks(rows):
+    # Terraform's v4 state aggregates checks by configuration address, and
+    # individual check objects by object address. Their serialized order is not
+    # a property of the check. Preserve every status, message and other field.
+    require(isinstance(rows, list), 'Unexpected state check-results representation')
+    result = {}
+    for row in rows:
+        require(isinstance(row, dict) and all(isinstance(row.get(k), str) and row[k]
+                for k in ('object_kind', 'config_addr', 'status')), 'Malformed state check aggregate')
+        identity = (row['object_kind'], row['config_addr'])
+        require(identity not in result, 'Duplicate state check aggregate')
+        record = dict(row)
+        if isinstance(row.get('objects'), list):
+            objects = {}
+            for obj in row['objects']:
+                require(isinstance(obj, dict) and all(isinstance(obj.get(k), str) and obj[k]
+                        for k in ('object_addr','status')), 'Malformed state check object')
+                addr = obj['object_addr']
+                require(addr not in objects, 'Duplicate state check object')
+                objects[addr] = obj
+            record['objects'] = objects
+        else:
+            require(row.get('objects') is None, 'Unexpected state check object representation')
+        result[identity] = record
+    return result
+
+
+def verify_state_same(before, after):
+    """Return True only for a verified order-only difference in check_results."""
+    require(isinstance(before, dict) and isinstance(after, dict), 'Invalid workload state')
+    if before == after:
+        return False
+    require(before.keys() == after.keys() and 'check_results' in before
+            and all(before[k] == after[k] for k in before if k != 'check_results'),
+            'State contents differ outside check_results; stop before further actions')
+    require(canonical_checks(before['check_results']) == canonical_checks(after['check_results']),
+            'Check-result content (not merely order) differs; stop before further actions')
+    return True
+
+
 def missing_budget_response(stdout, stderr):
     # This is used ONLY for the exact DescribeBudget subprocess. Prefer the official
     # structured AWS CLI error code; older CLIs can ignore AWS_CLI_ERROR_FORMAT.
@@ -129,15 +169,17 @@ def resume_email(folder, root, work, owner, variables):
     # This is NOT evidence of current budget absence: the next attempt repeats the live read.
     folder = m.scope.checked_folder(folder, root, 'stage7-budget-plan-')
     files = m.native.complete_manifest(folder)
-    require(set(files) == {'approved-workload.tfvars.json', 'terraform-cli.tfrc', 'results.json',
-                           'identity.stdout', 'identity.stderr', 'exact-budget-absence.stdout',
-                           'exact-budget-absence.stderr'},
-            'Interrupted budget archive contains unexpected files; no automatic resume')
+    early = {'approved-workload.tfvars.json', 'terraform-cli.tfrc', 'results.json',
+             'identity.stdout', 'identity.stderr', 'exact-budget-absence.stdout', 'exact-budget-absence.stderr'}
+    late = early | {label + suffix for label in ('state-head-before','version','workspace','state-before')
+                    for suffix in ('.stdout','.stderr')}
+    require(set(files) in (early, late), 'Interrupted budget archive contains unexpected files; no automatic resume')
+    state_review = set(files) == late
     j = json.loads((folder/'results.json').read_text())
     require(j.get('stage6_workload_evidence') == work.name
             and j.get('stage6_workload_manifest_sha256') == digest((work/'checksums.txt').read_bytes())
             and j.get('budget_usd') == 15 and j.get('budget_period') == 'MONTHLY'
-            and type(j.get('aws_reads')) is int and j['aws_reads'] == 2
+            and type(j.get('aws_reads')) is int and j['aws_reads'] == (3 if state_review else 2)
             and all(j.get(k) is False for k in ('plan_verified', 'apply_attempted', 'aws_mutations', 'formal_acceptance')),
             'Interrupted budget journal differs; no automatic resume')
     actual = json.loads((folder/'identity.stdout').read_text())
@@ -147,6 +189,20 @@ def resume_email(folder, root, work, owner, variables):
     # This path authorizes reuse of the private input only; the fresh exact API
     # response below must independently prove absence, even if the old read failed
     # for another reason or returned an existing budget.
+    if state_review:
+        # Verify the prior interruption locally before allowing any new AWS reads.
+        # Fresh identity, exact budget absence, state metadata and contents remain mandatory.
+        head = json.loads((work/'state-head-after.stdout').read_text())
+        verify_head(head, json.loads((folder/'state-head-before.stdout').read_text()), head['SSEKMSKeyId'])
+        v = json.loads((folder/'version.stdout').read_text())
+        require(re.fullmatch(r'1\.17\.(?:[2-9]|[1-9][0-9]+)', v['terraform_version'])
+                and v['provider_selections']['registry.terraform.io/hashicorp/aws']=='6.75.0'
+                and (folder/'workspace.stdout').read_bytes().strip() == b'default',
+                'Interrupted Terraform version/provider/workspace differs')
+        order_only = verify_state_same(json.loads((work/'state-after.stdout').read_text()),
+                                       json.loads((folder/'state-before.stdout').read_text()))
+        print('Archived state comparison: PASS; check-results order only.' if order_only else
+              'Archived state comparison: PASS; exact state contents.')
     inputs = json.loads((folder/'approved-workload.tfvars.json').read_text())
     email = inputs.get(EMAIL)
     require(valid_email(email) and inputs == {**variables, EMAIL:email},
@@ -298,19 +354,23 @@ def main():
                 v['provider_selections']['registry.terraform.io/hashicorp/aws']=='6.75.0','Pinned Terraform/provider differs')
         require(terraform('workspace',['workspace','show']).strip()==b'default','Unexpected workspace')
         current = json.loads(terraform('state-before',['state','pull']))
-        require(current==state, 'Current state differs from approved Stage 6 archive')
+        before_order_only = verify_state_same(state, current)
+        print('Current state matches archived state; check-results order only.' if before_order_only else
+              'Current state exactly matches archived state.', flush=True)
         valid=json.loads(terraform('validate',['validate','-json']))
         require(valid.get('valid') is True and valid.get('error_count')==0 and valid.get('warning_count')==0,'Terraform schema validation differs')
         require(backend.read_bytes()==backend_raw,'Backend changed before planning')
         terraform('plan',['plan','-input=false','-no-color','-refresh=true','-lock-timeout=60s','-detailed-exitcode','-var-file='+str(varfile),'-out='+str(saved)],(2,),360)
         show=json.loads(terraform('show',['show','-json',str(saved)]))
         verify_plan(show,baseline,account,email,alb,sink)
-        require(json.loads(terraform('state-after',['state','pull']))==current and backend.read_bytes()==backend_raw,'State or backend changed during planning')
+        after_order_only = verify_state_same(current, json.loads(terraform('state-after',['state','pull'])))
+        require(backend.read_bytes()==backend_raw,'Backend changed during planning')
         verify_head(head,state_head('state-head-after'),key)
         source_guard()
         journal.update(plan_verified=True, plan_sha256=digest(saved.read_bytes()), backend_sha256=digest(backend_raw),
                        source_commit=git('rev-parse','HEAD'), state_lineage=current['lineage'], state_serial=current['serial'],
-                       reviewed_mirror_drift=bool(show.get('resource_drift')))
+                       reviewed_mirror_drift=bool(show.get('resource_drift')),
+                       check_results_order_only_before=before_order_only, check_results_order_only_after=after_order_only)
         print('PLAN PASS: one budget create, 64 existing no-ops, zero updates/deletes/replacements or unexpected drift.')
         print('Four alerts; email hidden. State/backend unchanged, no other AWS mutation. Nothing applied.')
     finally:
