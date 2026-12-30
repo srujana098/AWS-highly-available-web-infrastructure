@@ -919,3 +919,23 @@ python3 -IB automation/verify/stage7-budget-recover.py \
 "$E/stage7-budget-apply-l4hs8fs1"
 ```
 Prompt: VERIFY-PROJECT1-BUDGET. No apply command. 
+
+## 2026-12-30 IST — exact subscribers/actions PASS; final plan metadata-only drift review
+
+Owner recovery at f34bbb9, private evidence `stage7-budget-recovery-b6_tde97`: exact four notification identities/operators and private subscriber configurations PASS, zero actions PASS, direct response omitted all four optional ThresholdType fields. Previous apply remains successful. Final Terraform plan was generated and decoded; review originally blocked at the new resource metadata refresh. Owner's offline diagnostic reported one drift entry on `aws_budgets_budget.stage7_project_before_credit`, changed fields only `metrics` and `tags`, and no non-no-op resource changes. No new calls by diagnostic. No new apply or resource mutation. Actual before/after field values remain private and were not yet verified by the assistant.
+
+Prepared `verify/stage7-budget-final-review.py`: validates exact successful plan/apply/subscriber recovery checksum chain, direct legacy cost types/tag filter and live effective tags, exact sole budget drift fields, permits only null/empty/UnblendedCost metric representation under independent verified legacy unblended CostTypes, and only null/empty/subset of exact approved tags with unchanged exact tags_all. All other attributes (including percentage notifications, amount, account/cost filter, effective tags) must equal and verify; final plan must have 65 managed no-ops, no actual planned updates/creates/deletes/replacements, all existing 64 resource values unchanged. In-memory normalization for review only, never edits saved plan, source, AWS or state. Offline verification gate before any fresh reads. Then locally decode the same saved final plan and verify two scoped reads (identity and exact KMS state HEAD) plus Terraform state pull; no new plan/refresh, apply, migration or project-2 lookup. Four extra local tests, 341 local stage7 tests PASS. Actual exact metadata equivalence and current unchanged state still require owner execution. Actual mailbox delivery, complete cost attribution and formal Stage 7 acceptance pending.
+
+Owner command:
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-budget-final-review.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage6-s3-workload-remediation-2squkvd_" \
+"$E/stage7-budget-plan-w3f8m7lw" \
+"$E/stage7-budget-apply-l4hs8fs1" \
+"$E/stage7-budget-recovery-b6_tde97"
+```
+Prompt: VERIFY-PROJECT1-BUDGET-FINAL. No apply or repeated plan. 
