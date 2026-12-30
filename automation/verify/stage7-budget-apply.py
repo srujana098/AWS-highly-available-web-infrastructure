@@ -27,7 +27,7 @@ def fresh(saved):
             'Saved budget plan older than 60 minutes; prepare a fresh plan')
 
 
-def load_plan(folder, root, work, baseline, account, email_base, alb, sink, backend_raw, head, key, state):
+def load_plan(folder, root, work, baseline, account, email_base, alb, sink, backend_raw, head, key, state, *, check_age=True):
     folder = p.m.scope.checked_folder(folder, root, 'stage7-budget-plan-')
     manifest = p.m.native.complete_manifest(folder)
     need = {'approved-workload.tfvars.json','terraform-cli.tfrc','budget.tfplan','results.json'}
@@ -45,7 +45,7 @@ def load_plan(folder, root, work, baseline, account, email_base, alb, sink, back
             and j.get('backend_sha256') == p.digest(backend_raw)
             and re.fullmatch(r'[0-9a-f]{40}',j.get('source_commit','')) is not None,
             'Saved plan journal or checksum differs')
-    fresh(saved)
+    if check_age: fresh(saved)
     inputs = json.loads((folder/'approved-workload.tfvars.json').read_text())
     email = inputs.get(p.EMAIL)
     require(p.valid_email(email) and inputs == {**email_base,p.EMAIL:email},'Approved private inputs differ')
