@@ -337,3 +337,24 @@ python3 -IB automation/verify/stage7-monitoring-live-review.py \
 ```
 
 When prompted, type VERIFY-PROJECT1-MONITORING-LIVE. Keep all evidence private. Actual notification delivery, alarm enablement, final no-op plan, exact cost attribution and formal Stage 7 acceptance remain pending (Stage 7 0/10, cumulative 70/100).
+
+## 2026-12-31 IST — live monitoring and confirmed subscription PASS; direct delivery test
+
+Owner terminal returned live config PASS at fac23b7, private archive `stage7-monitoring-live-review-897qu_c8`. Three alarms OK with actions disabled, exact dashboard, encrypted topic/policy, single confirmed private subscriber, dedicated rotating KMS key/alias and unchanged exact state verified. No publish or enablement reported.
+
+Next gate: separately owner-confirmed single direct SNS Publish into the exact encrypted Project 1 monitoring topic after verifying archived apply/live evidence, exact state, operator, alarm actions, dedicated key/policy, topic/policy and sole confirmed destination. Up to nine direct metadata reads, one SNS publish, possible associated KMS requests and one Terraform state pull. No CloudWatch alarm state change, enablement, new plan, apply or Project 2 lookup. One persistent exclusive attempt marker prevents retry even after ambiguous publish. SNS service retries/duplicates cannot be controlled by script. The MessageId alone is not receipt proof. Owner privately enters a 16-character email delivery code (hidden); receipt-only mode performs zero AWS calls and no resend. Direct SNS receipt does not prove CloudWatch-originated delivery. No private email, code, links, tokens or raw private evidence in chat or Git.
+
+Six new fixture tests, 368 available local Stage 7 tests PASS. No live AWS calls by this update. INR 150 test reserve remains within INR 2,000 lifetime estimate/allowance; not a hard billing cap. Existing/new resources remain chargeable; cost review deadline 2026-12-31 07:08:54 IST (01:38:54 UTC), unchanged.
+
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-delivery-test.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-apply-032k0vu9" \
+"$E/stage7-monitoring-live-review-897qu_c8"
+```
+
+When prompted, type TEST-PROJECT1-MONITORING-EMAIL for one publish. Check the inbox/spam for subject Project 1 monitoring delivery test; enter only the emailed code at the hidden prompt. If delayed, Enter defers receipt and preserves the private publish archive; use `--receipt <private-delivery-evidence-path>` for zero-AWS local verification later. Never repeat the publishing command after an attempt. Alarm enablement, CloudWatch-originated delivery, final no-op, exact cost attribution and formal Stage 7 acceptance pending: Stage 7 0/10, cumulative 70/100.
