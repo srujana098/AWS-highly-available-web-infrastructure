@@ -1071,3 +1071,23 @@ python3 -IB automation/verify/stage7-monitoring-apply.py \
 "$E/stage7-monitoring-plan-lebp34ta"
 ```
 Prompt APPLY-PROJECT1-MONITORING only when prompted. No manual apply, no rerun after any uncertain attempt. Preserve private evidence; actual SNS confirmation, live configuration, delivery, alarm enablement and final no-op proof remain future gates. Stage 7 remains 0/10 formal, cumulative 70/100.
+
+## 2026-12-31 IST — monitoring apply reported successful; bounded read-only live review
+
+Owner terminal reported the once-only saved-plan apply and state check PASS at e2f3423, with nine monitoring creates and 65 existing identities retained (74 managed state resources); evidence `stage7-monitoring-apply-032k0vu9`. No repeat apply, import, delete, direct SNS publish or alarm enablement authorized. State inventory proof is not proof of live configuration or email receipt. Exact Project 1 SNS confirmation should be completed privately by the owner only after matching the intended topic and region. No tokens or email addresses in public evidence.
+
+Added a read-only verifier that authenticates checksummed budget, plan and successful apply archives, then checks current identity, exact state object/version and pulled state, three alarms (actions disabled, metrics, thresholds, dimensions, tags), dashboard widgets, encrypted SNS topic/policy/tags, one private email subscription and confirmation status, dedicated key via alias, default key policy, rotation and tags. Maximum 16 direct metadata reads plus Terraform state pull; no refresh, new plan, apply, notification, enablement, Project 2 access or state write. Pending SNS is separately reported, never marked confirmed. AWS API representations or permissions may require further private review; fail closed. 362 available local Stage 7 tests passed, including seven new live-review fixture tests; no live AWS calls by this update.
+
+Cost review expires 2026-12-31 07:08:54 IST (01:38:54 UTC); user must explicitly authorize the bounded read-only checks in terminal. Requests may be metered and existing/new resources continue billing. INR 2,000 estimate/allowance is not a hard billing cap.
+
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-live-review.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-apply-032k0vu9"
+```
+
+When prompted, type VERIFY-PROJECT1-MONITORING-LIVE. Keep all evidence private. Actual notification delivery, alarm enablement, final no-op plan, exact cost attribution and formal Stage 7 acceptance remain pending (Stage 7 0/10, cumulative 70/100).
