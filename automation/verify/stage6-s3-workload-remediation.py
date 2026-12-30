@@ -23,6 +23,17 @@ BASE="bc4b225b50cf3b967799d0fd5d3f5931f53a3bb7"
 SOURCE="automation/terraform/workload/project1-s3-access-logging.tf"
 BLOB="85b92d4850d337038b8bfdb65ae50fd235189342"
 
+WORKLOAD_CEILING=Decimal("2000")
+WORKLOAD_RESERVE=Decimal("50")
+
+def workload_budget_guard(raw):
+    require(re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,2})?",raw.strip()) is not None,
+            "Current conservative INR cost unknown; do not authorize new spend")
+    value=Decimal(raw.strip())
+    require(0<=value<=WORKLOAD_CEILING-WORKLOAD_RESERVE,
+            "Less than INR 50 estimated headroom; stop before paid resources")
+    return value
+
 def managed(plan):
     rows=[x for x in plan["resource_changes"] if x["mode"]=="managed"]
     out={x["address"]:x["change"] for x in rows}
@@ -245,12 +256,12 @@ def main():
         age=(datetime.now(timezone.utc)-datetime.fromisoformat(kj["observed_at_utc"])).total_seconds()/3600
         require(age>=0,"Cost evidence clock differs")
         gross=Decimal(kj["owner_estimate_inr"])+Decimal(str(age))*Decimal("15")
-        if age>4 or gross>Decimal("1450"):
-            print("Total approved Project 1 budget is INR 1,500. This is NOT the value to enter below.")
+        if age>4 or gross>WORKLOAD_CEILING-WORKLOAD_RESERVE:
+            print("Total approved Project 1 budget is INR 2,000. This is NOT the value to enter below.")
             print("Enter estimated money ALREADY SPENT on Project 1 (before credits, including tax, untagged and delayed usage).")
             print("If you cannot verify the estimate, enter UNKNOWN. At least INR 50 estimated headroom is required.")
-            gross=b.a.budget_guard(input("Project 1 cost already incurred (INR, NOT budget, or UNKNOWN): "))
-        require(gross<=Decimal("1450"),"Estimated remaining budget reserve inadequate")
+            gross=workload_budget_guard(input("Project 1 cost already incurred (INR, NOT budget, or UNKNOWN): "))
+        require(gross<=WORKLOAD_CEILING-WORKLOAD_RESERVE,"Estimated remaining budget reserve inadequate")
         print("Recovered bootstrap checksums and 63-resource workload baseline verified. Estimate with elapsed allowance:",format(gross,".2f"),"INR (not a hard cap).")
         print("Reconfigure SAME state bucket/key/region/default workspace and S3 lockfile, adding ONLY the exact new KMS key. No copy or state push.")
         print("One logging configuration create only, 63 no-ops, zero deletes/replacements. Terraform reads/locks, up to 16 exact metadata/health reads and two HTTPS checks; no Project 2 or deployment.")
@@ -267,6 +278,8 @@ def main():
        "backend_reconfigure_attempted":False,"backend_reconfigured":False,"apply_attempted":False,"apply_succeeded":False,
        "state_kms_verified":False,"old_state_version_preserved":False,"live_logging_verified":False,"final_noop":False,
        "unchanged_workload":False,"formal_acceptance":False,"restore_only":restore_only,"remote_state_unchanged":False}
+    if not restore_only:
+        j.update(owner_ceiling_inr=str(WORKLOAD_CEILING),owner_estimate_inr=str(gross),near_term_reserve_inr=str(WORKLOAD_RESERVE))
     if resume:
         j.update(interrupted_attempt=resume.name,interrupted_manifest_sha256=m.sha((resume/"checksums.txt").read_bytes()))
     calls=0
