@@ -100,10 +100,47 @@ def verify_head(before, after, key):
             'Exact KMS-encrypted workload state version changed')
 
 
+def missing_budget_response(stdout, stderr):
+    # AWS CLI can include the retry-count annotation even with AWS_MAX_ATTEMPTS=1.
+    # Only the exact service error for the exact operation is accepted, with no returned data.
+    return not stdout.strip() and re.search(
+        rb'^An error occurred \(NotFoundException\) when calling the DescribeBudget operation(?: \(reached max retries: 0\))?:',
+        stderr, re.MULTILINE) is not None
+
+
 def only_absent(result):
     # Do not treat access denial, networking, or a successful existing-budget read as absence.
-    require(result.returncode != 0 and re.search(rb'An error occurred \(NotFoundException\) when calling the DescribeBudget operation:', result.stderr),
+    require(result.returncode != 0 and missing_budget_response(result.stdout, result.stderr),
             'Budget exists or absence could not be verified; no import, overwrite or cleanup')
+
+
+def resume_email(folder, root, work, owner, variables):
+    # Reuse only the saved private recipient from the exact interrupted pre-plan attempt.
+    # This is NOT evidence of current budget absence: the next attempt repeats the live read.
+    folder = m.scope.checked_folder(folder, root, 'stage7-budget-plan-')
+    files = m.native.complete_manifest(folder)
+    require(set(files) == {'approved-workload.tfvars.json', 'terraform-cli.tfrc', 'results.json',
+                           'identity.stdout', 'identity.stderr', 'exact-budget-absence.stdout',
+                           'exact-budget-absence.stderr'},
+            'Interrupted budget archive contains unexpected files; no automatic resume')
+    j = json.loads((folder/'results.json').read_text())
+    require(j.get('stage6_workload_evidence') == work.name
+            and j.get('stage6_workload_manifest_sha256') == digest((work/'checksums.txt').read_bytes())
+            and j.get('budget_usd') == 15 and j.get('budget_period') == 'MONTHLY'
+            and type(j.get('aws_reads')) is int and j['aws_reads'] == 2
+            and all(j.get(k) is False for k in ('plan_verified', 'apply_attempted', 'aws_mutations', 'formal_acceptance')),
+            'Interrupted budget journal differs; no automatic resume')
+    actual = json.loads((folder/'identity.stdout').read_text())
+    require(actual.get('Account') == owner['Account'] and actual.get('Arn') == owner['Arn'],
+            'Interrupted budget identity differs')
+    require(missing_budget_response((folder/'exact-budget-absence.stdout').read_bytes(),
+                                    (folder/'exact-budget-absence.stderr').read_bytes()),
+            'Interrupted archive is not an exact missing-budget response')
+    inputs = json.loads((folder/'approved-workload.tfvars.json').read_text())
+    email = inputs.get(EMAIL)
+    require(valid_email(email) and inputs == {**variables, EMAIL:email},
+            'Interrupted private inputs differ from approved baseline')
+    return email
 
 
 def load_baseline(stage6, work, root):
@@ -152,7 +189,7 @@ def load_baseline(stage6, work, root):
 
 
 def main():
-    require(len(sys.argv) == 3, 'Usage: stage7-budget-plan.py STAGE6_FINAL_AUDIT SUCCESSFUL_WORKLOAD_REMEDIATION')
+    require(len(sys.argv) in (3, 4), 'Usage: stage7-budget-plan.py STAGE6_FINAL_AUDIT SUCCESSFUL_WORKLOAD_REMEDIATION [INTERRUPTED_BUDGET_PLAN]')
     root = Path.home() / '.local/share/project1-security'
     work, baseline, account, alb, sink, backend_raw, bucket, key, head, owner, state, variables, count, _ = load_baseline(Path(sys.argv[1]), Path(sys.argv[2]), root)
     repo = Path(__file__).resolve().parents[2]
@@ -191,9 +228,14 @@ def main():
     print('Four scoped metadata reads plus Terraform state reads, refresh and temporary lock; requests may be metered.')
     print('No apply, backend init, notification sending, Project 2 lookup, workload restart or resource modification.')
     require(sys.stdin.isatty(), 'Run in your own interactive terminal for private email input')
-    email = getpass.getpass('Budget alert email (hidden as you type): ').strip()
-    require(valid_email(email), 'Enter one valid email address')
-    require(getpass.getpass('Confirm same email (hidden): ').strip() == email, 'Email confirmation differs')
+    if len(sys.argv) == 4:
+        email = resume_email(Path(sys.argv[3]), root, work, owner, variables)
+        print('Verified interrupted pre-plan evidence; reusing previously confirmed private email.')
+        print('Fresh exact budget-name absence and identity checks still required.')
+    else:
+        email = getpass.getpass('Budget alert email (hidden as you type): ').strip()
+        require(valid_email(email), 'Enter one valid email address')
+        require(getpass.getpass('Confirm same email (hidden): ').strip() == email, 'Email confirmation differs')
     require(input('Type PLAN-PROJECT1-BUDGET to approve: ').strip() == 'PLAN-PROJECT1-BUDGET', 'Owner declined plan')
     os.umask(0o077)
     out = Path(tempfile.mkdtemp(prefix='stage7-budget-plan-', dir=root))
