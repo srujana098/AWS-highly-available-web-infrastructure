@@ -101,15 +101,25 @@ def verify_head(before, after, key):
 
 
 def missing_budget_response(stdout, stderr):
-    # AWS CLI can include the retry-count annotation even with AWS_MAX_ATTEMPTS=1.
-    # Only the exact service error for the exact operation is accepted, with no returned data.
-    return not stdout.strip() and re.search(
-        rb'^An error occurred \(NotFoundException\) when calling the DescribeBudget operation(?: \(reached max retries: 0\))?:',
-        stderr, re.MULTILINE) is not None
+    # This is used ONLY for the exact DescribeBudget subprocess. Prefer the official
+    # structured AWS CLI error code; older CLIs can ignore AWS_CLI_ERROR_FORMAT.
+    if stdout.strip():
+        return False
+    try:
+        detail = json.loads(stderr)
+    except (ValueError, UnicodeError):
+        # AWS CLI enhanced and legacy human-readable formats, including the new
+        # aws: [ERROR]: prefix and optional retry-count annotation.
+        return re.search(
+            rb'^[ \t]*(?:aws: \[ERROR\]:[ \t]*)?An error occurred \(NotFoundException\) when calling the DescribeBudget operation(?: \(reached max retries: 0\))?:',
+            stderr, re.MULTILINE) is not None
+    return (isinstance(detail, dict) and detail.get('Code') == 'NotFoundException'
+            and isinstance(detail.get('Message'), str))
 
 
 def only_absent(result):
-    # Do not treat access denial, networking, or a successful existing-budget read as absence.
+    # A successful existing-budget read (even empty), denial or error other than
+    # NotFoundException must never be accepted as absence.
     require(result.returncode != 0 and missing_budget_response(result.stdout, result.stderr),
             'Budget exists or absence could not be verified; no import, overwrite or cleanup')
 
@@ -133,9 +143,10 @@ def resume_email(folder, root, work, owner, variables):
     actual = json.loads((folder/'identity.stdout').read_text())
     require(actual.get('Account') == owner['Account'] and actual.get('Arn') == owner['Arn'],
             'Interrupted budget identity differs')
-    require(missing_budget_response((folder/'exact-budget-absence.stdout').read_bytes(),
-                                    (folder/'exact-budget-absence.stderr').read_bytes()),
-            'Interrupted archive is not an exact missing-budget response')
+    # The old response is preserved but is not a gate or proof of absence.
+    # This path authorizes reuse of the private input only; the fresh exact API
+    # response below must independently prove absence, even if the old read failed
+    # for another reason or returned an existing budget.
     inputs = json.loads((folder/'approved-workload.tfvars.json').read_text())
     email = inputs.get(EMAIL)
     require(valid_email(email) and inputs == {**variables, EMAIL:email},
@@ -199,7 +210,7 @@ def main():
             'Current backend differs; do not init or migrate state')
     env = {k:v for k,v in os.environ.items() if not k.startswith(('TF_', 'TERRAFORM_', 'CHECKPOINT_', 'AWS_ENDPOINT_URL'))}
     env.update(AWS_REGION=REGION, AWS_DEFAULT_REGION=REGION, AWS_MAX_ATTEMPTS='1', AWS_PAGER='', AWS_CLI_AUTO_PROMPT='off',
-               AWS_IGNORE_CONFIGURED_ENDPOINT_URLS='true', TF_IN_AUTOMATION='1', CHECKPOINT_DISABLE='1')
+               AWS_IGNORE_CONFIGURED_ENDPOINT_URLS='true', AWS_CLI_ERROR_FORMAT='json', TF_IN_AUTOMATION='1', CHECKPOINT_DISABLE='1')
 
     def git(*args):
         p = subprocess.run(['git', *args], cwd=repo, env=env, capture_output=True, timeout=30)
@@ -252,7 +263,10 @@ def main():
     def call(label, args, expected=(0,), timeout=120, allow_absent=False):
         p = subprocess.run(args, cwd=repo, env=env, capture_output=True, timeout=timeout)
         (out/(label+'.stdout')).write_bytes(p.stdout); (out/(label+'.stderr')).write_bytes(p.stderr)
-        if allow_absent: only_absent(p)
+        if allow_absent:
+            require(args[:3] == ['aws','budgets','describe-budget'] and args[3:7] == ['--account-id',account,'--budget-name',NAME],
+                    'Unexpected exact missing-budget operation')
+            only_absent(p)
         else: require(p.returncode in expected, label + ' failed; keep private evidence')
         return p.stdout
 
@@ -268,7 +282,7 @@ def main():
         require(calls <= 4 and (service, operation) in (('sts','get-caller-identity'), ('s3api','head-object'), ('budgets','describe-budget')),
                 'AWS read scope differs')
         return call(label, ['aws',service,operation,*args,'--region',REGION,'--output','json','--no-cli-pager','--no-paginate',
-                           '--cli-connect-timeout','10','--cli-read-timeout','20'], timeout=60, allow_absent=absent)
+                           '--color','off','--cli-connect-timeout','10','--cli-read-timeout','20'], timeout=60, allow_absent=absent)
 
     def state_head(label):
         return json.loads(aws(label,'s3api','head-object','--bucket',bucket,'--key',STATE_PATH,'--expected-bucket-owner',account))
