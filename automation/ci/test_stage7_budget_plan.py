@@ -119,6 +119,79 @@ class TestBudgetPlan(unittest.TestCase):
             self.assertEqual(m.resume_email(folder,root,work,owner,variables),E)
             (folder/'budget.tfplan').write_text('unexpected')
             with self.assertRaises(ValueError): m.resume_email(folder,root,work,owner,variables)
+    def test_check_results_order_only(self):
+        state={'version':4,'lineage':'test','serial':10,'terraform_version':'1.17.2',
+               'resources':[{'type':'example','name':'one'}],'outputs':{},
+               'check_results':[{'object_kind':'var','config_addr':'var.account','status':'pass',
+                                 'objects':[{'object_addr':'var.account','status':'pass'}]},
+                                {'object_kind':'resource','config_addr':'aws_example.one','status':'pass',
+                                 'objects':[{'object_addr':'aws_example.one[0]','status':'pass'},
+                                            {'object_addr':'aws_example.one[1]','status':'pass'}]}]}
+        current=copy.deepcopy(state)
+        current['check_results'].reverse()
+        current['check_results'][0]['objects'].reverse()
+        self.assertFalse(m.verify_state_same(state,state))
+        self.assertTrue(m.verify_state_same(state,current))
+        mutations=[
+            lambda d: d.update(serial=11),
+            lambda d: d.update(lineage='different'),
+            lambda d: d.update(resources=[]),
+            lambda d: d.update(outputs={'different':{}}),
+            lambda d: d['check_results'][0].update(status='fail'),
+            lambda d: d['check_results'][0]['objects'][0].update(status='fail'),
+            lambda d: d['check_results'][0]['objects'][0].update(failure_messages=['different']),
+            lambda d: d['check_results'][0]['objects'].pop(),
+            lambda d: d['check_results'][0]['objects'].append(d['check_results'][0]['objects'][0]),
+            lambda d: d['check_results'].append(d['check_results'][0]),
+            lambda d: d['check_results'].pop(),
+            lambda d: d.update(check_results=None),
+        ]
+        for mutate in mutations:
+            d=copy.deepcopy(current);mutate(d)
+            with self.assertRaises(ValueError):m.verify_state_same(state,d)
+
+    def test_resume_state_only_interruption(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);work=root/'stage6-s3-workload-remediation-test';work.mkdir()
+            (work/'checksums.txt').write_text('example-manifest')
+            head={'VersionId':'v1','ETag':'x','ContentLength':100,'ServerSideEncryption':'aws:kms','SSEKMSKeyId':KEY}
+            baseline={'serial':10,'lineage':'test','resources':[],
+                      'check_results':[{'object_kind':'var','config_addr':'var.a','status':'pass'},
+                                       {'object_kind':'var','config_addr':'var.b','status':'pass'}]}
+            (work/'state-head-after.stdout').write_text(json.dumps(head))
+            (work/'state-after.stdout').write_text(json.dumps(baseline))
+            folder=root/'stage7-budget-plan-test';folder.mkdir()
+            owner={'Account':A,'Arn':f'arn:aws:iam::{A}:user/test'}
+            variables={'expected_account_id':A}
+            journal={'stage6_workload_evidence':work.name,'stage6_workload_manifest_sha256':m.digest((work/'checksums.txt').read_bytes()),
+                     'budget_usd':15,'budget_period':'MONTHLY','aws_reads':3,'plan_verified':False,
+                     'apply_attempted':False,'aws_mutations':False,'formal_acceptance':False}
+            current=copy.deepcopy(baseline);current['check_results'].reverse()
+            files={'approved-workload.tfvars.json':json.dumps({**variables,m.EMAIL:E}),
+                   'terraform-cli.tfrc':'disable_checkpoint = true\n','results.json':json.dumps(journal),
+                   'identity.stdout':json.dumps(owner),'identity.stderr':'','exact-budget-absence.stdout':'',
+                   'exact-budget-absence.stderr':'{"Code":"NotFoundException","Message":"not found"}',
+                   'state-head-before.stdout':json.dumps(head),'state-head-before.stderr':'',
+                   'version.stdout':json.dumps({'terraform_version':'1.17.2','provider_selections':{'registry.terraform.io/hashicorp/aws':'6.75.0'}}),
+                   'version.stderr':'','workspace.stdout':'default\n','workspace.stderr':'',
+                   'state-before.stdout':json.dumps(current),'state-before.stderr':''}
+            def write():
+                for name,data in files.items():(folder/name).write_text(data)
+                (folder/'checksums.txt').write_text(''.join(m.digest((folder/name).read_bytes())+'  '+name+'\n' for name in sorted(files)))
+            write()
+            self.assertEqual(m.resume_email(folder,root,work,owner,variables),E)
+            for name,data in [('state-head-before.stdout',json.dumps({**head,'VersionId':'other'})),
+                              ('state-before.stdout',json.dumps({**current,'serial':11})),
+                              ('state-before.stdout',json.dumps({**current,'check_results':[]})),
+                              ('workspace.stdout','other'),
+                              ('results.json',json.dumps({**journal,'aws_reads':2}))]:
+                prev=files[name];files[name]=data;write()
+                try:
+                    with self.assertRaises(ValueError):m.resume_email(folder,root,work,owner,variables)
+                finally:files[name]=prev
+            write()
+            (folder/'plan.stdout').write_text('unexpected')
+            with self.assertRaises(ValueError):m.resume_email(folder,root,work,owner,variables)
     def test_private_email_and_kms_version(self):
         for value in ('bad','a@b','a@example.invalid\n','a b@example.invalid','a@example.invalid,a@b.invalid'):
             self.assertFalse(m.valid_email(value))
