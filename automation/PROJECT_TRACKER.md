@@ -944,3 +944,23 @@ Prompt: VERIFY-PROJECT1-BUDGET-FINAL. No apply or repeated plan.
 ## 2026-12-30 IST — Stage 7 budget verification PASS (owner execution)
 
 Owner reported successful execution at fabd2b6; private evidence `stage7-budget-final-review-z1s2a53f`. One previously created USD 15 monthly Project 1 before-credit alert budget verified, four exact recipient configurations and zero actions. Final saved plan: 65 managed no-ops, zero planned creates/updates/deletes/replacements. Exact reviewed representations: metrics NULL to EMPTY, tags NULL to empty approved subset; effective tags and legacy unblended cost settings verified. Current exact KMS state version/contents unchanged. Two direct read calls; no repeat plan, apply, or AWS mutation. Direct AWS API omitted all optional ThresholdType fields; PERCENTAGE established by approved/refreshed Terraform configuration, not independently returned by API. Budget **configuration component verified**; do not rerun the budget plan/apply/recovery. Actual mailbox delivery, complete historical cost attribution and formal Stage 7 acceptance remain pending. No new formal audit count or additional spend authorization. The 65-resource baseline and private approved-workload.tfvars.json are the input to the next monitoring slice; keep private. Project 2 not queried.
+
+
+## 2026-12-30 IST — next monitoring-only saved plan prepared
+
+Owner supplied Dec 24–30 Cost Explorer screenshots: exact Project=secure-container-infrastructure, Credits excluded, tagged USD 10.59 (VPC 6.36, ELB 2.39, WAF 0.99, ECS 0.69, KMS 0.14, S3 0.01; ECR and CloudWatch round to zero). This is an estimated tagged cost, not complete historical untagged/tax/lag-inclusive lifetime gross. Illustrative INR 90/USD = INR 953.10 before other charges; earlier overlapping-service gap USD 3.08 was from the prior snapshot, not a fresh upper bound. No new cost authorization or hard cap claim; approved lifetime INR 2,000 remains. Existing running costs continue. Plan-only activity approved separately at prompt, requests may be metered. Apply requires estimated actual headroom and explicit approval, not an invented incurred-cost number.
+
+Added `terraform/workload/project1-monitoring.tf.json` with exact three previously reviewed alarm thresholds, six-widget dashboard, dedicated encrypted SNS topic, scoped topic policy, private email subscription, new independent rotating symmetric KMS key and exact alias (nine proposed creates). Dedicated key choice avoids changing existing state/workload key policies; scoped CloudWatch publisher and SNS encryption-context conditions require actual delivery testing. Alarm actions disabled initially until confirmed subscription and separate enablement/test. No additional ECS deployment, scaling changes, budget edits, IAM role changes, Project 2 or CloudTrail configuration in this plan. Published pricing illustration outside eligible allowances: three standard alarm metrics USD 0.30/mo, dashboard USD 3/mo, new key USD 1/mo (prorated/usage also possible); SNS/KMS requests, dashboard queries, taxes and existing workload extra. Do not assume free account allowance. [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/), [KMS pricing](https://aws.amazon.com/kms/pricing/), [SNS key management](https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html).
+
+`verify/stage7-monitoring-plan.py` loads the existing successful budget final review (65 managed no-ops, exact KMS state, reviewed budget metadata exception only); no repeated budget live verification. Seven scoped direct reads (identity, two state HEADs, candidate exact alarm names, dashboard name, topic ARN, and KMS alias), plus Terraform schema/refresh/state/temporary lock. Names must be absent, current state and existing source unchanged, no existing infrastructure changes, exact planned addresses/policies/thresholds and expected unknown future references. Retains private approved inputs, plan, checksums. No apply path. Five new synthetic tests PASS, total 346 available local Stage 7 tests PASS; real Terraform/provider validation and saved plan await owner execution, live KMS publishing not yet proven. Code committed 9c76b3f. Formal Stage 7 acceptance remains pending.
+
+Owner command:
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-plan.py \\
+"$E/stage6-final-audit-tqsmdv5u" \\
+"$E/stage7-budget-final-review-z1s2a53f"
+```
+Press Enter at the private monitoring email prompt to reuse the approved budget email, or type and confirm a different private email. Enter PLAN-PROJECT1-MONITORING for plan only. Do not apply manually.
