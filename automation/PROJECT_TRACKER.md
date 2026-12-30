@@ -900,3 +900,22 @@ python3 -IB automation/verify/stage7-budget-apply.py \
 "$E/stage7-budget-plan-w3f8m7lw"
 ```
 Prompt: APPLY-PROJECT1-BUDGET. If plan age exceeds 60 minutes, stop before apply and prepare new plan; if post-check fails, do not run apply again. 
+
+## 2026-12-30 IST — Stage 7 budget CREATE succeeded; post-apply optional field recovery
+
+Owner ran saved plan apply at aad3e12, private evidence `stage7-budget-apply-l4hs8fs1`: journal apply attempted/succeeded/state verified/live budget verified all true. One new budget created, original KMS state version retained, 65 managed resource identities (64 prior unchanged). Live $15 monthly tag-filtered before-credit budget and tags passed. Verification stopped at notification response missing optional ThresholdType. Owner's offline diagnostic confirmed exact ACTUAL 50/80/100 and FORECASTED 100 values, all GREATER_THAN; all four ThresholdType fields NOT_RETURNED. No new AWS reads in diagnostic. AWS [Notification API](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_budgets_Notification.html) defines ThresholdType as optional; omission is not proof of an explicitly returned percentage. No re-apply, import, budget recreation, deletion or overwrite.
+
+Prepared `verify/stage7-budget-recover.py` using exact fully checksummed already-successful apply journal/plan/state/HEAD evidence, archived live budget and tags, same source; age is intentionally irrelevant to historical read-only review, original apply still enforces its 60-minute age gate. Nine fresh scoped metadata reads (identity, exact state HEAD before/after, named budget notifications, four exact subscriber requests using the approved PERCENTAGE input, zero actions), plus fresh Terraform read/refresh/lock and final plan restricted to zero managed changes. Explicitly incorrect threshold type or other configuration differs => block. Missing field tracked separately; reviewed PERCENTAGE input with refreshed exact final no-op required, not independent direct API proof. No AWS configuration changes or state write. Preserve evidence, never reapply. Three new local tests; 337 local stage7 tests PASS; recovery execution/actual mailbox delivery pending. No formal Stage 7 acceptance or additional cost allowance. Project 2 unchanged.
+
+Owner command:
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-budget-recover.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage6-s3-workload-remediation-2squkvd_" \
+"$E/stage7-budget-plan-w3f8m7lw" \
+"$E/stage7-budget-apply-l4hs8fs1"
+```
+Prompt: VERIFY-PROJECT1-BUDGET. No apply command. 
