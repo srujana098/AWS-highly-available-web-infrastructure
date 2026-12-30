@@ -118,3 +118,21 @@ python3 -IB automation/verify/stage7-budget-plan.py \
 "$E/stage7-budget-plan-k_h7z3g_"
 ```
 If archived state order-only comparison passes, enter PLAN-PROJECT1-BUDGET; no re-entry of the private email. If state check content actually differs, stop offline before spending on fresh reads.
+
+## 2026-12-30 IST — Stage 7 exact $15 budget saved plan PASS; guarded apply prepared
+
+Owner ran corrected plan at b4f8448: private evidence `stage7-budget-plan-w3f8m7lw`. Actual archived and current state comparisons PASS (check-results order only, otherwise identical). Fresh exact budget absence, scoped identity, KMS state version, 64-resource baseline and real Terraform plan verified: exactly one budget create, 64 existing no-ops, zero updates/deletes/replacements/unexpected drift, exact four private email alerts. State/backend unchanged; no apply or other AWS mutation. This is a real plan success, not creation or formal Stage 7 acceptance.
+
+Prepared `verify/stage7-budget-apply.py`: checks the full plan and successful Stage 6 evidence manifest, same source tree/backend, private approved inputs, exact saved plan digest, plan age (60 minutes), local redecode/review, explicit owner approval, fresh exact operator/absence/state before one saved-plan apply. No new plan apply, import, overwrite, rollback, deployment or Project 2 lookup. Maximum 14 direct scoped reads plus normal Terraform state/locks/refresh. Journal records apply attempted/succeeded independently of post-checks; preserve private evidence if stopped; never retry an uncertain apply. Verify latest KMS state version and original version retained, 65 exact managed addresses including unchanged existing IDs, budget name/amount/period/tag filter/gross cost types/tags, four exact direct email subscriber configurations, zero budget actions; final Terraform no-op plan and same state after refresh. No test email, mailbox delivery, cost enforcement or historical attribution claim. Notification-only monitoring is free per [AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/); metered state/API activity and already running resources remain chargeable. USD 15 is a monthly warning, not increase in INR 2,000 lifetime allowance. Six new local tests; 334 local stage7 tests PASS; actual apply and live verification pending. Keep private approved-workload.tfvars.json for later use, do not commit.
+
+Owner command:
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-budget-apply.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage6-s3-workload-remediation-2squkvd_" \
+"$E/stage7-budget-plan-w3f8m7lw"
+```
+Prompt: APPLY-PROJECT1-BUDGET. If plan age exceeds 60 minutes, stop before apply and prepare new plan; if post-check fails, do not run apply again. 
