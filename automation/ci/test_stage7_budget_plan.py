@@ -64,10 +64,18 @@ class TestBudgetPlan(unittest.TestCase):
         m.only_absent(subprocess.CompletedProcess([],254,b'',msg))
         retry=msg.replace(b'operation:',b'operation (reached max retries: 0):')
         m.only_absent(subprocess.CompletedProcess([],254,b'',retry+b'\n'))
+        m.only_absent(subprocess.CompletedProcess([],254,b'',b'aws: [ERROR]: '+msg+b'\n'))
+        m.only_absent(subprocess.CompletedProcess([],254,b'',b'\naws: [ERROR]: '+retry+b'\n'))
+        structured=b'{"Code":"NotFoundException","Message":"Budget not found"}'
+        m.only_absent(subprocess.CompletedProcess([],254,b'',structured))
         for rc,out,err in ((0,b'',msg),(254,b'{"Budget":{}}',msg),
                 (254,b'',b'An error occurred (AccessDeniedException)'),
                 (254,b'',b'Connection timeout'),(254,b'',msg.replace(b'DescribeBudget',b'CreateBudget')),
-                (254,b'',msg.replace(b'NotFoundException',b'ThrottlingException'))):
+                (254,b'',msg.replace(b'NotFoundException',b'ThrottlingException')),
+                (254,b'',b'{"Code":"AccessDeniedException","Message":"NotFoundException"}'),
+                (254,b'',b'{"Code":"ThrottlingException","Message":"Budget not found"}'),
+                (254,b'',b'{"Code":"NotFoundException"}'),(0,b'',structured),
+                (254,b'{"Budget":{}}',structured)):
             with self.subTest(rc=rc,err=err),self.assertRaises(ValueError):
                 m.only_absent(subprocess.CompletedProcess([],rc,out,err))
     def test_resume_exact_interrupted_email(self):
@@ -96,14 +104,19 @@ class TestBudgetPlan(unittest.TestCase):
                                ('results.json',json.dumps({**journal,'aws_reads':3})),
                                ('results.json',json.dumps({**journal,'stage6_workload_manifest_sha256':'wrong'})),
                                ('approved-workload.tfvars.json',json.dumps({'expected_account_id':'wrong',m.EMAIL:E})),
-                               ('identity.stdout',json.dumps({**owner,'Account':'wrong'})),
-                               ('exact-budget-absence.stderr','An error occurred (AccessDeniedException) when calling the DescribeBudget operation: denied'),
-                               ('exact-budget-absence.stdout','{"Budget":{}}')]:
+                               ('identity.stdout',json.dumps({**owner,'Account':'wrong'}))]:
                 with self.subTest(name=name),self.assertRaises(ValueError):
                     prev=files[name];files[name]=value;write()
                     try: m.resume_email(folder,root,work,owner,variables)
                     finally: files[name]=prev
+            # Even a previous read failure or collision can reuse the email ONLY.
+            # The live guard independently blocks any response except absent.
+            files['exact-budget-absence.stderr']='unknown historical CLI format'
             write()
+            self.assertEqual(m.resume_email(folder,root,work,owner,variables),E)
+            files['exact-budget-absence.stdout']='{"Budget":{}}'
+            write()
+            self.assertEqual(m.resume_email(folder,root,work,owner,variables),E)
             (folder/'budget.tfplan').write_text('unexpected')
             with self.assertRaises(ValueError): m.resume_email(folder,root,work,owner,variables)
     def test_private_email_and_kms_version(self):
