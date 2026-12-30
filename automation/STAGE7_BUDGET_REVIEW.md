@@ -82,3 +82,19 @@ python3 -IB automation/verify/stage7-budget-plan.py \\
 "$E/stage6-s3-workload-remediation-2squkvd_"
 ```
 Prompt `PLAN-PROJECT1-BUDGET` after private recipient confirmation; do not share recipient, private plan or state.
+
+## 2026-12-30 IST — first budget pre-plan response parser correction
+
+Owner ran the guarded budget plan with privately confirmed recipient. Evidence `stage7-budget-plan-ha8dd5_y` stopped at exact candidate-name absence before Terraform plan. Owner's local sanitized diagnostic reports `NotFoundException`, no CLI argument error, no returned budget data and zero new AWS calls by the diagnostic. AWS [DescribeBudget API documentation](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_budgets_DescribeBudget.html) defines this service error as resource not found. No plan/apply or new budget evidenced; original private archive preserved. The original parser required a colon immediately after the operation name. The revised parser accepts the exact operation and exact NotFoundException with either the ordinary colon or AWS CLI's optional zero-retry annotation; nonzero live exit status and empty stdout required. Exact raw AWS error suffix was not shared, so actual owner-machine compatibility remains to be demonstrated. No other AWS error accepted. Optional third private archive argument allows reuse of the already-confirmed email only after checksum inventory, exact pre-plan journal (two reads, no apply/mutations), baseline digest, caller, missing response and exact approved variables match. Fresh exact scoped absence/identity checks and all original plan gates remain in force. Eleven targeted local unit tests (including new resume and negative cases), 326 local stage7 tests pass; no live plan, apply, new formal acceptance or Project 2 changes by this correction.
+
+Owner retry command:
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-budget-plan.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage6-s3-workload-remediation-2squkvd_" \
+"$E/stage7-budget-plan-ha8dd5_y"
+```
+Enter `PLAN-PROJECT1-BUDGET` when prompted; no repeat recipient input after successful archive validation. Live budget-only plan still pending.
