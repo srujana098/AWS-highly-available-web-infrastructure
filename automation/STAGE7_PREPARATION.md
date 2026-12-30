@@ -295,3 +295,8 @@ python3 -IB automation/verify/stage7-monitoring-plan.py \
 "$E/stage7-budget-final-review-z1s2a53f"
 ```
 Enter the same privately approved monitoring recipient (Enter only if reusing approved budget email); prompt PLAN-PROJECT1-MONITORING. Plan only, no manual apply. Send sanitized result and explicit renewed cost approval if accepted; then activate fresh time-limited apply authorization from the new successful evidence.
+
+
+## 2026-12-31 IST — fresh monitoring-only saved plan PASS
+
+Owner reported successful new guarded plan after expired prior authorization at fb0d876: private evidence `stage7-monitoring-plan-lebp34ta`, fresh explicit plan-only prompt supplied and private monitoring recipient confirmed. Four candidate absence checks PASS; exactly nine planned creates, 65 existing no-ops, zero planned updates/deletes/replacements; alarm actions disabled. Real new plan/refresh/state and up to seven exact metadata reads completed; no apply, notification, deployment or Project 2 access reported. Retain all historical and new private checksummed evidence; new original plan's 60-minute freshness applies, not historical replay. Prior expired paid approval stays expired. Updated INR 1,850 conservative estimate + INR 150 bounded test reserve, unchanged INR 2,000 lifetime cost allowance, maximum six-hour review window (no hard billing guarantee) requires explicit renewed owner approval before opening cost gate. Plan approval is not paid apply approval. No additional AWS calls or new formal signoffs by tracker update; cumulative 70/100, Stage 7 0/10.
