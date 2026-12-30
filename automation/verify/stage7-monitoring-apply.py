@@ -16,15 +16,16 @@ p,w,require=m.p,m.w,m.require
 APPROVAL='APPLY-PROJECT1-MONITORING'
 MAX_READS=8
 MAX_AGE=3600
-# Owner explicitly approved the six-hour bounded scenario on 2026-12-30 IST.
+# Owner explicitly renewed the six-hour bounded scenario on 2026-12-31 IST.
 # Original plan freshness remains independently required; this is not a hard billing cap.
 COST_AUTHORIZATION={
     'owner_approved':True,'limit_inr':2000,
-    'conservative_gross_inr':'1800','bounded_test_reserve_inr':'200',
-    'evidence_reference':'2026-12-30 owner Dec 1-30 Cost Explorer service breakdown; non-RDS proxy and uncertainty reserve',
-    'reviewed_at_utc':'2026-12-30T12:16:41+00:00',
-    'apply_authorized_until_utc':'2026-12-30T13:16:41+00:00',
-    'test_window_hours':6,'test_review_deadline_utc':'2026-12-30T18:16:41+00:00'
+    'conservative_gross_inr':'1850','bounded_test_reserve_inr':'150',
+    'evidence_reference':'2026-12-31 IST owner matched December MTD total 32.71 USD and RDS 17.19 USD; non-RDS planning proxy and uncertainty reserve',
+    'approved_plan_evidence':'stage7-monitoring-plan-lebp34ta',
+    'reviewed_at_utc':'2026-12-30T19:38:54+00:00',
+    'apply_authorized_until_utc':'2026-12-30T20:38:54+00:00',
+    'test_window_hours':6,'test_review_deadline_utc':'2026-12-31T01:38:54+00:00'
 }
 
 
@@ -38,7 +39,9 @@ def utc(value):
 def verify_cost_authorization(gate,now):
     require(isinstance(gate,dict),'Cost gate closed: current gross estimate, reserve and explicit owner approval required')
     require(gate.get('owner_approved') is True and gate.get('limit_inr')==2000
-        and isinstance(gate.get('evidence_reference'),str) and bool(gate['evidence_reference'].strip()),
+        and isinstance(gate.get('evidence_reference'),str) and bool(gate['evidence_reference'].strip())
+        and isinstance(gate.get('approved_plan_evidence'),str)
+        and re.fullmatch(r'stage7-monitoring-plan-[A-Za-z0-9_-]+',gate['approved_plan_evidence']) is not None,
         'Exact owner cost authorization or evidence missing')
     try:
         gross=Decimal(str(gate['conservative_gross_inr']))
@@ -172,6 +175,7 @@ def main():
     source_raw=(repo/m.SOURCE).read_bytes();src=json.loads(source_raw)
     folder,manifest,j,saved,original_saved,observed,inputs,expected,before,show=completed_plan(
         Path(sys.argv[3]),root,budget,baseline,base_inputs,state,head,backend_raw,key,account,owner,src,source_raw,now())
+    require(folder.name==COST_AUTHORIZATION['approved_plan_evidence'],'Cost authorization does not cover this exact plan evidence')
     env={k:v for k,v in os.environ.items() if not k.startswith(('TF_','TERRAFORM_','CHECKPOINT_','AWS_ENDPOINT_URL'))}
     env.update(AWS_REGION=p.REGION,AWS_DEFAULT_REGION=p.REGION,AWS_MAX_ATTEMPTS='1',AWS_PAGER='',AWS_CLI_AUTO_PROMPT='off',
         AWS_IGNORE_CONFIGURED_ENDPOINT_URLS='true',AWS_CLI_ERROR_FORMAT='json',TF_IN_AUTOMATION='1',CHECKPOINT_DISABLE='1')

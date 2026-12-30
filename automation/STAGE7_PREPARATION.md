@@ -300,3 +300,20 @@ Enter the same privately approved monitoring recipient (Enter only if reusing ap
 ## 2026-12-31 IST — fresh monitoring-only saved plan PASS
 
 Owner reported successful new guarded plan after expired prior authorization at fb0d876: private evidence `stage7-monitoring-plan-lebp34ta`, fresh explicit plan-only prompt supplied and private monitoring recipient confirmed. Four candidate absence checks PASS; exactly nine planned creates, 65 existing no-ops, zero planned updates/deletes/replacements; alarm actions disabled. Real new plan/refresh/state and up to seven exact metadata reads completed; no apply, notification, deployment or Project 2 access reported. Retain all historical and new private checksummed evidence; new original plan's 60-minute freshness applies, not historical replay. Prior expired paid approval stays expired. Updated INR 1,850 conservative estimate + INR 150 bounded test reserve, unchanged INR 2,000 lifetime cost allowance, maximum six-hour review window (no hard billing guarantee) requires explicit renewed owner approval before opening cost gate. Plan approval is not paid apply approval. No additional AWS calls or new formal signoffs by tracker update; cumulative 70/100, Stage 7 0/10.
+
+
+## 2026-12-31 IST — renewed owner-approved cost gate bound to fresh monitoring saved plan
+
+Owner explicitly replied "approve bro" after fresh actual plan PASS and updated INR 1,850 conservative incurred estimate + INR 150 testing reserve = existing INR 2,000 lifetime allowance. This is an illustrative planning estimate based on matched MTD USD 32.71 total minus USD 17.19 RDS proxy; billing lag, exchange, tax/refund treatment and running charges still uncertain, not a hard cap. No increase in budget, no other paid controls/Project 2 approved. Renewed authorization reviewed 2026-12-31 01:08:54 IST (2026-12-30 19:38:54 UTC); apply authorization expires 02:08:54 IST or earlier if original plan expires; six-hour maximum cost review deadline 07:08:54 IST (01:38:54 UTC). Existing and newly created resources remain chargeable until separately authorized changes stop them. The gate now explicitly binds to fresh verified plan `stage7-monitoring-plan-lebp34ta` and rejects other evidence. Original freshness, exact source/plan hash, no prior attempt, identity/absence/state/KMS and explicit apply confirmation remain in force. Six targeted tests, 355 available local Stage 7 tests PASS, current offline cost gate check PASS. No actual AWS calls, apply or post-apply verification by this update.
+
+Owner command (fresh saved plan only, expiry enforced):
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-apply.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-plan-lebp34ta"
+```
+Prompt APPLY-PROJECT1-MONITORING only when prompted. No manual apply, no rerun after any uncertain attempt. Preserve private evidence; actual SNS confirmation, live configuration, delivery, alarm enablement and final no-op proof remain future gates. Stage 7 remains 0/10 formal, cumulative 70/100.

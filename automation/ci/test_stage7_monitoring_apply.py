@@ -105,14 +105,14 @@ class TestMonitoringApply(unittest.TestCase):
 
     def test_cost_gate_valid_and_rejections(self):
         now=datetime.now(timezone.utc)
-        gate={'owner_approved':True,'limit_inr':2000,'evidence_reference':'fixture',
+        gate={'owner_approved':True,'limit_inr':2000,'evidence_reference':'fixture','approved_plan_evidence':'stage7-monitoring-plan-fixture',
             'conservative_gross_inr':'1300','bounded_test_reserve_inr':'400','reviewed_at_utc':now.isoformat(),
             'apply_authorized_until_utc':(now+timedelta(minutes=30)).isoformat(),
             'test_window_hours':6,'test_review_deadline_utc':(now+timedelta(hours=6)).isoformat()}
         self.assertEqual(tuple(map(str,a.verify_cost_authorization(gate,now))),('1300','400'))
         for key,val in [('owner_approved',False),('limit_inr',2500),('conservative_gross_inr','NaN'),
             ('conservative_gross_inr','1800'),('bounded_test_reserve_inr','0'),('bounded_test_reserve_inr','-1'),
-            ('evidence_reference',''),('apply_authorized_until_utc',(now-timedelta(seconds=1)).isoformat()),
+            ('evidence_reference',''),('approved_plan_evidence','wrong-folder'),('apply_authorized_until_utc',(now-timedelta(seconds=1)).isoformat()),
             ('apply_authorized_until_utc',(now+timedelta(hours=2)).isoformat()),
             ('test_window_hours',12),('test_review_deadline_utc',(now+timedelta(hours=7)).isoformat())]:
             with self.subTest(key=key,val=val),self.assertRaises(ValueError):
