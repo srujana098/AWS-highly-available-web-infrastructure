@@ -1162,3 +1162,26 @@ python3 -IB automation/verify/stage7-monitoring-enable-plan.py \
 ```
 
 Type `PLAN-PROJECT1-MONITORING-ENABLE` only at the script prompt. Return the sanitized terminal outcome, not private evidence contents. Do not apply the saved plan; subsequent activation requires a separately authorized workflow, including a reviewed source reconciliation and fresh cost/state gates.
+
+
+## 2026-12-31 IST — interrupted alarm enablement plan metadata review and exact replay
+
+Owner terminal at 823a583 reported the initial plan stopped on refresh drift and no apply. The completed private plan evidence `stage7-monitoring-enable-plan-blvx047_` was preserved. Local zero-AWS diagnostic showed all five drift rows had before values identical to canonical prior state: three exact stage7 alarm rows (only `ok_actions` and `insufficient_data_actions`, NULL to empty list); exact monitoring SNS topic (only policy string changed; policy content not disclosed); sole approved email subscription (`pending_confirmation`, true to false). Alarm actions remain disabled. Do not assume arbitrary policy changes are benign: accept the archived topic refresh only if its after-policy is canonically equal to the separately managed approved SNS policy and prior direct verified live policy. No SNS planned update is permitted. Only the exact known empty recovery-action representation may accompany each three flag-only planned updates; enforce 71 other no-ops and zero creates/deletes/replacements/moves/imports.
+
+Revised verifier rechecks the entire original sealed archive with exact original source, state and candidate hashes, original plan timestamp/cost window, exact owner-reported five drift rows, direct metadata responses, and all existing monitoring/delivery evidence. Replay the binary and canonical state with local pinned Terraform, then only two direct AWS reads (caller identity and exact state HEAD), one Terraform state pull. No plan, refresh, apply, notifications, alarm activation or Project 2 checks. No renewed cost review or reset reserve; existing 23:03:08 IST deadline and INR 2,200 allowance apply, metered reads may occur. Replay requires separate interactive read-only token; if archive or policy does not match, stop before AWS calls. 382 offline Stage 7 tests PASS (11 enablement plan/replay tests). Live binary/state verification pending; formal Stage 7 remains 0/10, cumulative 70/100.
+
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-enable-plan.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-apply-032k0vu9" \
+"$E/stage7-monitoring-live-review-897qu_c8" \
+"$E/stage7-monitoring-delivery-test-5d1agk08" \
+"$E/stage7-monitoring-delivery-receipt-iywq_xez" \
+"$E/stage7-monitoring-enable-plan-blvx047_"
+```
+
+Enter `VERIFY-PROJECT1-MONITORING-ENABLE-PLAN` only at the read-only prompt. Preserve both archives; no apply is authorized.

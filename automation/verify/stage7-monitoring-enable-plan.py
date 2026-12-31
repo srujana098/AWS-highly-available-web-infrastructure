@@ -19,6 +19,12 @@ d=importlib.util.module_from_spec(spec);spec.loader.exec_module(d)
 v,a,m,p,w,require=d.v,d.a,d.m,d.p,d.w,d.require
 ALARMS={x for x in m.NEW if x.startswith('aws_cloudwatch_metric_alarm.')}
 APPROVAL='PLAN-PROJECT1-MONITORING-ENABLE'
+REPLAY_APPROVAL='VERIFY-PROJECT1-MONITORING-ENABLE-PLAN'
+INTERRUPTED_SOURCE='823a5833143cf7f3c950e6af20e28b5cdd4008dd'
+INTERRUPTED_NAME='stage7-monitoring-enable-plan-blvx047_'
+TOPIC_ADDRESS='aws_sns_topic.stage7_alerts'
+POLICY_ADDRESS='aws_sns_topic_policy.stage7_alerts'
+EMPTY_ACTIONS={'ok_actions','insufficient_data_actions'}
 MAX_READS=9
 PLAN_AUTHORIZATION={
     'owner_approved':True,'scope':'three-project1-alarm-actions-plan-only','limit_inr':2200,
@@ -132,8 +138,8 @@ def verify_plan(plan,canonical,baseline,inputs,confirmed_sub,subscription_attrib
         and plan.get('variables')=={k:{'value':v} for k,v in inputs.items()},'Incomplete or unexpected private-input plan')
     original=state_values(canonical)
     require(set(original)==set(w.managed(baseline))|m.NEW,'State inventory differs from reviewed baseline')
-    # Only the known budget NULL/empty representation and exact confirmed
-    # subscription metadata may be refreshed. No physical resource drift is waived.
+    # Only reviewed metadata representations, exact separately managed topic
+    # policy and subscription confirmation are accepted. No physical drift is waived.
     refreshed=deepcopy(original);seen=set()
     for row in plan.get('resource_drift',[]):
         address=row['address'];c=row['change'];before=c['before'];after=c['after']
@@ -146,6 +152,19 @@ def verify_plan(plan,canonical,baseline,inputs,confirmed_sub,subscription_attrib
             require(bool(delta) and delta<={'metrics','tags'}
                 and all(before.get(k) is None and after.get(k)==({'metrics':[],'tags':{}}[k]) for k in delta),
                 'Budget drift exceeds reviewed NULL/empty representation')
+        elif address in ALARMS:
+            require(bool(delta) and delta<=EMPTY_ACTIONS
+                and all(k in before and k in after and before[k] is None and after[k]==[] for k in delta)
+                and before.get('actions_enabled') is False and after.get('actions_enabled') is False,
+                'Alarm refresh exceeds reviewed NULL/empty recovery-action representation: '+address)
+        elif address==TOPIC_ADDRESS:
+            # AWS topic creation and separately managed policy attachment can
+            # leave the topic state with its old policy string. The direct
+            # topic read must already match the independently approved policy
+            # resource. Accept the refresh only if it reconciles to that exact
+            # policy, and never accept a planned SNS update.
+            require(delta=={'policy'},'Topic refresh changed more than policy metadata')
+            v.verify_policy(after['policy'],original[POLICY_ADDRESS]['policy'])
         elif address=='aws_sns_topic_subscription.stage7_email':
             require(bool(delta) and delta<={'pending_confirmation','confirmation_was_authenticated'}
                 and before.get('arn')==after.get('arn')==confirmed_sub
@@ -164,9 +183,16 @@ def verify_plan(plan,canonical,baseline,inputs,confirmed_sub,subscription_attrib
         require(not c.get('replace_paths') and not c.get('importing') and not any_unknown(c.get('after_unknown'))
             and c['before']==refreshed[addr] and isinstance(c['after'],dict),'Unverified plan attributes: '+addr)
         if addr in ALARMS:
+            delta=changed(c['before'],c['after'])
+            # Optional empty recovery-action sets can serialize as NULL or
+            # empty list in a provider plan. Neither contains an action.
             require(c['actions']==['update'] and c['before']['actions_enabled'] is False
-                and c['after']['actions_enabled'] is True and changed(c['before'],c['after'])=={'actions_enabled'},
-                'Only alarm actions_enabled false-to-true is permitted: '+addr)
+                and c['after']['actions_enabled'] is True and 'actions_enabled' in delta
+                and delta<={'actions_enabled'}|EMPTY_ACTIONS
+                and all(k in c['before'] and k in c['after']
+                    and (c['before'][k] is None or c['before'][k]==[])
+                    and (c['after'][k] is None or c['after'][k]==[]) for k in delta-{'actions_enabled'}),
+                'Only alarm actions_enabled false-to-true and known empty recovery-action representation are permitted: '+addr)
         else:
             require(c['actions']==['no-op'] and c['before']==c['after'],'Existing resource would change: '+addr)
     require(all(x['change']['actions'] in (['no-op'],['read']) for x in plan['resource_changes'] if x['mode']!='managed')
@@ -175,8 +201,80 @@ def verify_plan(plan,canonical,baseline,inputs,confirmed_sub,subscription_attrib
     return sorted(seen)
 
 
+def read_interrupted(folder,root,archives,source_hashes,candidate,backend_raw,baseline,inputs,post,latest,key,
+        account,owner,archived_sub,applied,live,cost):
+    """Review the exact stopped saved plan from the owner's supplied evidence."""
+    folder=p.m.scope.checked_folder(folder,root,'stage7-monitoring-enable-plan-')
+    require(folder.name==INTERRUPTED_NAME,'Unexpected interrupted enablement plan archive')
+    manifest=p.m.native.complete_manifest(folder)
+    labels=('version','workspace','validate','identity','state-head-before','state-before','state-show','alarms',
+        'key-alias','key-policy','topic','subscriptions','subscription','plan','show')
+    common={'approved-workload.tfvars.json','terraform-cli.tfrc','candidate-monitoring.tf.json','alarm-enablement.tfplan','results.json'}
+    require(set(manifest)==common|{label+suffix for label in labels for suffix in ('.stdout','.stderr')},
+        'Interrupted enablement plan inventory differs')
+    j=json.loads((folder/'results.json').read_text())
+    require(j.get('source_commit')==INTERRUPTED_SOURCE and j.get('tracked_source_hashes')==source_hashes
+        and j.get('candidate_sha256')==p.digest(candidate)==manifest['candidate-monitoring.tf.json']
+        and (folder/'candidate-monitoring.tf.json').read_bytes()==candidate
+        and j.get('backend_sha256')==p.digest(backend_raw)
+        and j.get('archives')=={f.name:p.digest((f/'checksums.txt').read_bytes()) for f,_ in archives}
+        and j.get('plan_cost_authorization')==PLAN_AUTHORIZATION
+        and j.get('aws_reads')==8 and j.get('publish_calls')==0
+        and all(j.get(k) is False for k in ('plan_verified','apply_attempted','alarm_actions_enabled',
+            'cloudwatch_delivery_verified','formal_acceptance','aws_mutations','state_unchanged_verified'))
+        and json.loads((folder/'approved-workload.tfvars.json').read_text())==inputs
+        and (folder/'terraform-cli.tfrc').read_text()=='disable_checkpoint = true\n',
+        'Interrupted enablement journal/source/input differs')
+    read=lambda label:v.read_json(folder,label)
+    version=read('version')
+    require(re.fullmatch(r'1\.17\.(?:[2-9]|[1-9][0-9]+)',version['terraform_version'])
+        and version['provider_selections']['registry.terraform.io/hashicorp/aws']=='6.75.0'
+        and (folder/'workspace.stdout').read_bytes().strip()==b'default','Archived tools/workspace differ')
+    valid=read('validate')
+    require(valid.get('valid') is True and valid.get('error_count')==valid.get('warning_count')==0,'Archived candidate validation differs')
+    ident=read('identity')
+    require(ident['Account']==account and ident['Arn']==owner['Arn'],'Archived operator differs')
+    p.verify_head(latest,read('state-head-before'),key)
+    before=read('state-before');p.verify_state_same(post,before)
+    canonical=read('state-show')
+    rows=w.state_rows(post);topic=rows[TOPIC_ADDRESS]['arn']
+    require(set(state_values(canonical))==set(rows),'Archived canonical state inventory differs')
+    v.verify_alarms(read('alarms'),rows,account,topic)
+    v.verify_key(read('key-alias'),rows,account)
+    v.verify_policy(read('key-policy')['Policy'],rows['aws_kms_key.stage7_alerts']['policy'])
+    response=read('topic')
+    v.verify_topic(response,rows,account,topic)
+    # Also bind the exact live policy to the canonical separately managed policy
+    # used by the plan verifier, not just the raw state.
+    v.verify_policy(response['Attributes']['Policy'],state_values(canonical)[POLICY_ADDRESS]['policy'])
+    email=inputs[m.EMAIL]
+    sub=v.verify_subscription(read('subscriptions'),topic,email,account,response['Attributes'])
+    require(sub==archived_sub,'Archived confirmed subscriber differs')
+    attrs=read('subscription')
+    v.verify_subscription_attributes(attrs,sub,topic,email,account)
+    show=read('show');saved=folder/'alarm-enablement.tfplan'
+    require(saved.stat().st_size>0,'Empty interrupted plan')
+    stamp=a.utc(j['observed_at_utc'])
+    deadline(PLAN_AUTHORIZATION,stamp,applied.name,live.name,cost)
+    plan_stamp=a.utc(show['timestamp'])
+    require(plan_stamp<=stamp,'Saved plan chronology differs')
+    deadline(PLAN_AUTHORIZATION,plan_stamp,applied.name,live.name,cost)
+    a.fresh(saved,show,stamp.isoformat(),datetime.now(timezone.utc))
+    drift=verify_plan(show,canonical,baseline,inputs,sub,attrs['Attributes'])
+    # Bind to the shapes reported by the owner; no unspecified drift exception.
+    require(set(drift)==ALARMS|{TOPIC_ADDRESS,'aws_sns_topic_subscription.stage7_email'}
+        and all(changed(r['change']['before'],r['change']['after'])==
+            (EMPTY_ACTIONS if r['address'] in ALARMS else
+            {'policy'} if r['address']==TOPIC_ADDRESS else {'pending_confirmation'})
+            for r in show.get('resource_drift',[])),
+        'Interrupted archive does not match the five reported metadata differences')
+    return folder,manifest,before,canonical,show,sub,attrs['Attributes'],drift,plan_stamp
+
+
+
 def main():
-    require(len(sys.argv)==7,'Usage: stage7-monitoring-enable-plan.py STAGE6 BUDGET APPLY LIVE DELIVERY RECEIPT')
+    require(len(sys.argv) in (7,8),'Usage: stage7-monitoring-enable-plan.py STAGE6 BUDGET APPLY LIVE DELIVERY RECEIPT [INTERRUPTED_PLAN]')
+    replay=len(sys.argv)==8
     now=lambda:datetime.now(timezone.utc)
     root=Path.home()/'.local/share/project1-security'
     budget,bm,baseline,base_inputs,state,head,backend_raw,bucket,key,account,owner=m.read_final(Path(sys.argv[1]),Path(sys.argv[2]),root)
@@ -188,7 +286,7 @@ def main():
     delivery,dm,receipt,rm=archive_delivery(Path(sys.argv[5]),Path(sys.argv[6]),root,applied,live,post,latest,key,account,owner,inputs,archived_sub,cost)
     gate=PLAN_AUTHORIZATION
     def check(*,plan=False):return deadline(gate,now(),applied.name,live.name,cost,plan=plan)
-    gross,reserve=check(plan=True)
+    gross,reserve=check(plan=not replay)
     rows=w.state_rows(post);topic=rows['aws_sns_topic.stage7_alerts']['arn'];kid=rows['aws_kms_key.stage7_alerts']['key_id']
     env={k:x for k,x in os.environ.items() if not k.startswith(('TF_','TERRAFORM_','CHECKPOINT_','AWS_ENDPOINT_URL'))}
     env.update(AWS_REGION=p.REGION,AWS_DEFAULT_REGION=p.REGION,AWS_MAX_ATTEMPTS='1',AWS_PAGER='',AWS_CLI_AUTO_PROMPT='off',
@@ -214,26 +312,41 @@ def main():
             'Expected initialized flat default-workspace provider installation')
         return {x:p.digest((tf/x).read_bytes()) for x in actual}
     source_hashes=guard();candidate=candidate_source(source_raw)
+    archives=((budget,bm),(applied,am),(live,lm),(delivery,dm),(receipt,rm))
     require(sys.stdin.isatty(),'Use your own interactive terminal')
-    print('Plan ONLY: exactly three existing Project 1 alarm action flags false -> true; 71 unchanged.')
-    print('Private candidate, tracked workload stays disabled. No apply, activation, notification, deployment or Project 2.')
-    print('Up to nine exact metadata reads; Terraform refresh, two state pulls and temporary backend lock. No infrastructure writes.')
+    if replay:
+        original,om,archived_before,archived_canonical,archived_show,sub,attrs,archived_drift,plan_stamp=read_interrupted(
+            Path(sys.argv[7]),root,archives,source_hashes,candidate,backend_raw,baseline,inputs,post,latest,key,
+            account,owner,archived_sub,applied,live,cost)
+        print('Archived plan contents PASS: 3 flag updates, 71 no-ops; five exact metadata refreshes.')
+        print('SNS refreshed policy matches previously verified live policy and independently managed policy resource.')
+        print('Reuse saved plan: local binary redecode, caller identity, state pull and exact state HEAD only. No new plan, refresh or apply.')
+        approval=REPLAY_APPROVAL
+    else:
+        print('Plan ONLY: exactly three existing Project 1 alarm action flags false -> true; 71 unchanged.')
+        print('Private candidate, tracked workload stays disabled. No apply, activation, notification, deployment or Project 2.')
+        print('Up to nine exact metadata reads; Terraform refresh, two state pulls and temporary backend lock. No infrastructure writes.')
+        approval=APPROVAL
     print('Shared INR 2200 review: gross',gross,'plus combined reserve',reserve,'(not a new reserve). Requests and running workload may be metered.')
     print('Review expires',gate['review_deadline_utc'],'UTC. Estimate, not a hard cap.')
-    require(input('Type '+APPROVAL+' to approve plan only: ').strip()==APPROVAL,'Owner declined plan only')
-    check(plan=True);guard()
+    require(input('Type '+approval+' to approve plan-only verification: ').strip()==approval,'Owner declined plan-only verification')
+    check(plan=not replay);guard()
     os.umask(0o077);out=Path(tempfile.mkdtemp(prefix='stage7-monitoring-enable-plan-',dir=root))
     print('Private plan evidence directory:',out,flush=True)
     varfile=out/'approved-workload.tfvars.json';varfile.write_text(json.dumps(inputs,indent=2)+'\n')
     cli=out/'terraform-cli.tfrc';cli.write_text('disable_checkpoint = true\n');env['TF_CLI_CONFIG_FILE']=str(cli)
     (out/'candidate-monitoring.tf.json').write_bytes(candidate)
     saved=out/'alarm-enablement.tfplan';calls=0
-    archives=((budget,bm),(applied,am),(live,lm),(delivery,dm),(receipt,rm))
     report={'source_commit':git('rev-parse','HEAD'),'tracked_source_hashes':source_hashes,
         'candidate_sha256':p.digest(candidate),'backend_sha256':p.digest(backend_raw),'plan_cost_authorization':gate,
         'archives':{folder.name:p.digest((folder/'checksums.txt').read_bytes()) for folder,_ in archives},
         'plan_verified':False,'apply_attempted':False,'alarm_actions_enabled':False,'cloudwatch_delivery_verified':False,
         'formal_acceptance':False,'aws_mutations':False,'state_unchanged_verified':False,'publish_calls':0}
+    if replay:
+        saved.write_bytes((original/saved.name).read_bytes())
+        require(p.digest(saved.read_bytes())==om[saved.name],'Copied saved plan differs')
+        report.update(replayed_archive=original.name,replayed_archive_manifest_sha256=p.digest((original/'checksums.txt').read_bytes()),
+            archived_aws_reads=8,original_plan_time_utc=plan_stamp.isoformat())
     def call(label,args,timeout=60,code=0):
         check()
         r=subprocess.run(args,cwd=repo,env=env,capture_output=True,timeout=timeout)
@@ -243,7 +356,8 @@ def main():
     def aws(label,service,op,*args):
         nonlocal calls
         calls+=1
-        require(calls<=MAX_READS and (service,op) in d.OPERATIONS,'Unexpected AWS operation')
+        require(calls<=(2 if replay else MAX_READS) and (service,op) in d.OPERATIONS
+            and (not replay or (service,op) in {('sts','get-caller-identity'),('s3api','head-object')}),'Unexpected AWS operation')
         return json.loads(call(label,['aws',service,op,*args,'--region',p.REGION,'--output','json','--no-cli-pager','--no-paginate',
             '--color','off','--cli-connect-timeout','10','--cli-read-timeout','20']))
     def h(label):return aws(label,'s3api','head-object','--bucket',bucket,'--key',p.STATE_PATH,'--expected-bucket-owner',account)
@@ -260,7 +374,7 @@ def main():
                     and (data/'terraform.tfstate').read_bytes()==backend_raw
                     and (data/'providers').resolve()==(tf/'.terraform/providers').resolve(),'Candidate or source changed')
             def terraform(label,args,timeout=120,code=0):
-                require(args[0] in ('version','workspace','validate','state','plan','show')
+                require(args[0] in (('version','workspace','state','show') if replay else ('version','workspace','validate','state','plan','show'))
                     and (args[0]!='state' or args==['state','pull'])
                     and (args[0]!='workspace' or args==['workspace','show']),'Unexpected Terraform operation')
                 return call(label,['terraform','-chdir='+str(work),*args],timeout,code)
@@ -269,32 +383,49 @@ def main():
             require(re.fullmatch(r'1\.17\.(?:[2-9]|[1-9][0-9]+)',version['terraform_version'])
                 and version['provider_selections']['registry.terraform.io/hashicorp/aws']=='6.75.0'
                 and terraform('workspace',['workspace','show']).strip()==b'default','Pinned tools or workspace differ')
-            valid=json.loads(terraform('validate',['validate','-json']))
-            require(valid.get('valid') is True and valid.get('error_count')==valid.get('warning_count')==0,'Candidate validation failed or warned')
-            ident=aws('identity','sts','get-caller-identity')
-            require(ident['Account']==account and ident['Arn']==owner['Arn'],'Operator differs')
-            p.verify_head(latest,h('state-head-before'),key)
-            before=json.loads(terraform('state-before',['state','pull']));p.verify_state_same(post,before)
-            canonical=json.loads(terraform('state-show',['show','-json',str(out/'state-before.stdout')]))
-            require(set(state_values(canonical))==set(rows),'Canonical state resources differ')
-            v.verify_alarms(aws('alarms','cloudwatch','describe-alarms','--alarm-names',*m.m.alerts.ALARM_NAMES,
-                '--alarm-types','MetricAlarm','CompositeAlarm'),rows,account,topic)
-            v.verify_key(aws('key-alias','kms','describe-key','--key-id',m.ALIAS),rows,account)
-            v.verify_policy(aws('key-policy','kms','get-key-policy','--key-id',kid,'--policy-name','default')['Policy'],rows['aws_kms_key.stage7_alerts']['policy'])
-            response=aws('topic','sns','get-topic-attributes','--topic-arn',topic);v.verify_topic(response,rows,account,topic)
-            email=inputs[m.EMAIL];sub=v.verify_subscription(aws('subscriptions','sns','list-subscriptions-by-topic','--topic-arn',topic),topic,email,account,response['Attributes'])
-            require(sub==archived_sub,'Confirmed subscription identity changed')
-            attrs=aws('subscription','sns','get-subscription-attributes','--subscription-arn',sub)
-            v.verify_subscription_attributes(attrs,sub,topic,email,account)
-            candidate_guard();check(plan=True)
-            terraform('plan',['plan','-input=false','-no-color','-refresh=true','-lock-timeout=60s','-detailed-exitcode',
-                '-var-file='+str(varfile),'-out='+str(saved)],360,2)
-            show=json.loads(terraform('show',['show','-json',str(saved)]))
-            drift=verify_plan(show,canonical,baseline,inputs,sub,attrs['Attributes'])
+            if replay:
+                archived_version=v.read_json(original,'version')
+                require(version['terraform_version']==archived_version['terraform_version']
+                    and version['provider_selections']==archived_version['provider_selections'],'Replay tool versions differ')
+                canonical=json.loads(terraform('state-show',['show','-json',str(original/'state-before.stdout')]))
+                require(canonical==archived_canonical,'Archived canonical state redecode differs')
+                show=json.loads(terraform('show',['show','-json',str(saved)]))
+                require(show==archived_show,'Saved plan binary redecode differs')
+                drift=verify_plan(show,canonical,baseline,inputs,sub,attrs)
+                require(drift==archived_drift,'Replayed plan review differs')
+                a.fresh(original/saved.name,show,plan_stamp.isoformat(),now())
+                ident=aws('identity','sts','get-caller-identity')
+                require(ident['Account']==account and ident['Arn']==owner['Arn'],'Operator differs')
+                before=archived_before
+            else:
+                valid=json.loads(terraform('validate',['validate','-json']))
+                require(valid.get('valid') is True and valid.get('error_count')==valid.get('warning_count')==0,'Candidate validation failed or warned')
+                ident=aws('identity','sts','get-caller-identity')
+                require(ident['Account']==account and ident['Arn']==owner['Arn'],'Operator differs')
+                p.verify_head(latest,h('state-head-before'),key)
+                before=json.loads(terraform('state-before',['state','pull']));p.verify_state_same(post,before)
+                canonical=json.loads(terraform('state-show',['show','-json',str(out/'state-before.stdout')]))
+                require(set(state_values(canonical))==set(rows),'Canonical state resources differ')
+                v.verify_alarms(aws('alarms','cloudwatch','describe-alarms','--alarm-names',*m.m.alerts.ALARM_NAMES,
+                    '--alarm-types','MetricAlarm','CompositeAlarm'),rows,account,topic)
+                v.verify_key(aws('key-alias','kms','describe-key','--key-id',m.ALIAS),rows,account)
+                v.verify_policy(aws('key-policy','kms','get-key-policy','--key-id',kid,'--policy-name','default')['Policy'],rows['aws_kms_key.stage7_alerts']['policy'])
+                response=aws('topic','sns','get-topic-attributes','--topic-arn',topic);v.verify_topic(response,rows,account,topic)
+                v.verify_policy(response['Attributes']['Policy'],state_values(canonical)[POLICY_ADDRESS]['policy'])
+                email=inputs[m.EMAIL];sub=v.verify_subscription(aws('subscriptions','sns','list-subscriptions-by-topic','--topic-arn',topic),topic,email,account,response['Attributes'])
+                require(sub==archived_sub,'Confirmed subscription identity changed')
+                attrs=aws('subscription','sns','get-subscription-attributes','--subscription-arn',sub)
+                v.verify_subscription_attributes(attrs,sub,topic,email,account)
+                candidate_guard();check(plan=True)
+                terraform('plan',['plan','-input=false','-no-color','-refresh=true','-lock-timeout=60s','-detailed-exitcode',
+                    '-var-file='+str(varfile),'-out='+str(saved)],360,2)
+                show=json.loads(terraform('show',['show','-json',str(saved)]))
+                drift=verify_plan(show,canonical,baseline,inputs,sub,attrs['Attributes'])
             p.verify_state_same(before,json.loads(terraform('state-after',['state','pull'])))
             p.verify_head(latest,h('state-head-after'),key)
             candidate_guard()
             require(all(p.m.native.complete_manifest(folder)==manifest for folder,manifest in archives),'Archived evidence changed')
+            if replay:require(p.m.native.complete_manifest(original)==om,'Interrupted archive changed')
             check()
             report.update(plan_verified=True,state_unchanged_verified=True,plan_sha256=p.digest(saved.read_bytes()),
                 state_lineage=before['lineage'],state_serial=before['serial'],update_count=3,existing_noops=71,
