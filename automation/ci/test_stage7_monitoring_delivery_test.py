@@ -1,4 +1,5 @@
 import copy
+from datetime import timedelta
 from pathlib import Path
 import importlib.util
 import json
@@ -15,6 +16,47 @@ m,p,w=d.m,d.p,d.w
 ID='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
 
 class TestDelivery(unittest.TestCase):
+    def test_delivery_renewal_preserves_historical_apply(self):
+        gate=d.DELIVERY_COST_AUTHORIZATION
+        old=d.a.COST_AUTHORIZATION
+        now=d.a.utc(gate['reviewed_at_utc'])+timedelta(minutes=5)
+        self.assertEqual(old['limit_inr'],2000)
+        with self.assertRaises(ValueError):
+            d.v.deadline(old,now)
+        gross,reserve=d.verify_delivery_authorization(gate,now,gate['approved_apply_evidence'],
+            gate['approved_live_evidence'],old,publish=True)
+        self.assertEqual(str(gross),'2040')
+        self.assertEqual(str(reserve),'150')
+        self.assertEqual(gate['limit_inr'],2200)
+
+    def test_renewal_cost_scope_and_evidence_fail_closed(self):
+        gate=d.DELIVERY_COST_AUTHORIZATION
+        now=d.a.utc(gate['reviewed_at_utc'])+timedelta(minutes=5)
+        apply=gate['approved_apply_evidence'];live=gate['approved_live_evidence'];old=d.a.COST_AUTHORIZATION
+        for k,x in [('owner_approved',False),('scope','apply'),('limit_inr',2500),
+            ('project1_tagged_usd','12'),('all_untagged_usd','0'),('planning_inr_per_usd','90'),
+            ('currency_tax_uncertainty_multiplier','1'),('conservative_gross_inr','2000'),
+            ('conservative_gross_inr','2100'),('bounded_test_reserve_inr','0'),
+            ('bounded_test_reserve_inr','200'),('conservative_gross_inr','NaN'),('evidence_reference','')]:
+            with self.subTest(k=k,x=x),self.assertRaises(ValueError):
+                d.verify_delivery_authorization({**gate,k:x},now,apply,live,old)
+        for bad_args in ((apply+'-other',live,old),(apply,live+'-other',old),(apply,live,{**old,'limit_inr':2200})):
+            with self.assertRaises(ValueError):
+                d.verify_delivery_authorization(gate,now,*bad_args)
+
+    def test_cost_window_and_publish_margin(self):
+        gate=d.DELIVERY_COST_AUTHORIZATION
+        reviewed=d.a.utc(gate['reviewed_at_utc']);expires=d.a.utc(gate['test_review_deadline_utc'])
+        args=(gate['approved_apply_evidence'],gate['approved_live_evidence'],d.a.COST_AUTHORIZATION)
+        for t in (reviewed-timedelta(seconds=1),expires+timedelta(seconds=1)):
+            with self.assertRaises(ValueError):
+                d.verify_delivery_authorization(gate,t,*args)
+        d.verify_delivery_authorization(gate,expires-timedelta(seconds=60),*args)
+        with self.assertRaises(ValueError):
+            d.verify_delivery_authorization(gate,expires-timedelta(seconds=60),*args,publish=True)
+        with self.assertRaises(ValueError):
+            d.verify_delivery_authorization({**gate,'test_review_deadline_utc':(expires+timedelta(seconds=1)).isoformat()},reviewed,*args)
+
     def test_code_exact(self):
         code='1234567890abcdef';digest=p.digest(code.encode())
         self.assertTrue(d.match_code(code,digest))

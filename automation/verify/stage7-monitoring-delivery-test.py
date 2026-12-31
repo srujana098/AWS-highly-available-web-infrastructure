@@ -2,6 +2,7 @@
 A successful publish is not proof of receipt. Confirm using the emailed code locally.
 """
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 import getpass
 import importlib.util
 import json
@@ -26,6 +27,45 @@ OPERATIONS={('sts','get-caller-identity'),('s3api','head-object'),('cloudwatch',
 UUID=r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 PUBLISH_LABELS=('identity','state-head-before','state','alarms','topic','subscriptions','subscription',
     'key-alias','key-policy','publish','state-head-after')
+
+# Delivery-only renewal after the owner reviewed December 2026 Cost Explorer
+# Project-tag totals (credits excluded) and explicitly raised the allowance.
+# Do NOT modify the archived apply authorization or extend any apply rights.
+DELIVERY_COST_AUTHORIZATION={
+    'owner_approved':True,'scope':'one-direct-project1-sns-delivery-test',
+    'limit_inr':2200,'conservative_gross_inr':'2040','bounded_test_reserve_inr':'150',
+    'project1_tagged_usd':'13.94','all_untagged_usd':'3.33',
+    'planning_inr_per_usd':'100','currency_tax_uncertainty_multiplier':'1.18',
+    'evidence_reference':'Owner-supplied December 2026 Project tag report; credits excluded; all untagged charges conservatively assigned to Project 1; explicit INR 2200 approval',
+    'approved_apply_evidence':'stage7-monitoring-apply-032k0vu9',
+    'approved_live_evidence':'stage7-monitoring-live-review-897qu_c8',
+    'reviewed_at_utc':'2026-12-31T16:33:08+00:00','test_review_deadline_utc':'2026-12-31T17:33:08+00:00'
+}
+
+
+def verify_delivery_authorization(gate,now,apply_name,live_name,historical_cost,*,publish=False):
+    require(isinstance(gate,dict) and gate.get('owner_approved') is True
+        and gate.get('scope')=='one-direct-project1-sns-delivery-test' and gate.get('limit_inr')==2200
+        and gate.get('approved_apply_evidence')==apply_name and gate.get('approved_live_evidence')==live_name
+        and apply_name=='stage7-monitoring-apply-032k0vu9' and live_name=='stage7-monitoring-live-review-897qu_c8'
+        and isinstance(gate.get('evidence_reference'),str) and bool(gate['evidence_reference'].strip())
+        and historical_cost==a.COST_AUTHORIZATION,'Delivery-only owner approval or exact archive identity differs')
+    try:
+        tagged,untagged,fx,mult,gross,reserve=(Decimal(str(gate[k])) for k in (
+            'project1_tagged_usd','all_untagged_usd','planning_inr_per_usd','currency_tax_uncertainty_multiplier',
+            'conservative_gross_inr','bounded_test_reserve_inr'))
+    except (InvalidOperation,TypeError,ValueError,KeyError):
+        raise ValueError('Delivery cost review unavailable')
+    require(all(x.is_finite() for x in (tagged,untagged,fx,mult,gross,reserve))
+        and tagged==Decimal('13.94') and untagged==Decimal('3.33')
+        and fx>=100 and mult>=Decimal('1.18') and gross>=(tagged+untagged)*fx*mult
+        and reserve>=150 and gross+reserve<=Decimal('2200'),'Delivery cost estimate exceeds approval or omits conservative reserve')
+    reviewed,expires=a.utc(gate['reviewed_at_utc']),a.utc(gate['test_review_deadline_utc'])
+    require(reviewed<=now<=expires and 0<(expires-reviewed).total_seconds()<=3600,
+        'Renewed delivery cost window expired or invalid; obtain renewed cost review before AWS reads')
+    if publish:
+        require((expires-now).total_seconds()>=180,'Less than three minutes remain for publish and final state check; no publish')
+    return gross,reserve
 
 
 def seal(folder,report):
@@ -140,9 +180,14 @@ def main():
     source_raw=(repo/m.SOURCE).read_bytes()
     applied,am,pj,inputs,expected,post,latest,cost=v.archived_apply(Path(sys.argv[3]),root,budget,baseline,base_inputs,state,head,
         backend_raw,key,account,owner,source_raw)
-    v.deadline(cost,now())
     rows=w.state_rows(post);topic=rows['aws_sns_topic.stage7_alerts']['arn'];kid=rows['aws_kms_key.stage7_alerts']['key_id'];email=inputs[m.EMAIL]
     live,lm,archived_sub=verify_live_archive(Path(sys.argv[4]),root,applied,post,latest,account,owner,key,email)
+    # The original approved apply remains historical evidence only. New authorization
+    # is bound to this exact completed apply/live review, not a new apply or plan.
+    gate=DELIVERY_COST_AUTHORIZATION
+    def deadline(*,publish=False):
+        return verify_delivery_authorization(gate,now(),applied.name,live.name,cost,publish=publish)
+    gross,reserve=deadline()
     env={k:x for k,x in os.environ.items() if not k.startswith(('TF_','TERRAFORM_','CHECKPOINT_','AWS_ENDPOINT_URL'))}
     env.update(AWS_REGION=p.REGION,AWS_DEFAULT_REGION=p.REGION,AWS_MAX_ATTEMPTS='1',AWS_PAGER='',AWS_CLI_AUTO_PROMPT='off',
         AWS_IGNORE_CONFIGURED_ENDPOINT_URLS='true',AWS_CLI_ERROR_FORMAT='json',TF_IN_AUTOMATION='1',CHECKPOINT_DISABLE='1')
@@ -165,14 +210,17 @@ def main():
     require(sys.stdin.isatty(),'Use your own interactive terminal')
     print('One direct SNS test email to the sole privately approved confirmed Project 1 subscriber.')
     print('Up to 9 exact metadata reads, one SNS publish plus possible KMS usage, and one Terraform state pull. No alarm enablement, alarm state change, plan, apply or Project 2.')
-    print('Requests may be metered; review costs by',cost['test_review_deadline_utc'],'UTC. INR 2000 is an estimate/allowance, not a hard cap.')
+    print('Renewed delivery-only cost review: conservative gross INR',gross,'plus reserve INR',reserve,'within INR 2200; includes all untagged charges.')
+    print('Requests may be metered; review costs by',gate['test_review_deadline_utc'],'UTC. INR 2200 is an estimate/allowance, not a hard cap.')
+    print('Original apply approval remains historical and unchanged; no new infrastructure or AWS Budget change.')
     require(input('Type '+APPROVAL+' to authorize one test email: ').strip()==APPROVAL,'Owner declined single publish')
-    v.deadline(cost,now());require_no_attempt(root)
+    deadline();require_no_attempt(root)
     os.umask(0o077);out=Path(tempfile.mkdtemp(prefix='stage7-monitoring-delivery-test-',dir=root))
     print('Private delivery evidence directory:',out,flush=True)
     cli=out/'terraform-cli.tfrc';cli.write_text('disable_checkpoint = true\n');env['TF_CLI_CONFIG_FILE']=str(cli)
     report={'live_evidence':live.name,'live_manifest_sha256':p.digest((live/'checksums.txt').read_bytes()),
         'apply_evidence':applied.name,'apply_manifest_sha256':p.digest((applied/'checksums.txt').read_bytes()),
+        'delivery_cost_authorization':gate,'historical_apply_cost_authorization':cost,
         'subject':SUBJECT,'publish_attempted':False,'publish_accepted':False,'state_unchanged_verified':False,
         'email_delivery_verified':False,'cloudwatch_delivery_verified':False,'alarm_actions_enabled':False,'formal_acceptance':False,
         'publish_calls':0}
@@ -186,7 +234,7 @@ def main():
     flags=['--region',p.REGION,'--output','json','--no-cli-pager','--no-paginate','--color','off','--cli-connect-timeout','10','--cli-read-timeout','20']
     def aws(label,service,op,*args):
         nonlocal calls
-        v.deadline(cost,now());calls+=1
+        deadline();calls+=1
         require(calls<=MAX_READS and (service,op) in OPERATIONS,'Unexpected AWS operation')
         return json.loads(call(label,['aws',service,op,*args,*flags]))
     def h(label):
@@ -195,6 +243,7 @@ def main():
         identity=aws('identity','sts','get-caller-identity')
         require(identity['Account']==account and identity['Arn']==owner['Arn'],'Current operator differs')
         p.verify_head(latest,h('state-head-before'),key)
+        deadline()
         p.verify_state_same(post,json.loads(call('state',['terraform','-chdir='+str(tf),'state','pull'],120)))
         v.verify_alarms(aws('alarms','cloudwatch','describe-alarms','--alarm-names',*m.m.alerts.ALARM_NAMES,
             '--alarm-types','MetricAlarm','CompositeAlarm'),rows,account,topic)
@@ -208,7 +257,7 @@ def main():
         guard()
         require(p.m.native.complete_manifest(applied)==am and p.m.native.complete_manifest(live)==lm
             and p.m.native.complete_manifest(budget)==bm,'Archived evidence changed')
-        v.deadline(cost,now())
+        deadline(publish=True)
         # Publish exactly once. Only the code hash is archived; the private temporary message file is removed on normal exit.
         code=secrets.token_hex(8)
         report['receipt_code_sha256']=p.digest(code.encode())

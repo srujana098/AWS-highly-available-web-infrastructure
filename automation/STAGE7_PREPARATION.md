@@ -358,3 +358,24 @@ python3 -IB automation/verify/stage7-monitoring-delivery-test.py \
 ```
 
 When prompted, type TEST-PROJECT1-MONITORING-EMAIL for one publish. Check the inbox/spam for subject Project 1 monitoring delivery test; enter only the emailed code at the hidden prompt. If delayed, Enter defers receipt and preserves the private publish archive; use `--receipt <private-delivery-evidence-path>` for zero-AWS local verification later. Never repeat the publishing command after an attempt. Alarm enablement, CloudWatch-originated delivery, final no-op, exact cost attribution and formal Stage 7 acceptance pending: Stage 7 0/10, cumulative 70/100.
+
+## 2026-12-31 IST — expired delivery gate reviewed; explicit owner-approved delivery-only renewal
+
+Previous delivery test stopped at the expired bounded cost gate, before AWS reads, publish, or delivery evidence creation. No repeat apply or other AWS mutation. Owner subsequently supplied December 2026 Cost Explorer screenshots with credits excluded and the Project tag grouped: Project 1 (secure-container-infrastructure) USD 13.94; no Project tag USD 3.33. Conservatively allocate all USD 3.33 to Project 1 for planning, rather than treating tagged-only cost as total. USD 17.27 × planning INR 100/USD × 1.18 uncertainty multiplier = INR 2,037.86, rounded upward to INR 2,040; plus INR 150 bounded reserve = INR 2,190. Actual attribution, final currency/tax, delayed billing and continuing workload costs remain uncertain; no billing cap guarantee.
+
+Owner explicitly approved the revised INR 2,200 Project 1 allowance and bounded monitoring delivery test, with Project 2 untouched. The new gate authorizes only the previously planned one direct SNS publish, up to nine scoped reads and exact Terraform state pull; no changes to AWS Budget, application, alarm actions/state, IAM, infrastructure or unrelated projects. Original apply authorization remains unchanged for archived proof and cannot be reopened by this renewal. Gate binds exact successful apply `stage7-monitoring-apply-032k0vu9` and live review `stage7-monitoring-live-review-897qu_c8`. Cost review timestamp 2026-12-31 22:03:08 IST (16:33:08 UTC); expires 23:03:08 IST (17:33:08 UTC); publish requires at least three minutes remaining. Persistent publish-attempt marker and fresh scope/state/subscriber checks unchanged. No automatic resend. The user must separately approve the single email in their terminal.
+
+Three new offline renewal regression tests; 371 available local Stage 7 tests PASS. No live AWS calls by this update. Receipt-only mode remains offline. Formal acceptance still Stage 7 0/10, cumulative 70/100. No new apply, Project 2 access, paid service activation or AWS Budget change.
+
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-delivery-test.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-apply-032k0vu9" \
+"$E/stage7-monitoring-live-review-897qu_c8"
+```
+
+When prompted, enter TEST-PROJECT1-MONITORING-EMAIL once. Paste the 16-character received email code only in the hidden terminal prompt; if delayed, Enter defers and preserve the evidence path. Never retry after a publish attempt; verify receipt separately. SNS direct email receipt does not prove CloudWatch-originated notification, alarm enablement, drift-free final plan or formal stage acceptance. Review cost again at expiry; resources can continue accruing charges.
