@@ -385,3 +385,26 @@ When prompted, enter TEST-PROJECT1-MONITORING-EMAIL once. Paste the 16-character
 Owner terminal at 971f96a reported one accepted direct SNS publish, unchanged exact Terraform state and private matching 16-character code received in the approved inbox. Delivery archive: `stage7-monitoring-delivery-test-5d1agk08`; matching zero-AWS receipt archive: `stage7-monitoring-delivery-receipt-iywq_xez`. No code, email address, message ID, token or raw private evidence published. The scope was the sole confirmed Project 1 subscriber and exact encrypted monitoring topic. The one-publish authorization is consumed; preserve the persistent attempt marker and never resend. Actual direct SNS receipt is verified by the owner's terminal output, not by an independent inspection of the private files. Three monitoring alarms were previously live-verified as OK, with actions disabled; no CloudWatch-originated alert has yet been tested.
 
 Completed technical monitoring/SNS milestones: nine monitoring creations, 74 retained managed state resources, exact encryption/policy/configuration verification, one confirmed subscription and direct email receipt. Pending: separately authorized alarm enablement plan/apply, CloudWatch-to-SNS controlled delivery, EventBridge implementation and delivery, scoped CloudTrail implementation/delivery (or explicit deferral after cost/design review), final no-op and regression evidence, actual cost reconciliation and formal acceptance. Budget resource/configuration verified previously; budget email delivery not demonstrated. No further AWS operations or Project 2 work authorized by this tracker update. Next proposed step: only a saved, audited alarm enablement plan, with explicit scoped cost/owner approval. No plan or apply started here. Existing INR 2,200 planning allowance is not an automatic spending cap; cost review remains required. Stage 7 remains 0/10 formal, cumulative 70/100.
+
+
+## 2026-12-31 IST — owner-approved three-alarm enablement PLAN ONLY
+
+Owner explicitly approved Project 1 alarm enablement **plan only** within the existing INR 2,200 allowance; no apply, alarm activation or Project 2 changes. Reuse the same cost review (gross INR 2,040 + shared bounded reserve INR 150, INR 2,190 scenario, no new reserve), expiring 2026-12-31T17:33:08Z (23:03:08 IST). This is not a hard billing cap or a renewed apply authorization. Require at least ten minutes remaining before starting the plan. Existing running resources continue accruing charges.
+
+The new verifier checks the exact budget, successful nine-resource monitoring apply, confirmed live review, single direct SNS publish journal and private matching receipt archive; validates the same state, account, approved endpoint, topic, key and three disabled alarms; and constructs a private candidate with only three `actions_enabled: false` to `true` edits. The active Git-tracked workload remains unchanged. Up to nine exact direct AWS reads, Terraform refresh, state pulls and temporary backend lock; no infrastructure mutations, publish, apply, alarm activation or Project 2 queries. Save the plan and candidate privately. Strict acceptance: 74 managed resources, 3 exact flag-only updates, 71 no-ops, zero creates/deletes/replacements/moves/imports, unchanged exact remote state; only the previously reviewed budget empty/null and exact confirmed SNS subscription metadata refresh allowed. Stop on any other drift or expiry. 379 offline Stage 7 tests passed, including eight new enablement-plan tests; live candidate and plan verification pending owner terminal output. Formal Stage 7 stays 0/10 and cumulative 70/100.
+
+Run:
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-monitoring-enable-plan.py \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-apply-032k0vu9" \
+"$E/stage7-monitoring-live-review-897qu_c8" \
+"$E/stage7-monitoring-delivery-test-5d1agk08" \
+"$E/stage7-monitoring-delivery-receipt-iywq_xez"
+```
+
+Type `PLAN-PROJECT1-MONITORING-ENABLE` only at the script prompt. Return the sanitized terminal outcome, not private evidence contents. Do not apply the saved plan; subsequent activation requires a separately authorized workflow, including a reviewed source reconciliation and fresh cost/state gates.
