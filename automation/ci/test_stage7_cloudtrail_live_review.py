@@ -47,7 +47,7 @@ class CloudTrailLiveTests(unittest.TestCase):
     def test_exact_tracked_source(self):
         root=Path(__file__).resolve().parents[2]
         raw=(json.dumps(r.cp.candidate(),indent=2)+'\n').encode()
-        self.assertEqual((root/r.REL).read_bytes(),raw)
+        self.assertEqual((root/r.REL).read_bytes(),raw.replace(b'"enable_logging": false',b'"enable_logging": true'))
 
     def test_exact_live_controls(self):
         *_,ctx,_=context_fixture();rows=live_rows(ctx)

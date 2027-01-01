@@ -85,9 +85,9 @@ def completed_recovery(folder,root,ctx,interrupted,now):
     p.verify_state_same(ctx['state'],read('state-current'))
     return folder,manifest,j
 
-def context(args,root,repo,now):
+def context(args,root,repo,now,*,activation_reconciled=False):
     require(len(args)==21,'Pass 19 original evidence directories, interrupted review and completed recovery')
-    ctx=r.context(args[:-2],root,repo,now)
+    ctx=r.context(args[:-2],root,repo,now,activation_reconciled=activation_reconciled)
     interrupted=rec.archived_review(Path(args[-2]),root,ctx,now)
     recovered=completed_recovery(Path(args[-1]),root,ctx,interrupted,now)
     folder=interrupted[0]

@@ -81,17 +81,23 @@ def applied_archive(folder,root,ctx,plan,log,now):
     ca.verify_live_trail(read('trail'),read('trail-status'),read('trail-selectors'),ctx,log,keyarn,trailarn)
     return folder,mf,j,after,canonical,head,kid,keyarn,trailarn
 
-def context(args,root,repo,now):
+def context(args,root,repo,now,*,activation_reconciled=False):
     require(len(args)==19,'Usage: STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN APPLY INTERRUPTED RETRY DELIVERY ENABLE_PLAN ENABLE_APPLY RECOVERY EVENTBRIDGE_FINAL CLOUDTRAIL_PLAN CLOUDTRAIL_APPLY')
     raw=(json.dumps(cp.candidate(),indent=2)+'\n').encode()
-    ctx=eb.context(args[:-3],root,repo,now,cloudtrail_source=raw)
+    # Historical hashes always describe the disabled candidate. Only the final
+    # activation reconciliation entry point accepts the exact one-flag enabled source.
+    tracked=raw
+    if activation_reconciled:
+        require(raw.count(b'"enable_logging": false')==1,'Exact historical disabled source required')
+        tracked=raw.replace(b'"enable_logging": false',b'"enable_logging": true')
+    ctx=eb.context(args[:-3],root,repo,now,cloudtrail_source=tracked)
     final,fm,_=cp.completed_eventbridge(Path(args[-3]),root,ctx,now)
     history,hm,log=cp.historical_scope(ctx,root);archives=(*ctx['archives'],(final,fm),(history,hm))
     plan=ca.completed_plan(Path(args[-2]),root,ctx,final,archives,log,now,check_age=False)
     applied=applied_archive(Path(args[-1]),root,ctx,plan,log,now)
     folder,mf,j,state,canonical,head,kid,keyarn,trailarn=applied
     archives=(*archives,(plan[0],plan[1]),(folder,mf))
-    require(raw==plan[4]==(repo/REL).read_bytes() and j['candidate_sha256']==p.digest(raw)
+    require(raw==plan[4] and tracked==(repo/REL).read_bytes() and j['candidate_sha256']==p.digest(raw)
         and all(p.m.native.complete_manifest(f)==m for f,m in archives),'Exact CloudTrail source reconciliation failed')
     return {**ctx,'archives':archives,'applied':folder,'apply_manifest':mf,'base_inputs':ctx['inputs'],
         'inputs':plan[5],'state':state,'canonical':canonical,'head':head,'cloudtrail_raw':raw,'log':log,

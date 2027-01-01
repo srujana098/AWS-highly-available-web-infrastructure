@@ -138,7 +138,7 @@
       "stage7_object_audit": {
         "name": "project1-object-audit",
         "s3_bucket_name": "${local.stage7_cloudtrail_delivery_bucket}",
-        "enable_logging": false,
+        "enable_logging": true,
         "enable_log_file_validation": true,
         "is_multi_region_trail": false,
         "include_global_service_events": false,
