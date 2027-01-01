@@ -59,3 +59,8 @@ Latest reviewed workflow at d5b3b1c, run 53002943344: source security blocked; i
 ## January plan-only chronology and cost
 
 December report (Credit excluded, grouped by Project): account estimate USD 38.84; Project 1 tag secure-container-infrastructure USD 15.99; all untagged USD 3.50. Conservative December Project 1 proxy = (15.99 + 3.50) × 100 planning INR/USD × 1.18 uncertainty multiplier = INR 2299.82, rounded up to 2300. The January Bills page shows no data and USD 0 estimated total, NOT proof of zero usage. Owner agreed to a revised plan-only INR 2800 allowance = INR 2300 + INR 350 billing uncertainty + shared INR 150 test reserve. This is not a hard AWS cap or a payment due; continued usage consumes credits and may arrive late. Free-plan banner observed, no paid upgrade authorized. No apply, alarm activation, publish, deployment, new budget, CloudTrail provisioning or Project 2 action authorized. Fresh bounded plan only; expired interrupted saved plan retained privately but never reused. Historical delivery and apply authorizations unchanged.
+
+
+### Alarm enablement apply-only decision, 2027-01-01 IST
+
+Fresh saved plan stage7-monitoring-enable-plan-t_c1xajt passed, 74 managed resources, three action flags only, 71 no-ops. Separate explicit owner approval for that exact saved plan under the existing INR 2,800 allowance; no forced test or Project 2. Same review deadline, no new reserve. Guarded wrapper prepared and local tests passed, live apply pending. Source reconciliation and CloudWatch-origin email proof remain open. No scanner finding closed by planning/activation alone; current source CI gate remains blocked.
