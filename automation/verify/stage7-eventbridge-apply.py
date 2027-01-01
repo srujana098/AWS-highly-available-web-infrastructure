@@ -20,6 +20,33 @@ MARKER='stage7-eventbridge-apply-attempt.lock'
 MAX_READS=12
 APPLY_AUTHORIZATION=None  # Independent approval required before AWS access.
 
+FRESH_PLAN_NAME='stage7-eventbridge-plan-d2c72xif'
+FRESH_PLAN_COMMIT='ed0361781a81b50fa45c2937678ac168d43864af'
+FRESH_PLAN_OBSERVED='2027-01-01T11:18:06.362753+00:00'
+FRESH_APPLY_APPROVAL='APPLY-FRESH-PROJECT1-EVENTBRIDGE'
+FRESH_APPLY_AUTHORIZATION=None  # Separate renewed cost and owner approval required.
+
+def fresh_apply_cost_gate(gate,now,*,start=False):
+    require(FRESH_APPLY_AUTHORIZATION is not None and gate==FRESH_APPLY_AUTHORIZATION,
+        'Exact independent renewed EventBridge apply approval required')
+    require(gate['owner_approved'] is True and gate['scope']=='one-exact-fresh-project1-disabled-eventbridge-saved-plan-apply'
+        and gate['plan_evidence']==FRESH_PLAN_NAME and gate['plan_commit']==FRESH_PLAN_COMMIT
+        and gate['plan_observed_at_utc']==FRESH_PLAN_OBSERVED
+        and gate['limit_inr']==4000 and gate['plan_cost_review']==g.FRESH_AUTHORIZATION
+        and (gate['account_december_proxy_inr'],gate['uncertainty_inr'],gate['shared_reserve_inr'])==(3500,350,150)
+        and (gate['creates'],gate['unchanged'],gate['max_direct_reads'])==(6,74,MAX_READS)
+        and all(gate[k] is False for k in ('activate_rule','publish_event','deploy_application','project2','update_delete_replace')),
+        'Independent fresh saved-plan authorization differs')
+    reviewed=a.utc(gate['approved_at_utc']);deadline=a.utc(gate['review_deadline_utc'])
+    require(a.utc(FRESH_PLAN_OBSERVED)<=reviewed<=now<=deadline and 0<(deadline-reviewed).total_seconds()<=3600,
+        'Renewed apply approval window expired or invalid')
+    if start:require((deadline-now).total_seconds()>=600,'Less than ten minutes remain; no apply')
+    # Historical approval is not a live cost gate. The saved binary has its own
+    # stricter 60-minute age guard using actual plan timestamp and mtime.
+    g.fresh_cost_gate(g.FRESH_AUTHORIZATION,a.utc(FRESH_PLAN_OBSERVED))
+    return gate['account_december_proxy_inr']+gate['uncertainty_inr'],gate['shared_reserve_inr']
+
+
 def cost_gate(gate,now,*,start=False):
     require(APPLY_AUTHORIZATION is not None and gate==APPLY_AUTHORIZATION,
         'Exact independent EventBridge saved-plan apply approval required')
@@ -50,18 +77,22 @@ def archived_absence(folder,label,codes,op):
     fake=subprocess.CompletedProcess([],1,(folder/(label+'.stdout')).read_bytes(),(folder/(label+'.stderr')).read_bytes())
     require(m.missing(fake,codes,op),'Archived exact candidate absence differs: '+label)
 
-def completed_plan(folder,root,archives,hashes,source,raw,inputs,post,canonical,latest,key,account,owner,backend_raw,rows,topic,sub,now):
+def completed_plan(folder,root,archives,hashes,source,raw,inputs,post,canonical,latest,key,account,owner,backend_raw,rows,topic,sub,now,*,fresh_mode=False):
+    plan_name=FRESH_PLAN_NAME if fresh_mode else PLAN_NAME
+    plan_commit=FRESH_PLAN_COMMIT if fresh_mode else PLAN_COMMIT
+    plan_authorization=g.FRESH_AUTHORIZATION if fresh_mode else g.RETRY_AUTHORIZATION
+    archived_cost_gate=g.fresh_cost_gate if fresh_mode else g.retry_cost_gate
     folder=p.m.scope.checked_folder(folder,root,'stage7-eventbridge-plan-')
-    require(folder.name==PLAN_NAME,'Exact separately approved successful plan required')
+    require(folder.name==plan_name,'Exact separately approved successful plan required')
     manifest=p.m.native.complete_manifest(folder)
     labels=('version','workspace','validate','identity','state-head-before','state-before','state-show','rule-absence',
         'group-absence','alias-absence','alarms','topic','subscriptions','subscription','plan','show','state-after','state-head-after')
     common={'approved-workload.tfvars.json','terraform-cli.tfrc','candidate-deployment-events.tf.json','eventbridge.tfplan','results.json'}
     require(set(manifest)==common|{k+s for k in labels for s in ('.stdout','.stderr')},'Complete successful plan archive inventory differs')
-    marker=root/g.RETRY_MARKER
+    marker=root/(g.FRESH_MARKER if fresh_mode else g.RETRY_MARKER)
     require(marker.is_file() and not marker.is_symlink() and marker.read_text().strip()==folder.name,'Successful plan attempt marker differs')
     j=json.loads((folder/'results.json').read_text());saved=folder/'eventbridge.tfplan'
-    require(j.get('source_commit')==PLAN_COMMIT and j.get('authorization')==g.RETRY_AUTHORIZATION
+    require(j.get('source_commit')==plan_commit and j.get('authorization')==plan_authorization
         and j.get('tracked_source_hashes')==hashes and j.get('backend_sha256')==p.digest(backend_raw)
         and j.get('candidate_sha256')==p.digest(raw)==manifest['candidate-deployment-events.tf.json']
         and (folder/'candidate-deployment-events.tf.json').read_bytes()==raw
@@ -92,7 +123,8 @@ def completed_plan(folder,root,archives,hashes,source,raw,inputs,post,canonical,
     attrs=read('subscription');v.verify_subscription_attributes(attrs,sub,topic,inputs[m.EMAIL],account)
     show=read('show');stamp=a.utc(j['observed_at_utc'])
     require(a.utc(show['timestamp'])<=stamp<=now,'Successful plan chronology differs')
-    g.retry_cost_gate(g.RETRY_AUTHORIZATION,stamp);g.retry_cost_gate(g.RETRY_AUTHORIZATION,a.utc(show['timestamp']))
+    if fresh_mode:require(j['observed_at_utc']==FRESH_PLAN_OBSERVED,'Reported fresh plan observation time differs')
+    archived_cost_gate(plan_authorization,stamp);archived_cost_gate(plan_authorization,a.utc(show['timestamp']))
     a.fresh(saved,show,j['observed_at_utc'],now)
     require(g.verify_plan(show,canonical,inputs,source,account,sub,attrs['Attributes'])==j['reviewed_metadata_drift'],
         'Archived successful plan content differs')
@@ -151,10 +183,17 @@ def verify_post(before,after,show,canonical_before,canonical_after,source,accoun
     return kid
 
 def main():
-    require(len(sys.argv)==10,'Usage: stage7-eventbridge-apply.py STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN')
+    fresh_mode=len(sys.argv)>1 and sys.argv[1]=='--fresh'
+    args=sys.argv[2:] if fresh_mode else sys.argv[1:]
+    require(len(args)==9,'Usage: stage7-eventbridge-apply.py [--fresh] STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN')
     now=lambda:datetime.now(timezone.utc);root=Path.home()/'.local/share/project1-security';repo=Path(__file__).resolve().parents[2]
-    gross,reserve=cost_gate(APPLY_AUTHORIZATION,now(),start=True);no_attempt(root)
-    stage6,budget,final,test,receipt,restored,pattern,content,plan=map(Path,sys.argv[1:])
+    authorization=FRESH_APPLY_AUTHORIZATION if fresh_mode else APPLY_AUTHORIZATION
+    gate=fresh_apply_cost_gate if fresh_mode else cost_gate
+    approve=FRESH_APPLY_APPROVAL if fresh_mode else APPROVAL
+    plan_commit=FRESH_PLAN_COMMIT if fresh_mode else PLAN_COMMIT
+    def check(*,start=False):return gate(authorization,now(),start=start)
+    gross,reserve=check(start=True);no_attempt(root)
+    stage6,budget,final,test,receipt,restored,pattern,content,plan=map(Path,args)
     budget,bm,base,base_inputs,state,head,backend_raw,bucket,key,account,owner=m.read_final(stage6,budget,root)
     archives,proposal,rows,topic=g.review_archives(stage6,budget,final,test,receipt,restored,pattern,content,root,bm,account,owner)
     post=v.read_json(final,'state-after');canonical=v.read_json(final,'canonical-after')
@@ -176,7 +215,7 @@ def main():
     def guard():
         rel=tf.relative_to(repo).as_posix()
         require(git('branch','--show-current')=='feature/terraform-docker-automation' and not git('status','--porcelain')
-            and not git('diff','--name-only',PLAN_COMMIT,'HEAD','--','automation/terraform')
+            and not git('diff','--name-only',plan_commit,'HEAD','--','automation/terraform')
             and g.q.f.historical_source((repo/m.SOURCE).read_bytes()),'Tracked infrastructure differs')
         tracked={Path(z).name for z in git('ls-files','--',rel+'/').splitlines() if str(Path(z).parent)==rel and z.endswith(('.tf','.tf.json','.terraform.lock.hcl'))}
         actual={z.name for z in tf.iterdir() if z.name.endswith(('.tf','.tf.json','.terraform.lock.hcl'))}
@@ -191,16 +230,20 @@ def main():
     hashes=guard()
     previous,pm=g.failed_archive(root/g.FAILED,root,source,inputs,post,canonical,latest,key,account,owner,backend_raw,archives,hashes)
     archives=(*archives,(previous,pm))
+    if fresh_mode:
+        prior,prior_manifest=g.historical_plan(root/g.EXPIRED_PLAN,root,archives,hashes,source,raw,inputs,post,canonical,
+            latest,key,account,owner,backend_raw,rows,topic,sub,now())
+        archives=(*archives,(prior,prior_manifest))
     folder,manifest,j,show,before,attrs=completed_plan(plan,root,archives,hashes,source,raw,inputs,post,canonical,latest,key,
-        account,owner,backend_raw,rows,topic,sub,now())
+        account,owner,backend_raw,rows,topic,sub,now(),fresh_mode=fresh_mode)
     require(sys.stdin.isatty(),'Use your interactive terminal')
     print('Apply ONLY: exact six approved creates, 74 existing no-ops; rule remains disabled. No update/delete/replace, publish, deployment or Project 2.')
-    print('INR 2800 estimate: gross including uncertainty',gross,'plus combined reserve',reserve,
+    print('INR',authorization['limit_inr'],'estimate: gross including uncertainty',gross,'plus combined reserve',reserve,
         '; not a hard cap. Dedicated KMS key approximately USD 1/month plus log usage.')
     print('Up to 12 scoped direct metadata reads, state pulls, exact saved-plan apply and temporary lock. No new plan.')
-    print('Cost window expires',APPLY_AUTHORIZATION['review_deadline_utc'],'UTC. Tracked source still lacks candidate until reconciliation.')
-    require(input('Type '+APPROVAL+' to authorize exact saved-plan creates: ').strip()==APPROVAL,'Owner declined apply')
-    cost_gate(APPLY_AUTHORIZATION,now(),start=True);guard();no_attempt(root);os.umask(0o077)
+    print('Cost window expires',authorization['review_deadline_utc'],'UTC. Tracked source still lacks candidate until reconciliation.')
+    require(input('Type '+approve+' to authorize exact saved-plan creates: ').strip()==approve,'Owner declined apply')
+    check(start=True);guard();no_attempt(root);os.umask(0o077)
     out=Path(tempfile.mkdtemp(prefix='stage7-eventbridge-apply-',dir=root));print('Private apply evidence directory:',out,flush=True)
     cli=out/'terraform-cli.tfrc';cli.write_text('disable_checkpoint = true\n');env['TF_CLI_CONFIG_FILE']=str(cli)
     (out/'approved-workload.tfvars.json').write_text(json.dumps(inputs,indent=2)+'\n')
@@ -209,7 +252,7 @@ def main():
     require(p.digest(saved.read_bytes())==manifest[original.name],'Copied approved plan differs')
     calls=0
     report={'source_commit':git('rev-parse','HEAD'),'plan_evidence':folder.name,'plan_manifest_sha256':p.digest((folder/'checksums.txt').read_bytes()),
-        'plan_sha256':manifest[original.name],'candidate_sha256':p.digest(raw),'authorization':APPLY_AUTHORIZATION,
+        'plan_sha256':manifest[original.name],'candidate_sha256':p.digest(raw),'authorization':authorization,
         'apply_attempted':False,'apply_returned_zero':False,'apply_succeeded':False,'state_verified':False,
         'rule_disabled_verified':False,'delivery_verified':False,'source_reconciled':False,'formal_acceptance':False,'event_published':False}
     def save(): (out/'results.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -250,7 +293,7 @@ def main():
                 'Canonical archived state redecode differs')
             decoded=json.loads(terraform('show-approved',['show','-json',str(saved)]));require(decoded==show,'Approved saved-plan redecode differs')
             g.verify_plan(decoded,canonical,inputs,source,account,sub,attrs)
-            cost_gate(APPLY_AUTHORIZATION,now(),start=True);a.fresh(original,show,j['observed_at_utc'],now())
+            check(start=True);a.fresh(original,show,j['observed_at_utc'],now())
             ident=aws('identity','sts','get-caller-identity');require(ident['Account']==account and ident['Arn']==owner['Arn'],'Operator differs')
             p.verify_head(latest,h('state-head-before'),key)
             current=json.loads(terraform('state-before',['state','pull']));p.verify_state_same(before,current)
@@ -266,7 +309,7 @@ def main():
             fresh=aws('subscription','sns','get-subscription-attributes','--subscription-arn',sub)
             v.verify_subscription_attributes(fresh,sub,topic,inputs[m.EMAIL],account)
             g.verify_plan(decoded,canonical,inputs,source,account,sub,fresh['Attributes'])
-            candidate_guard();cost_gate(APPLY_AUTHORIZATION,now(),start=True);a.fresh(original,show,j['observed_at_utc'],now())
+            candidate_guard();check(start=True);a.fresh(original,show,j['observed_at_utc'],now())
             require(p.m.native.complete_manifest(folder)==manifest and all(p.m.native.complete_manifest(f)==mf for f,mf in archives)
                 and p.digest(saved.read_bytes())==manifest[original.name],'Approved plan or prior evidence changed')
             fd=os.open(root/MARKER,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
