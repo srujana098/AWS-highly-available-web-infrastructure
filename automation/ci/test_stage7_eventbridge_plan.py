@@ -1,0 +1,79 @@
+import copy
+from datetime import timedelta
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+
+from test_stage7_monitoring_enable_final_review import post_fixture
+from test_stage7_monitoring_enable_plan import ATTRS,SUB
+from test_stage7_monitoring_plan import A
+
+spec=importlib.util.spec_from_file_location('eventplan',Path(__file__).resolve().parents[1]/'verify/stage7-eventbridge-plan.py')
+r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
+
+
+def proposal():
+    group=f'arn:aws:logs:us-east-1:{A}:log-group:{r.GROUP}'
+    return {'event_log_target_arn':group,
+        'event_pattern':{'source':['aws.ecs'],'detail-type':['ECS Deployment State Change'],'account':[A],
+            'region':['us-east-1'],'resources':[f'arn:aws:ecs:us-east-1:{A}:service/project1-container-cluster/project1-secure-apache'],
+            'detail':{'eventName':['SERVICE_DEPLOYMENT_FAILED']}},
+        'event_log_statement':{'Sid':'Project1DeploymentEventWrite','Effect':'Allow',
+            'Principal':{'Service':['events.amazonaws.com','delivery.logs.amazonaws.com']},
+            'Action':['logs:CreateLogStream','logs:PutLogEvents'],'Resource':group+':*'}}
+
+
+def fixture():
+    _,_,_,canonical,plan,inputs=post_fixture();plan['applyable']=True
+    source=r.candidate(proposal(),A)
+    for addr,fields in r.expected_fields(source,A).items():
+        after={k:v for k,v in fields.items() if k not in ('lifecycle','depends_on')}
+        unknown={}
+        if 'tags' in after:after['tags_all']=after['tags']
+        for k in ('kms_key_id','target_key_id'):
+            if k in after:after[k]=None;unknown[k]=True
+        plan['resource_changes'].append({'address':addr,'mode':'managed','provider_name':'registry.terraform.io/hashicorp/aws',
+            'change':{'before':None,'after':after,'after_unknown':unknown,'actions':['create']}})
+    return plan,canonical,inputs,source
+
+class EventPlan(unittest.TestCase):
+    def test_private_candidate_scope(self):
+        src=r.candidate(proposal(),A);expected=r.expected_fields(src,A)
+        self.assertNotIn(A,json.dumps(src));self.assertEqual(set(expected),r.NEW)
+        rule=expected['aws_cloudwatch_event_rule.'+r.NAME]
+        self.assertEqual(rule['state'],'DISABLED')
+        self.assertEqual(json.loads(rule['event_pattern']),proposal()['event_pattern'])
+        policy=expected['aws_cloudwatch_log_resource_policy.'+r.NAME]
+        self.assertEqual(policy['resource_arn'],proposal()['event_log_target_arn'])
+        self.assertEqual(json.loads(policy['policy_document'])['Statement'],[proposal()['event_log_statement']])
+        key=expected['aws_kms_key.'+r.NAME]
+        self.assertTrue(key['enable_key_rotation'])
+        self.assertEqual(json.loads(key['policy'])['Statement'][1]['Condition']['ArnEquals']['kms:EncryptionContext:aws:logs:arn'],
+            proposal()['event_log_target_arn'])
+        self.assertEqual(expected['aws_cloudwatch_log_group.'+r.NAME]['retention_in_days'],7)
+
+    def test_six_creates_74_noops(self):
+        self.assertEqual(r.verify_plan(*fixture(),A,SUB,ATTRS),[])
+
+    def test_reject_existing_change_or_new_delete(self):
+        for index in (0,-1):
+            args=fixture();args[0]['resource_changes'][index]['change']['actions']=['delete']
+            with self.assertRaises(ValueError):r.verify_plan(*args,A,SUB,ATTRS)
+
+    def test_reject_enabled_rule_or_role_or_wide_scope(self):
+        for typ,key,val in [('aws_cloudwatch_event_rule','state','ENABLED'),
+            ('aws_cloudwatch_event_target','role_arn','unexpected'),
+            ('aws_cloudwatch_log_resource_policy','resource_arn','*'),
+            ('aws_cloudwatch_log_group','retention_in_days',0),
+            ('aws_kms_key','enable_key_rotation',False)]:
+            args=fixture();row=next(z for z in args[0]['resource_changes'] if z['address']==typ+'.'+r.NAME)
+            row['change']['after'][key]=val
+            with self.subTest(typ=typ,key=key),self.assertRaises(ValueError):r.verify_plan(*args,A,SUB,ATTRS)
+
+    def test_cost_and_scope(self):
+        gate=r.AUTHORIZATION;now=r.a.utc(gate['review_deadline_utc'])-timedelta(minutes=15)
+        self.assertEqual(sum(r.cost_gate(gate,now,start=True)),2800)
+        with self.assertRaises(ValueError):r.cost_gate(gate,now+timedelta(minutes=6),start=True)
+        for k in ('apply_authorized','rule_activation_authorized','publish_authorized','project2_authorized'):
+            with self.subTest(k=k),self.assertRaises(ValueError):r.cost_gate({**gate,k:True},now)
