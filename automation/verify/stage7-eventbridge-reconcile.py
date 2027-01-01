@@ -69,7 +69,7 @@ def applied_archive(folder,root,plan,pm,pj,show,before,canonical,raw,source,inpu
     a.verify_rule(read('rule-after'),source,account)
     return folder,checks,j,post,postcanon,newhead,kid
 
-def reconcile(args,root,repo,now):
+def reconcile(args,root,repo,now,*,with_context=False):
     require(len(args)==10,'Usage: STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN APPLY')
     stage6,budget,final,test,receipt,restored,pattern,content,plan,applied=map(Path,args)
     budget,bm,base,base_inputs,state,head,backend_raw,bucket,key,account,owner=m.read_final(stage6,budget,root)
@@ -123,11 +123,21 @@ def reconcile(args,root,repo,now):
     exact_source(raw,(tf/g.FILE).read_bytes(),j,checks)
     require(all(p.m.native.complete_manifest(f)==mf for f,mf in (*archives,(plan,pm),(folder,checks))),
         'Archived evidence changed during reconciliation')
-    return {'apply_evidence':folder.name,'source_candidate_sha256':p.digest(raw),
+    report={'apply_evidence':folder.name,'source_candidate_sha256':p.digest(raw),
         'managed_resources':len(w.state_rows(after)),'source_reconciled':True,
         'historical_apply_verified':True,'live_configuration_verified':False,
         'delivery_verified':False,'rule_enabled':False,'formal_acceptance':False,
         'aws_reads':0,'aws_mutations':False}
+    if with_context:
+        # Private in-memory context for the separately gated read-only verifier.
+        # Never serialize or print these raw state/identity/variable values.
+        return report,{'archives':(*archives,(plan,pm),(folder,checks)), 'folder':folder,
+            'checks':checks,'state':after,'canonical':aftercanon,'head':newhead,
+            'source':source,'raw':raw,'hashes':{**hashes,g.FILE:p.digest(raw)},
+            'inputs':inputs,'backend_raw':backend_raw,'bucket':bucket,'key':key,'account':account,
+            'owner':owner,'kid':kid,'topic':topic,'sub':sub,
+            'subscription_attributes':v.read_json(folder,'subscription')['Attributes']}
+    return report
 
 if __name__=='__main__':
     try:
