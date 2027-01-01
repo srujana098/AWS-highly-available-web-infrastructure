@@ -1,8 +1,8 @@
-# Stage 7.6 — CloudTrail audit coverage review (not deployed)
+# Stage 7.6 — CloudTrail audit coverage review (enabled; sampled delivery verified)
 
 ## Distinct evidence and scope
 
-CloudTrail Event history is available by default for management events in a region for 90 days, not S3 object-level data events or long-term delivery. Previous ECR creation-event evidence is historical management-event evidence. Stage 3 separately archived ALB access logs and bucket controls; ALB request logs are not S3 object-access audit logs. Neither proves continuous S3 object-level auditing. CKV_AWS_18 remains an approved residual finding requiring review for both state and access-log buckets.
+CloudTrail Event history is available by default for management events in a region for 90 days, not S3 object-level data events or long-term delivery. Previous ECR creation-event evidence is historical management-event evidence. Stage 3 separately archived ALB access logs and bucket controls; ALB request logs are not S3 object-access audit logs. Neither proves continuous S3 object-level auditing. Historical CKV_AWS_18 disposition required actual object-level auditing evidence; the latest enabled CloudTrail snapshot and both-bucket sampled delivery now provide scoped data-event evidence, while exact CI findings and broader audit limitations remain under review.
 
 ## 7.6a bounded metadata inventory
 
@@ -71,3 +71,10 @@ Prepared one separately terminal-authorized, read-only bounded actual data-event
 ## 2027-01-02 IST — CloudTrail delivery read-only window expired before AWS activity; renewed terminal gate prepared
 
 Owner terminal at 829a0cf reported the initial delivery-only deadline STOP before the approval prompt, new attempt directory or AWS calls. Preserve the prior scope and all successful enabled/no-op archives; do not infer actual delivery failure. The renewed gate still requires independent explicit terminal consent, same INR 4,000 proxy (3,850 plus shared 150 reserve; no verified bill/headroom, not a hard cap), new fixed deadline 2027-01-01 19:45 UTC (2027-01-02 01:15 IST), maximum one hour after consent. The same one-attempt guard, 15 direct reads, exact UTC-date prefix and 64-key first-page limit, at most eight encrypted 512 KiB gzip files, zero writes/deployments/state content download/Project 2 changes remain. Prefer earliest eligible files after final review now that the original approval window elapsed, to target the already performed state reads before later natural traffic. Actual delivery still unverified, and no new consent or AWS operation performed by the Git update. Targeted regression tests for chronological selection PASS. Stage 7 0/10, overall 70/100 formal.
+
+
+## 2027-01-02 IST — real CloudTrail data events delivered; final workload regression prepared
+
+Owner terminal at 85dcdd8 reported stage7-cloudtrail-delivery-review-1j2irrgj: exact enabled 90-noop archive PASS, three encrypted log files, nine unique matching real S3 data events, protected-state read delivery PASS and natural access-log-bucket event delivery PASS; protected state version unchanged, no new test event. This is sampled delivery proof for both exact scoped buckets, not complete audit history, multi-region/account-wide coverage, or a guarantee of every event. Raw logs removed; retain only the private sealed summary/checksums. CloudTrail component technical verification is complete within its tested scope.
+
+Stage 7 current regression and remaining security/CI/cost/formal acceptance remain separate.
