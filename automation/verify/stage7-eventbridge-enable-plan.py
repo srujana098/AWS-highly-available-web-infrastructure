@@ -143,9 +143,9 @@ def delivery_archive(folder,root,ctx,retry,rm,now):
         'Exact synthetic event receipt differs')
     return folder,mf
 
-def context(args,root,repo,now):
+def context(args,root,repo,now,*,activation_reconciled=False):
     require(len(args)==13,'Usage: STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN APPLY INTERRUPTED RETRY DELIVERY')
-    _,ctx=r.reconcile(args[:-3],root,repo,now,with_context=True)
+    _,ctx=r.reconcile(args[:-3],root,repo,now,with_context=True,activation_reconciled=activation_reconciled)
     interrupted,im=q.interrupted_archive(Path(args[-3]),root,ctx,now)
     retry,rm=z.retry_archive(Path(args[-2]),root,ctx,interrupted,im,now)
     delivery,dm=delivery_archive(Path(args[-1]),root,ctx,retry,rm,now)

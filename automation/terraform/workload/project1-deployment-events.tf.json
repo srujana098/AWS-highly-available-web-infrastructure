@@ -48,7 +48,7 @@
         "name": "project1-deployment-failed",
         "description": "Project1 ECS deployment failure events",
         "event_bus_name": "default",
-        "state": "DISABLED",
+        "state": "ENABLED",
         "event_pattern": "{\"source\":[\"aws.ecs\"],\"detail-type\":[\"ECS Deployment State Change\"],\"account\":[\"${var.expected_account_id}\"],\"region\":[\"us-east-1\"],\"resources\":[\"arn:aws:ecs:us-east-1:${var.expected_account_id}:service/project1-container-cluster/project1-secure-apache\"],\"detail\":{\"eventName\":[\"SERVICE_DEPLOYMENT_FAILED\"]}}",
         "tags": {
           "Project": "secure-container-infrastructure",

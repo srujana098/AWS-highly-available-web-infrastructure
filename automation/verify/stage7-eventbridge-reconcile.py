@@ -69,7 +69,15 @@ def applied_archive(folder,root,plan,pm,pj,show,before,canonical,raw,source,inpu
     a.verify_rule(read('rule-after'),source,account)
     return folder,checks,j,post,postcanon,newhead,kid
 
-def reconcile(args,root,repo,now,*,with_context=False):
+def verify_tracked_source(raw,tracked,*,activation_reconciled=False):
+    if activation_reconciled:
+        require(raw.count(b'"state": "DISABLED"')==1
+            and tracked==raw.replace(b'"state": "DISABLED"',b'"state": "ENABLED"'),
+            'Tracked activation source differs from exact one-state update')
+    else:
+        require(tracked==raw,'Reconciled source differs from exact generated candidate')
+
+def reconcile(args,root,repo,now,*,with_context=False,activation_reconciled=False):
     require(len(args)==10,'Usage: STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN APPLY')
     stage6,budget,final,test,receipt,restored,pattern,content,plan,applied=map(Path,args)
     budget,bm,base,base_inputs,state,head,backend_raw,bucket,key,account,owner=m.read_final(stage6,budget,root)
@@ -98,7 +106,7 @@ def reconcile(args,root,repo,now,*,with_context=False):
         and not any(z.name in ('terraform.tfvars','terraform.tfvars.json') or z.name.endswith(('.auto.tfvars','.auto.tfvars.json')) for z in tf.iterdir())
         and backend.is_file() and not backend.is_symlink() and backend.read_bytes()==backend_raw,
         'Tracked source or private backend differs')
-    require((tf/g.FILE).read_bytes()==raw,'Reconciled source differs from exact generated candidate')
+    verify_tracked_source(raw,(tf/g.FILE).read_bytes(),activation_reconciled=activation_reconciled)
     hashes={z:p.digest((tf/z).read_bytes()) for z in actual-{g.FILE}}
     previous,prev_manifest=g.failed_archive(root/g.FAILED,root,source,inputs,post,canonical,latest,key,account,owner,backend_raw,archives,hashes)
     archives=(*archives,(previous,prev_manifest))
@@ -120,7 +128,8 @@ def reconcile(args,root,repo,now,*,with_context=False):
         account,owner,backend_raw,rows,topic,sub,apply_stamp,fresh_mode=True)
     folder,checks,j,after,aftercanon,newhead,kid=applied_archive(applied,root,plan,pm,pj,show,before,canonical,raw,source,
         inputs,latest,key,account,owner,rows,topic,sub,now)
-    exact_source(raw,(tf/g.FILE).read_bytes(),j,checks)
+    verify_tracked_source(raw,(tf/g.FILE).read_bytes(),activation_reconciled=activation_reconciled)
+    exact_source(raw,(folder/'candidate-deployment-events.tf.json').read_bytes(),j,checks)
     require(all(p.m.native.complete_manifest(f)==mf for f,mf in (*archives,(plan,pm),(folder,checks))),
         'Archived evidence changed during reconciliation')
     report={'apply_evidence':folder.name,'source_candidate_sha256':p.digest(raw),
