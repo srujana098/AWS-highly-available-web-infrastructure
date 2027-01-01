@@ -41,7 +41,17 @@ AUTHORIZATION={'owner_approved':True,'scope':'one-project1-eventbridge-disabled-
     'limit_inr':2800,'cost_review':e.RENEWED_PLAN_AUTHORIZATION,'review_deadline_utc':q.AUTHORIZATION['review_deadline_utc'],
     'create_proposals':6,'existing_noops':74,'max_direct_reads':MAX_READS,'apply_authorized':False,
     'rule_activation_authorized':False,'publish_authorized':False,'project2_authorized':False}
-RETRY_AUTHORIZATION=None  # Await separately renewed owner and cost review.
+# Owner confirmed continuation of this exact corrected plan only, with the
+# same conservative allowance and shared reserve; no new spending allowance.
+# December proxy and January no-data limitation remain explicitly historical.
+RETRY_AUTHORIZATION={
+    'owner_approved':True,'scope':'one-corrected-project1-eventbridge-plan-only',
+    'original_authorization':AUTHORIZATION,'failed_evidence':FAILED,'limit_inr':2800,
+    'reviewed_at_utc':'2027-01-01T07:07:33+00:00',
+    'review_deadline_utc':'2027-01-01T08:07:33+00:00',
+    'apply_authorized':False,'rule_activation_authorized':False,
+    'publish_authorized':False,'project2_authorized':False,
+}
 OPS={('sts','get-caller-identity'),('s3api','head-object'),('events','describe-rule'),
     ('logs','describe-log-groups'),('kms','describe-key'),('cloudwatch','describe-alarms'),
     ('sns','get-topic-attributes'),('sns','list-subscriptions-by-topic'),('sns','get-subscription-attributes')}

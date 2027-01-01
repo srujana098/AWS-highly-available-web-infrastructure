@@ -92,6 +92,16 @@ class EventPlan(unittest.TestCase):
             with self.assertRaises(ValueError):r.retry_cost_gate(gate,now+timedelta(minutes=55),start=True)
             with self.assertRaises(ValueError):r.retry_cost_gate({**gate,'apply_authorized':True},now)
 
+    def test_exact_renewed_owner_scope(self):
+        gate=r.RETRY_AUTHORIZATION
+        now=r.a.utc(gate['reviewed_at_utc'])
+        self.assertEqual(sum(r.retry_cost_gate(gate,now,start=True)),2800)
+        self.assertEqual(gate['failed_evidence'],r.FAILED)
+        self.assertEqual(gate['original_authorization'],r.AUTHORIZATION)
+        self.assertEqual(r.a.utc(gate['review_deadline_utc'])-now,timedelta(hours=1))
+        with self.assertRaises(ValueError):
+            r.retry_cost_gate(gate,r.a.utc(gate['review_deadline_utc'])+timedelta(seconds=1))
+
     def test_cost_and_scope(self):
         gate=r.AUTHORIZATION;now=r.a.utc(gate['review_deadline_utc'])-timedelta(minutes=15)
         self.assertEqual(sum(r.cost_gate(gate,now,start=True)),2800)
