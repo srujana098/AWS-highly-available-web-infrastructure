@@ -19,10 +19,10 @@ spec=importlib.util.spec_from_file_location('event_enable_plan',Path(__file__).r
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
 
 def gate_fixture():
-    now=r.a.a.utc(r.z.AUTHORIZATION['approved_at_utc'])+timedelta(minutes=10)
+    now=r.a.a.utc(r.EXPIRED_AUTHORIZATION['review_deadline_utc'])+timedelta(minutes=10)
     scope={'owner_approved':True,'scope':'one-project1-eventbridge-enable-plan-only','limit_inr':4000,
         'delivery_evidence':r.DELIVERY_NAME,'delivery_commit':r.DELIVERY_COMMIT,'prior_review':r.z.AUTHORIZATION,
-        'max_direct_reads':5,'parallelism':4,'updates':1,'noops':79,
+        'max_direct_reads':5,'parallelism':4,'updates':1,'noops':79,'previous_plan_review':r.EXPIRED_AUTHORIZATION,
         'approved_at_utc':now.isoformat(),'review_deadline_utc':(now+timedelta(hours=1)).isoformat(),
         **{k:False for k in ('apply_authorized','activate_rule','publish_event','deploy_application','project2')}}
     return scope,now
@@ -101,7 +101,19 @@ class EnablePlanTests(unittest.TestCase):
         self.assertEqual(r.cost_gate(gate,now,start=True),(3850,150))
         deadline=r.a.a.utc(gate['review_deadline_utc'])
         self.assertEqual(deadline-now,timedelta(hours=1))
+        self.assertEqual(gate['previous_plan_review'],r.EXPIRED_AUTHORIZATION)
+        self.assertGreater(now,r.a.a.utc(r.EXPIRED_AUTHORIZATION['review_deadline_utc']))
         with self.assertRaises(ValueError):r.cost_gate(gate,deadline+timedelta(seconds=1))
+
+    def test_expired_approval_stays_rejected(self):
+        old=r.EXPIRED_AUTHORIZATION
+        with self.assertRaises(ValueError):r.cost_gate(old,r.a.a.utc(old['review_deadline_utc'])+timedelta(seconds=1))
+        gate,now=gate_fixture()
+        with patch.object(r,'AUTHORIZATION',{**gate,'previous_plan_review':None}):
+            with self.assertRaises(ValueError):r.cost_gate(r.AUTHORIZATION,now)
+        bad={**gate,'approved_at_utc':old['approved_at_utc'],'review_deadline_utc':old['review_deadline_utc']}
+        with patch.object(r,'AUTHORIZATION',bad):
+            with self.assertRaises(ValueError):r.cost_gate(bad,r.a.a.utc(old['approved_at_utc']))
 
     def test_one_plan_only_gate_and_expiry(self):
         gate,now=gate_fixture()

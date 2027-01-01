@@ -19,7 +19,7 @@ APPROVAL='PLAN-PROJECT1-EVENTBRIDGE-ENABLE'
 RULE_ADDRESS='aws_cloudwatch_event_rule.'+g.NAME
 MAX_READS=5
 PARALLELISM=4
-AUTHORIZATION={
+EXPIRED_AUTHORIZATION={
     'owner_approved':True,'scope':'one-project1-eventbridge-enable-plan-only','limit_inr':4000,
     'delivery_evidence':DELIVERY_NAME,'delivery_commit':DELIVERY_COMMIT,'prior_review':z.AUTHORIZATION,
     'max_direct_reads':MAX_READS,'parallelism':PARALLELISM,'updates':1,'noops':79,
@@ -28,16 +28,27 @@ AUTHORIZATION={
     'apply_authorized':False,'activate_rule':False,'publish_event':False,
     'deploy_application':False,'project2':False,
 }
+# Owner terminal stopped before the first AWS read/attempt marker because the
+# original window expired. Never reuse the expired authorization or erase
+# any prior evidence; the same plan retains a one-attempt guard.
+AUTHORIZATION={
+    **EXPIRED_AUTHORIZATION,
+    'previous_plan_review':EXPIRED_AUTHORIZATION,
+    'approved_at_utc':'2027-01-01T14:51:51+00:00',
+    'review_deadline_utc':'2027-01-01T15:51:51+00:00',
+}
+
 
 def cost_gate(gate,now,*,start=False):
     require(AUTHORIZATION is not None and gate==AUTHORIZATION and gate['owner_approved'] is True
         and gate['scope']=='one-project1-eventbridge-enable-plan-only' and gate['limit_inr']==4000
         and gate['delivery_evidence']==DELIVERY_NAME and gate['delivery_commit']==DELIVERY_COMMIT
-        and gate['prior_review']==z.AUTHORIZATION and (gate['max_direct_reads'],gate['parallelism'],gate['updates'],gate['noops'])==(MAX_READS,PARALLELISM,1,79)
+        and gate['prior_review']==z.AUTHORIZATION and gate['previous_plan_review']==EXPIRED_AUTHORIZATION
+        and (gate['max_direct_reads'],gate['parallelism'],gate['updates'],gate['noops'])==(MAX_READS,PARALLELISM,1,79)
         and all(gate[k] is False for k in ('apply_authorized','activate_rule','publish_event','deploy_application','project2')),
         'Exact independent enablement plan-only approval required')
     reviewed=a.a.utc(gate['approved_at_utc']);deadline=a.a.utc(gate['review_deadline_utc'])
-    require(a.a.utc(z.AUTHORIZATION['approved_at_utc'])<=reviewed<=now<=deadline
+    require(a.a.utc(EXPIRED_AUTHORIZATION['review_deadline_utc'])<reviewed<=now<=deadline
         and 0<(deadline-reviewed).total_seconds()<=3600,'Activation plan-only review expired or invalid')
     if start:require((deadline-now).total_seconds()>=600,'Less than ten minutes remain; no plan')
     return 3850,150
