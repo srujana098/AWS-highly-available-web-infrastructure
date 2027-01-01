@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from test_stage7_monitoring_enable_final_review import post_fixture
 from test_stage7_monitoring_enable_plan import ATTRS,SUB
@@ -46,6 +47,7 @@ class EventPlan(unittest.TestCase):
         self.assertEqual(json.loads(rule['event_pattern']),proposal()['event_pattern'])
         policy=expected['aws_cloudwatch_log_resource_policy.'+r.NAME]
         self.assertEqual(policy['resource_arn'],proposal()['event_log_target_arn'])
+        self.assertNotIn('policy_name',policy)
         self.assertEqual(json.loads(policy['policy_document'])['Statement'],[proposal()['event_log_statement']])
         key=expected['aws_kms_key.'+r.NAME]
         self.assertTrue(key['enable_key_rotation'])
@@ -70,6 +72,25 @@ class EventPlan(unittest.TestCase):
             args=fixture();row=next(z for z in args[0]['resource_changes'] if z['address']==typ+'.'+r.NAME)
             row['change']['after'][key]=val
             with self.subTest(typ=typ,key=key),self.assertRaises(ValueError):r.verify_plan(*args,A,SUB,ATTRS)
+
+    def test_reject_conflicting_policy_scope(self):
+        args=fixture()
+        args[3]['resource']['aws_cloudwatch_log_resource_policy'][r.NAME]['policy_name']='incorrect-account-policy'
+        with self.assertRaisesRegex(ValueError,'resource-scoped'):
+            r.verify_plan(*args,A,SUB,ATTRS)
+
+    def test_retry_needs_new_authorization(self):
+        now=r.a.utc(r.AUTHORIZATION['review_deadline_utc'])
+        gate={'scope':'one-corrected-project1-eventbridge-plan-only','owner_approved':True,
+            'limit_inr':2800,'original_authorization':r.AUTHORIZATION,'failed_evidence':r.FAILED,
+            'reviewed_at_utc':now.isoformat(),'review_deadline_utc':(now+timedelta(hours=1)).isoformat(),
+            'apply_authorized':False,'rule_activation_authorized':False,'publish_authorized':False,'project2_authorized':False}
+        with patch.object(r,'RETRY_AUTHORIZATION',None):
+            with self.assertRaises(ValueError):r.retry_cost_gate(gate,now,start=True)
+        with patch.object(r,'RETRY_AUTHORIZATION',gate):
+            self.assertEqual(sum(r.retry_cost_gate(gate,now,start=True)),2800)
+            with self.assertRaises(ValueError):r.retry_cost_gate(gate,now+timedelta(minutes=55),start=True)
+            with self.assertRaises(ValueError):r.retry_cost_gate({**gate,'apply_authorized':True},now)
 
     def test_cost_and_scope(self):
         gate=r.AUTHORIZATION;now=r.a.utc(gate['review_deadline_utc'])-timedelta(minutes=15)

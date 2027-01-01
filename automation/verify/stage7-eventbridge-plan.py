@@ -24,21 +24,24 @@ RESTORATION='stage7-monitoring-cloudwatch-restoration-review-ss5xznto'
 RESTORE_COMMIT='a90369c29a551aa001affb40a734d919199f0b4a'
 NATIVE='stage7-event-pattern-native-96_9x2m5'
 CONTENT='stage7-s3-audit-content-review-ca811lwz'
+FAILED='stage7-eventbridge-plan-1w098f1s'
+FAILED_COMMIT='14941cbfe1953e45c7735472f77e83b42b64517c'
 NAME='stage7_deployment_events'
 GROUP=native.design.GROUP_NAME
 RULE='project1-deployment-failed'
 ALIAS='alias/project1-deployment-events'
-POLICY='project1-deployment-event-log-write'
 FILE='project1-deployment-events.tf.json'
 TYPES=('aws_kms_key','aws_kms_alias','aws_cloudwatch_log_group','aws_cloudwatch_log_resource_policy',
        'aws_cloudwatch_event_rule','aws_cloudwatch_event_target')
 NEW={t+'.'+NAME for t in TYPES}
-APPROVAL='PLAN-PROJECT1-EVENTBRIDGE'
+APPROVAL='RETRY-PLAN-PROJECT1-EVENTBRIDGE'
+RETRY_MARKER='stage7-eventbridge-corrected-plan-attempt.txt'
 MAX_READS=10
 AUTHORIZATION={'owner_approved':True,'scope':'one-project1-eventbridge-disabled-rule-plan-only',
     'limit_inr':2800,'cost_review':e.RENEWED_PLAN_AUTHORIZATION,'review_deadline_utc':q.AUTHORIZATION['review_deadline_utc'],
     'create_proposals':6,'existing_noops':74,'max_direct_reads':MAX_READS,'apply_authorized':False,
     'rule_activation_authorized':False,'publish_authorized':False,'project2_authorized':False}
+RETRY_AUTHORIZATION=None  # Await separately renewed owner and cost review.
 OPS={('sts','get-caller-identity'),('s3api','head-object'),('events','describe-rule'),
     ('logs','describe-log-groups'),('kms','describe-key'),('cloudwatch','describe-alarms'),
     ('sns','get-topic-attributes'),('sns','list-subscriptions-by-topic'),('sns','get-subscription-attributes')}
@@ -47,6 +50,21 @@ def cost_gate(gate,now,*,start=False):
     require(gate==AUTHORIZATION,'Exact EventBridge plan-only authorization differs')
     c=gate['cost_review']
     return e.renewed_deadline(c,now,c['approved_apply_evidence'],c['approved_live_evidence'],a.COST_AUTHORIZATION,plan=start)
+
+def retry_cost_gate(gate,now,*,start=False):
+    require(RETRY_AUTHORIZATION is not None and gate==RETRY_AUTHORIZATION,
+        'Corrected plan requires renewed cost/owner approval; no AWS reads')
+    require(gate['original_authorization']==AUTHORIZATION and gate['failed_evidence']==FAILED
+        and gate['scope']=='one-corrected-project1-eventbridge-plan-only'
+        and gate['owner_approved'] is True and gate['limit_inr']==2800
+        and all(gate[k] is False for k in ('apply_authorized','rule_activation_authorized','publish_authorized','project2_authorized')),
+        'Corrected plan scope differs')
+    reviewed=a.utc(gate['reviewed_at_utc']);deadline=a.utc(gate['review_deadline_utc'])
+    require(reviewed<=now<=deadline and 0<(deadline-reviewed).total_seconds()<=3600,
+        'Corrected plan review expired or invalid')
+    if start:require((deadline-now).total_seconds()>=600,'Less than ten minutes remain; no fresh plan')
+    c=AUTHORIZATION['cost_review']
+    return e.renewed_deadline(c,a.utc(c['reviewed_at_utc']),c['approved_apply_evidence'],c['approved_live_evidence'],a.COST_AUTHORIZATION)
 
 def candidate(proposal,account):
     group=proposal['event_log_target_arn'];pattern=proposal['event_pattern']
@@ -76,7 +94,7 @@ def candidate(proposal,account):
             'policy':portable(kms_doc),'lifecycle':{'prevent_destroy':True},'tags':m.TAGS},
         'aws_kms_alias':{'name':ALIAS,'target_key_id':'${'+key+'.key_id}'},
         'aws_cloudwatch_log_group':{'name':GROUP,'retention_in_days':7,'kms_key_id':'${'+key+'.arn}','tags':m.TAGS},
-        'aws_cloudwatch_log_resource_policy':{'policy_name':POLICY,'resource_arn':group,
+        'aws_cloudwatch_log_resource_policy':{'resource_arn':group,
             'policy_document':portable(log_doc),'depends_on':[log]},
         'aws_cloudwatch_event_rule':{'name':RULE,'description':'Project1 ECS deployment failure events',
             'event_bus_name':'default','state':'DISABLED','event_pattern':portable(pattern),'tags':m.TAGS},
@@ -99,6 +117,9 @@ def verify_plan(plan,canonical,inputs,source,account,sub,attrs):
     require(len({z['address'] for z in plan['resource_changes']})==len(plan['resource_changes'])
         and not any(z.get('previous_address') or z.get('deposed') for z in plan['resource_changes']),'Duplicate or moved resource')
     expected=expected_fields(source,account);require(set(expected)==NEW,'New source inventory differs')
+    log_policy=expected['aws_cloudwatch_log_resource_policy.'+NAME]
+    require('policy_name' not in log_policy and bool(log_policy.get('resource_arn')),
+        'Log policy must be resource-scoped without account-scoped policy name')
     for addr,fields in expected.items():
         row=next(z for z in plan['resource_changes'] if z['address']==addr)
         c=rows[addr];after=c['after'];unknown=c.get('after_unknown') or {}
@@ -166,6 +187,41 @@ def review_archives(stage6,budget,final,test,receipt,restored,pattern,content,ro
     s3.cost_gate(s3.AUTHORIZATION,a.utc(c['observed_at_utc']))
     return ((budget,bm),*zip((final,test,receipt),manifests),(restored,rm),(pattern,nm),(content,cm)),proposal,rows,topic
 
+def failed_archive(folder,root,source,inputs,post,canonical,latest,key,account,owner,backend_raw,archives,hashes):
+    folder=p.m.scope.checked_folder(folder,root,'stage7-eventbridge-plan-')
+    require(folder.name==FAILED,'Exact failed provider-conflict plan required')
+    manifest=p.m.native.complete_manifest(folder)
+    labels=('version','workspace','validate','identity','state-head-before','state-before','state-show',
+        'rule-absence','group-absence','alias-absence','alarms','topic','subscriptions','subscription','plan')
+    require(set(manifest)=={'results.json','approved-workload.tfvars.json','terraform-cli.tfrc','candidate-deployment-events.tf.json'}
+        |{k+s for k in labels for s in ('.stdout','.stderr')},'Failed plan archive inventory differs')
+    j=json.loads((folder/'results.json').read_text())
+    original=deepcopy(source)
+    policy=original['resource']['aws_cloudwatch_log_resource_policy'][NAME]
+    original['resource']['aws_cloudwatch_log_resource_policy'][NAME]={'policy_name':'project1-deployment-event-log-write',**policy}
+    raw=(json.dumps(original,indent=2)+'\n').encode()
+    require(j.get('source_commit')==FAILED_COMMIT and j.get('authorization')==AUTHORIZATION
+        and j.get('aws_reads')==9 and all(j.get(k) is False for k in
+            ('plan_verified','state_unchanged_verified','apply_attempted','rule_enabled','event_published','aws_mutations','formal_acceptance'))
+        and j.get('candidate_sha256')==p.digest(raw)==manifest['candidate-deployment-events.tf.json']
+        and (folder/'candidate-deployment-events.tf.json').read_bytes()==raw
+        and j.get('tracked_source_hashes')==hashes and j.get('backend_sha256')==p.digest(backend_raw)
+        and j.get('archives')=={f.name:p.digest((f/'checksums.txt').read_bytes()) for f,_ in archives}
+        and json.loads((folder/'approved-workload.tfvars.json').read_text())==inputs,
+        'Exact failed plan journal differs')
+    cost_gate(AUTHORIZATION,a.utc(j['observed_at_utc']))
+    stderr=(folder/'plan.stderr').read_text()
+    require(stderr.count('Error: Invalid combination of arguments')==2
+        and stderr.count('only one of `policy_name,resource_arn` can be specified')==2
+        and stderr.count('aws_cloudwatch_log_resource_policy.stage7_deployment_events')==2,
+        'Not the exact provider mutual-exclusivity diagnostic')
+    p.verify_state_same(post,v.read_json(folder,'state-before'))
+    p.verify_head(latest,v.read_json(folder,'state-head-before'),key)
+    require(v.read_json(folder,'state-show')==canonical
+        and v.read_json(folder,'identity')['Account']==account and v.read_json(folder,'identity')['Arn']==owner['Arn'],
+        'Archived state or operator differs')
+    return folder,manifest
+
 def main():
     require(len(sys.argv)==9,'Usage: stage7-eventbridge-plan.py STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT')
     root=Path.home()/'.local/share/project1-security';repo=Path(__file__).resolve().parents[2]
@@ -182,7 +238,7 @@ def main():
     v.verify_subscription_attributes(v.read_json(final,'subscription'),sub,topic,inputs[m.EMAIL],account)
     source=candidate(proposal,account);raw=(json.dumps(source,indent=2)+'\n').encode()
     now=lambda:datetime.now(timezone.utc)
-    def check(*,start=False):return cost_gate(AUTHORIZATION,now(),start=start)
+    def check(*,start=False):return retry_cost_gate(RETRY_AUTHORIZATION,now(),start=start)
     gross,reserve=check(start=True)
     tf=repo/'automation/terraform/workload';backend=tf/'.terraform/terraform.tfstate'
     env={k:z for k,z in os.environ.items() if not k.startswith(('TF_','TERRAFORM_','CHECKPOINT_','AWS_ENDPOINT_URL'))}
@@ -207,20 +263,26 @@ def main():
             'Source, provider, private inputs or backend differs')
         return {z:p.digest((tf/z).read_bytes()) for z in actual}
     hashes=guard();require(sys.stdin.isatty(),'Use your interactive terminal')
+    previous,pm=failed_archive(root/FAILED,root,source,inputs,post,canonical,latest,key,account,owner,backend_raw,archives,hashes)
+    archives=(*archives,(previous,pm))
+    marker=root/RETRY_MARKER
+    require(not marker.exists() and not marker.is_symlink(),'Corrected plan already attempted; preserve evidence and obtain review')
     print('Plan ONLY: six new proposals: dedicated KMS key/alias, seven-day encrypted log group, exact log write policy, disabled rule and one target. 74 unchanged.')
     print('No apply, rule activation, event publish, ECS deployment, notification or Project 2. Private candidate; tracked workload unchanged.')
     print('Up to ten direct scoped metadata reads, Terraform refresh/state pulls and temporary backend lock. No infrastructure writes.')
-    print('INR 2800 shared review:',gross,'plus reserve',reserve,'; expires',AUTHORIZATION['review_deadline_utc'],'UTC. Estimate, not a hard cap.')
+    print('INR 2800 shared review:',gross,'plus reserve',reserve,'; expires',RETRY_AUTHORIZATION['review_deadline_utc'],'UTC. Estimate, not a hard cap.')
     print('Future apply requires separate approval: dedicated key approximately USD 1/month plus logging and usage.')
     require(input('Type '+APPROVAL+' to approve plan only: ').strip()==APPROVAL,'Owner declined plan')
     check(start=True);guard();os.umask(0o077)
     out=Path(tempfile.mkdtemp(prefix='stage7-eventbridge-plan-',dir=root));print('Private plan evidence directory:',out,flush=True)
+    with marker.open('x') as f:
+        f.write(out.name+'\n');f.flush();os.fsync(f.fileno())
     cli=out/'terraform-cli.tfrc';cli.write_text('disable_checkpoint = true\n');env['TF_CLI_CONFIG_FILE']=str(cli)
     varfile=out/'approved-workload.tfvars.json';varfile.write_text(json.dumps(inputs,indent=2)+'\n')
     (out/'candidate-deployment-events.tf.json').write_bytes(raw)
     saved=out/'eventbridge.tfplan';calls=0
     report={'source_commit':git('rev-parse','HEAD'),'tracked_source_hashes':hashes,'candidate_sha256':p.digest(raw),
-        'backend_sha256':p.digest(backend_raw),'authorization':AUTHORIZATION,
+        'backend_sha256':p.digest(backend_raw),'authorization':RETRY_AUTHORIZATION,
         'archives':{f.name:p.digest((f/'checksums.txt').read_bytes()) for f,_ in archives},
         'plan_verified':False,'state_unchanged_verified':False,'apply_attempted':False,'rule_enabled':False,
         'event_published':False,'aws_mutations':False,'formal_acceptance':False}
