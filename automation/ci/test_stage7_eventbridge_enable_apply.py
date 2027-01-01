@@ -57,6 +57,14 @@ def plan_archive(root):
     return folder,journal,ctx,stamp+timedelta(minutes=4)
 
 class EnableApplyTests(unittest.TestCase):
+    def test_actual_owner_exact_apply_scope(self):
+        gate=r.AUTHORIZATION;now=r.a.a.utc(gate['approved_at_utc'])
+        self.assertEqual(r.cost_gate(gate,now,start=True),(3850,150))
+        self.assertEqual(gate['review_deadline_utc'],r.ep.AUTHORIZATION['review_deadline_utc'])
+        self.assertEqual(gate['plan_evidence'],r.PLAN_NAME)
+        self.assertFalse(gate['new_plan'])
+        with self.assertRaises(ValueError):r.cost_gate(gate,r.a.a.utc(gate['review_deadline_utc'])+timedelta(seconds=1))
+
     def test_exact_owner_apply_gate(self):
         gate,now=gate_fixture()
         with patch.object(r,'AUTHORIZATION',None):

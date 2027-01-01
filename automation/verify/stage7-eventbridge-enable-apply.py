@@ -18,7 +18,14 @@ PLAN_OBSERVED='2027-01-01T14:56:34.993558+00:00'
 APPROVAL='APPLY-PROJECT1-EVENTBRIDGE-ENABLE'
 MARKER='stage7-eventbridge-enable-apply-attempt.txt'
 MAX_READS=8
-AUTHORIZATION=None  # Separate exact saved-plan apply approval required.
+AUTHORIZATION={
+    'owner_approved':True,'scope':'exact-one-project1-eventbridge-rule-enable-only','activate_rule':True,
+    'plan_evidence':PLAN_NAME,'plan_source_commit':PLAN_COMMIT,'plan_review':ep.AUTHORIZATION,'limit_inr':4000,
+    'updates':1,'noops':79,'max_direct_reads':MAX_READS,
+    'approved_at_utc':'2027-01-01T15:06:37+00:00',
+    'review_deadline_utc':ep.AUTHORIZATION['review_deadline_utc'],
+    'create_delete_replace':False,'new_plan':False,'publish_event':False,'deploy_application':False,'project2':False,
+}
 
 def cost_gate(gate,now,*,start=False):
     require(AUTHORIZATION is not None and gate==AUTHORIZATION and gate['owner_approved'] is True
