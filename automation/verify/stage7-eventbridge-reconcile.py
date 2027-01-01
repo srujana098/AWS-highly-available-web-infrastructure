@@ -77,7 +77,7 @@ def verify_tracked_source(raw,tracked,*,activation_reconciled=False):
     else:
         require(tracked==raw,'Reconciled source differs from exact generated candidate')
 
-def reconcile(args,root,repo,now,*,with_context=False,activation_reconciled=False):
+def reconcile(args,root,repo,now,*,with_context=False,activation_reconciled=False,cloudtrail_source=None):
     require(len(args)==10,'Usage: STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN APPLY')
     stage6,budget,final,test,receipt,restored,pattern,content,plan,applied=map(Path,args)
     budget,bm,base,base_inputs,state,head,backend_raw,bucket,key,account,owner=m.read_final(stage6,budget,root)
@@ -96,9 +96,18 @@ def reconcile(args,root,repo,now,*,with_context=False,activation_reconciled=Fals
     def git(*args):
         z=subprocess.run(['git',*args],cwd=repo,env=env,capture_output=True,timeout=30)
         require(z.returncode==0,'Git source check failed');return z.stdout.decode().strip()
+    # Only the separately verified CloudTrail reconciliation may reconstruct
+    # the historical EventBridge context with one additional source file.
+    extra='project1-cloudtrail-object-audit.tf.json'
+    diff={'A\t'+REL}
+    if cloudtrail_source is not None:
+        require(activation_reconciled and isinstance(cloudtrail_source,bytes)
+            and (tf/extra).is_file() and not (tf/extra).is_symlink() and (tf/extra).read_bytes()==cloudtrail_source,
+            'Exact additional CloudTrail source required for historical reconstruction')
+        diff.add('A\tautomation/terraform/workload/'+extra)
     require(git('branch','--show-current')=='feature/terraform-docker-automation' and not git('status','--porcelain')
-        and git('diff','--name-status',APPLY_COMMIT,'HEAD','--','automation/terraform')=='A\t'+REL
-        and g.q.f.historical_source((repo/m.SOURCE).read_bytes()),'Only exact new EventBridge source permitted')
+        and set(git('diff','--name-status',APPLY_COMMIT,'HEAD','--','automation/terraform').splitlines())==diff
+        and g.q.f.historical_source((repo/m.SOURCE).read_bytes()),'Only exact new EventBridge source and explicitly verified later CloudTrail file permitted')
     rel=tf.relative_to(repo).as_posix()
     tracked={Path(z).name for z in git('ls-files','--',rel+'/').splitlines() if str(Path(z).parent)==rel and z.endswith(('.tf','.tf.json','.terraform.lock.hcl'))}
     actual={z.name for z in tf.iterdir() if z.name.endswith(('.tf','.tf.json','.terraform.lock.hcl'))}
@@ -107,7 +116,7 @@ def reconcile(args,root,repo,now,*,with_context=False,activation_reconciled=Fals
         and backend.is_file() and not backend.is_symlink() and backend.read_bytes()==backend_raw,
         'Tracked source or private backend differs')
     verify_tracked_source(raw,(tf/g.FILE).read_bytes(),activation_reconciled=activation_reconciled)
-    hashes={z:p.digest((tf/z).read_bytes()) for z in actual-{g.FILE}}
+    hashes={z:p.digest((tf/z).read_bytes()) for z in actual-{g.FILE}-({extra} if cloudtrail_source is not None else set())}
     previous,prev_manifest=g.failed_archive(root/g.FAILED,root,source,inputs,post,canonical,latest,key,account,owner,backend_raw,archives,hashes)
     archives=(*archives,(previous,prev_manifest))
     # Historical validation only: apply has happened, so do not use the old

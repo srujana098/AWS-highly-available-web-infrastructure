@@ -72,9 +72,9 @@ def no_attempt(root):
         and not list(root.glob('stage7-eventbridge-enable-final-review-*')),
         'Prior or uncertain final review attempt; preserve evidence')
 
-def context(args,root,repo,now):
+def context(args,root,repo,now,*,cloudtrail_source=None):
     require(len(args)==16,'Usage: STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT PLAN APPLY INTERRUPTED RETRY DELIVERY ENABLE_PLAN ENABLE_APPLY RECOVERY')
-    ctx=ep.context(args[:-3],root,repo,now,activation_reconciled=True)
+    ctx=ep.context(args[:-3],root,repo,now,activation_reconciled=True,cloudtrail_source=cloudtrail_source)
     plan=ea.completed_plan(Path(args[-3]),root,ctx,now,check_age=False)
     attempted=rec.attempted_archive(Path(args[-2]),root,ctx,plan,now)
     folder,mf,j,state,canonical,head=recovery_archive(Path(args[-1]),root,ctx,plan,attempted,now)
