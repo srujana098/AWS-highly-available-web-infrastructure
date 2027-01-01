@@ -1,8 +1,10 @@
 # Stage 7 — Monitoring, events, audit and budgets
 
+**Current status (2027-01-01 IST):** Budget and monitoring implemented; exact 74-noop proof, CloudWatch-origin email and natural metric restoration verified, all three operational alarms OK. S3 content sample, EventBridge, CloudTrail, transferred logging/runtime controls, CI, costs and full formal acceptance pending (0/10 Stage 7; 70/100 overall).
+
 ## Historical offline preparation (completed before Stage 6 acceptance)
 
-**Current status (2026-12-31):** Stage 6 accepted within tested scope (10/10, cumulative 70/100); Stage 7 in progress, 0/10 formal. Budget and monitoring apply/live verification and direct SNS email receipt PASS; alarms remain disabled. EventBridge, scoped CloudTrail, alarm enablement, CloudWatch-originated delivery, final no-op/regression, exact costs and formal acceptance remain gated. No further AWS operations authorized automatically.
+**Historical status (2026-12-31):** Stage 6 accepted within tested scope (10/10, cumulative 70/100); Stage 7 in progress, 0/10 formal. Budget and monitoring apply/live verification and direct SNS email receipt PASS; alarms remain disabled. EventBridge, scoped CloudTrail, alarm enablement, CloudWatch-originated delivery, final no-op/regression, exact costs and formal acceptance remain gated. No further AWS operations authorized automatically.
 
 | Step | Scope | Evidence/acceptance criteria | Status |
 |---|---|---|---|
@@ -456,3 +458,8 @@ Owner reported final no-op PASS at b5e3142 (stage7-monitoring-enable-final-revie
 ## 2027-01-01 IST — follow-up after successful CloudWatch-origin delivery
 
 Owner reports test stage7-monitoring-cloudwatch-delivery-test-oovo_dta and receipt stage7-monitoring-cloudwatch-delivery-receipt-vtingwd5: exact code matched, one accepted state request, test history observed and state unchanged. The 30-second sample did not show return to OK; this is pending, not a reason to repeat or reset. New restoration review validates linked private artifacts, original attempt marker and exact prior history, source and operator. Explicit read-only terminal approval, maximum three direct reads, no plan/apply/notification/reset. Existing INR 2,800 deadline unchanged. PASS requires recorded direct return from test ALARM to OK with threshold-evaluation reason and all three named alarms currently OK; any ambiguous/late result stays open. Four focused and 503 total local tests PASS; live reviewer not yet run. No new findings closure, Project 2 action or formal acceptance.
+
+
+## 2027-01-01 IST — CloudWatch restoration PASS; scoped S3 audit content next
+
+Owner restoration review at a90369c, evidence stage7-monitoring-cloudwatch-restoration-review-ss5xznto: original test history, private CloudWatch-origin email receipt and natural metric recovery PASS; all three operational alarms OK. Monitoring delivery and restoration technical checks complete, not formal Stage 7 acceptance. No repeat notification, state forcing or infrastructure mutation. Owner separately approved read-only S3 audit log content checks only, within existing INR 2,800 allowance and 07:06:02 UTC deadline. New verifier requires exact prior Stage 6/budget evidence and two-prefix delivery sample, validates current source/sink logging and exact sink policy, lists at most eight metadata rows per prefix, reads up to two eligible standard-class objects under each exact prefix, maximum 256 KiB per object, with range/ETag/owner guards. Up to 11 direct AWS reads; no Terraform state-object download, traffic generation, writes or Project 2. Raw logs held only in private temporary files, deleted on normal/error cleanup; only aggregate record counts and hashes saved. AWS S3 server access logs are best-effort samples, not complete CloudTrail coverage. Five focused and 508 total local Python tests PASS. Actual content verification pending; all remaining Stage 6 handoffs, Stage 7 controls and source CI findings remain open, formal Stage 7 0/10 and overall 70/100.

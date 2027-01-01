@@ -7,7 +7,7 @@ This is an OPEN work queue, not a security acceptance or a request to add servic
 | Follow-up | Destination | Status and required proof |
 |---|---|---|
 | Accepted-flow logging | 7 | OPEN — compare Project 1 scoped logging needs, volume, retention and cost; choose and test suitable scope rather than turning on logging merely to satisfy a scan. |
-| S3 audit-log content | 7 | OPEN — both exact prefixes observed with 8 nonempty samples each; bounded private content validation must establish relevant event fields without disclosing raw logs. |
+| S3 audit-log content | 7 | OPEN — both exact prefixes previously observed with 8 nonempty samples each; owner approved bounded private content verification, live result pending. |
 | Runtime security monitoring | 7 | OPEN — compare feasible scoped runtime detections and cost; obtain separate authorization before any service activation. |
 | Two-bucket CloudTrail object events | 7 | OPEN — exact bucket-specific data selectors, encryption/delivery and bounded event proof; no account-wide collection. |
 | NACL | 8 | OPEN — scoped subnet/NACL and return-path analysis with positive/negative evidence. |
@@ -79,3 +79,8 @@ Owner reported stage7-monitoring-enable-final-review-0f5p2125 at b5e3142 PASS, t
 ### CloudWatch-origin email PASS; recovery pending
 
 Owner supplied successful live test and independent private receipt output from 1389462: oovo_dta test, vtingwd5 receipt. One test accepted; original history confirmed, Terraform state unchanged, owner code matched; 30-second sample not yet OK. New read-only follow-up for exact restoration evidence, same allowance/deadline, three reads with explicit owner prompt. Four focused and 503 total local tests PASS. No repeat/test reset or infrastructure changes. All outstanding Stage 6 security findings, Checkov, fmt, Gitleaks and additional Stage 7 controls remain on register; no formal signoff yet.
+
+
+## 2027-01-01 IST — CloudWatch restoration PASS; scoped S3 audit content next
+
+Owner restoration review at a90369c, evidence stage7-monitoring-cloudwatch-restoration-review-ss5xznto: original test history, private CloudWatch-origin email receipt and natural metric recovery PASS; all three operational alarms OK. Monitoring delivery and restoration technical checks complete, not formal Stage 7 acceptance. No repeat notification, state forcing or infrastructure mutation. Owner separately approved read-only S3 audit log content checks only, within existing INR 2,800 allowance and 07:06:02 UTC deadline. New verifier requires exact prior Stage 6/budget evidence and two-prefix delivery sample, validates current source/sink logging and exact sink policy, lists at most eight metadata rows per prefix, reads up to two eligible standard-class objects under each exact prefix, maximum 256 KiB per object, with range/ETag/owner guards. Up to 11 direct AWS reads; no Terraform state-object download, traffic generation, writes or Project 2. Raw logs held only in private temporary files, deleted on normal/error cleanup; only aggregate record counts and hashes saved. AWS S3 server access logs are best-effort samples, not complete CloudTrail coverage. Five focused and 508 total local Python tests PASS. Actual content verification pending; all remaining Stage 6 handoffs, Stage 7 controls and source CI findings remain open, formal Stage 7 0/10 and overall 70/100.
