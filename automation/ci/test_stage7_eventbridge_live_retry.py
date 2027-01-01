@@ -78,6 +78,14 @@ def failed_fixture(root):
     return folder,journal,ctx,stamp+timedelta(minutes=1)
 
 class LiveRetryTests(unittest.TestCase):
+    def test_actual_owner_retry_authorization(self):
+        gate=r.RETRY_AUTHORIZATION
+        now=r.a.a.utc(gate['approved_at_utc'])
+        self.assertEqual(r.cost_gate(gate,now,start=True),(3850,150))
+        self.assertEqual(r.a.a.utc(gate['review_deadline_utc'])-now,timedelta(hours=1))
+        with self.assertRaises(ValueError):
+            r.cost_gate(gate,r.a.a.utc(gate['review_deadline_utc'])+timedelta(seconds=1))
+
     def test_independent_exact_retry(self):
         gate,now=gate_fixture()
         with patch.object(r,'RETRY_AUTHORIZATION',None):

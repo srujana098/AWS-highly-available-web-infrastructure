@@ -18,7 +18,16 @@ MARKER='stage7-eventbridge-live-retry-attempt.txt'
 APPROVAL='RETRY-PROJECT1-EVENTBRIDGE-NOOP'
 MAX_READS=3
 PARALLELISM=4
-RETRY_AUTHORIZATION=None  # Separate review for a single retry required.
+RETRY_AUTHORIZATION={
+    'owner_approved':True,'scope':'one-project1-eventbridge-read-only-noop-timeout-retry',
+    'interrupted_evidence':INTERRUPTED,'interrupted_commit':INTERRUPTED_COMMIT,
+    'original_review':l.REVIEW_AUTHORIZATION,'limit_inr':4000,
+    'max_direct_reads':MAX_READS,'managed_noops':80,'parallelism':PARALLELISM,
+    'approved_at_utc':'2027-01-01T13:07:49+00:00',
+    'review_deadline_utc':'2027-01-01T14:07:49+00:00',
+    'apply_authorized':False,'activate_rule':False,'publish_event':False,
+    'deploy_application':False,'project2':False,
+}
 
 def cost_gate(gate,now,*,start=False):
     require(RETRY_AUTHORIZATION is not None and gate==RETRY_AUTHORIZATION,'Exact renewed read-only retry approval required')
