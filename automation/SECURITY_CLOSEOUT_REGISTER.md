@@ -116,3 +116,29 @@ Owner at 7aad1f7 reached original provider diagnostic gate after exact archive i
 Owner reported at 2a7226480393e2cd9f595721f491e79964f6dad4 that the corrected saved plan verified six creates, 74 existing no-ops, zero updates/deletes/replacements, exact proposed rule DISABLED and unchanged state. Private successful plan archive stage7-eventbridge-plan-bcapt3ot; failed plan remains preserved and is never reused. The provider mutual-exclusivity bug and the two offline diagnostic/archive format blockers are resolved within this tested planning path. No AWS resources created or rule activated, no event or deployment. Formal count remains 70/100. All transferred security/Checkov and Stage 7/8/9 work remains open until its applicable evidence/acceptance.
 
 Prepared a separate exact saved-plan apply verifier, fail-closed with independent apply authorization unset. It verifies both prior archive and successful binary plan hashes, approved inputs, current state/head, scope, pinned source and provider, candidate absence, existing alarms/subscriber and cost deadline. One durable apply-attempt marker; no new plan and no retry after an attempted apply. Expected post-state is exactly 80 managed identities and disabled rule; full live verification, delivery, activation and source reconciliation are separate. Up to 12 scoped direct metadata reads plus state pulls and exact saved-plan apply; no Project 2, publishing, deployment or destructive changes. Five new synthetic tests and 523 local Python tests PASS; real apply is NOT tested or approved. Dedicated new key approximately USD 1/month plus logging and usage; same INR 2,800 estimate review expires 08:07:33 UTC (13:37:33 IST), minimum ten minutes remaining before apply; not a hard cap. Separate owner approval required before any AWS apply; do not execute while approval is unset or expired.
+
+## 2027-01-01 IST — expired successful EventBridge plan; renewed plan-only review
+
+Owner supplied December account-wide Cost Explorer USD 38.84 (credits excluded, refund disposition unverified), and approved INR 4,000 revised planning allowance. Use assumed INR 90/USD, rounded account-wide proxy INR 3,500 + INR 350 uncertainty + INR 150 shared implementation reserve. This is not actual Project 1 attribution, a January bill, actual available headroom, or a hard cap. Prior INR 2,800 deadline expired; successful private plan stage7-eventbridge-plan-bcapt3ot is older than the existing 60-minute maximum. Owner preflight at 5d4e69f reported clean source, prior saved plan present, and no apply-attempt paths. No apply or infrastructure change established.
+
+A separate `--fresh` plan-only path preserves both previous attempt markers and archived evidence, validates the old successful archive at its original completion time solely as history, checks absence of earlier apply attempts, and creates a distinct one-attempt marker before any new AWS reads. No old binary plan copied, touched or applied. New cost review 10:54:16–11:54:16 UTC (16:24:16–17:24:16 IST); ten minutes minimum before planning. Exact six creates and 74 unchanged, zero updates/deletes/replacements, same disabled rule and exact project pattern, up to ten direct AWS metadata reads plus Terraform refresh/state pulls and temporary lock. No apply, activation, publication, deployment, notifications or Project 2. The old apply authorization remains unset, and the fresh plan will require a new independently reviewed saved-plan apply verifier/authorization. 19 focused EventBridge tests and 527 total local Python tests PASS (synthetic/offline; no current AWS verification). Formal count 70/100; all remaining CI/security findings, EventBridge delivery, CloudTrail and Stage 7 acceptance remain open.
+
+Run only within the current review window:
+
+```bash
+cd "$HOME/project1-plan-fQHspC" &&
+git pull --ff-only origin feature/terraform-docker-automation &&
+E="$HOME/.local/share/project1-security" &&
+python3 -IB automation/verify/stage7-eventbridge-plan.py --fresh \
+"$E/stage6-final-audit-tqsmdv5u" \
+"$E/stage7-budget-final-review-z1s2a53f" \
+"$E/stage7-monitoring-enable-final-review-0f5p2125" \
+"$E/stage7-monitoring-cloudwatch-delivery-test-oovo_dta" \
+"$E/stage7-monitoring-cloudwatch-delivery-receipt-vtingwd5" \
+"$E/stage7-monitoring-cloudwatch-restoration-review-ss5xznto" \
+"$E/stage7-event-pattern-native-96_9x2m5" \
+"$E/stage7-s3-audit-content-review-ca811lwz"
+```
+
+Type `FRESH-PLAN-PROJECT1-EVENTBRIDGE` only at the plan-only prompt. Return sanitized summary and new private evidence directory name, never private evidence contents. If stopped, preserve evidence and never remove a marker or retry uncertain operations.
+

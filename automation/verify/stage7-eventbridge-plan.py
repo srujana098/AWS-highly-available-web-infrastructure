@@ -52,6 +52,52 @@ RETRY_AUTHORIZATION={
     'apply_authorized':False,'rule_activation_authorized':False,
     'publish_authorized':False,'project2_authorized':False,
 }
+# Separate renewal: the earlier successful plan is historical evidence only.
+# Owner approved the INR 4,000 review and asked to resume on Jan 1.
+# USD 38.84 account-wide December unblended cost (credits excluded) x
+# assumed INR 90/USD, rounded up to INR 3,500; refund status unverified.
+# January accrued usage and project attribution are not established.
+EXPIRED_PLAN='stage7-eventbridge-plan-bcapt3ot'
+FRESH_MARKER='stage7-eventbridge-fresh-plan-attempt.txt'
+FRESH_APPROVAL='FRESH-PLAN-PROJECT1-EVENTBRIDGE'
+FRESH_AUTHORIZATION={
+    'owner_approved':True,'scope':'one-fresh-project1-eventbridge-disabled-rule-plan-only',
+    'prior_plan_evidence':EXPIRED_PLAN,'prior_plan_authorization':RETRY_AUTHORIZATION,
+    'limit_inr':4000,'account_december_proxy_inr':3500,'uncertainty_inr':350,'shared_reserve_inr':150,
+    'reviewed_at_utc':'2027-01-01T10:54:16+00:00','review_deadline_utc':'2027-01-01T11:54:16+00:00',
+    'create_proposals':6,'existing_noops':74,'max_direct_reads':MAX_READS,
+    'apply_authorized':False,'rule_activation_authorized':False,
+    'publish_authorized':False,'project2_authorized':False,
+}
+
+def fresh_cost_gate(gate,now,*,start=False):
+    require(gate==FRESH_AUTHORIZATION and gate['owner_approved'] is True
+        and gate['scope']=='one-fresh-project1-eventbridge-disabled-rule-plan-only'
+        and gate['prior_plan_evidence']==EXPIRED_PLAN and gate['prior_plan_authorization']==RETRY_AUTHORIZATION
+        and (gate['limit_inr'],gate['account_december_proxy_inr'],gate['uncertainty_inr'],gate['shared_reserve_inr'])==(4000,3500,350,150)
+        and (gate['create_proposals'],gate['existing_noops'],gate['max_direct_reads'])==(6,74,MAX_READS)
+        and all(gate[k] is False for k in ('apply_authorized','rule_activation_authorized','publish_authorized','project2_authorized')),
+        'Exact fresh EventBridge plan-only authorization required')
+    reviewed=a.utc(gate['reviewed_at_utc']);deadline=a.utc(gate['review_deadline_utc'])
+    require(reviewed<=now<=deadline and 0<(deadline-reviewed).total_seconds()<=3600,
+        'Fresh EventBridge plan review expired or invalid')
+    if start:require((deadline-now).total_seconds()>=600,'Less than ten minutes remain; no fresh plan')
+    return gate['account_december_proxy_inr']+gate['uncertainty_inr'],gate['shared_reserve_inr']
+
+def historical_plan(folder,root,archives,hashes,source,raw,inputs,post,canonical,latest,key,account,owner,backend_raw,rows,topic,sub,now):
+    # Validate the exact original successful archive at its historical completion
+    # time, NOT as live authorization. Never use its binary for a new plan/apply.
+    old=load('stage7-eventbridge-apply')
+    old.no_attempt(root)
+    folder=p.m.scope.checked_folder(folder,root,'stage7-eventbridge-plan-')
+    require(folder.name==EXPIRED_PLAN,'Exact expired successful plan required')
+    p.m.native.complete_manifest(folder)
+    stamp=a.utc(json.loads((folder/'results.json').read_text())['observed_at_utc'])
+    require((now-stamp).total_seconds()>3600,'Original plan not established as expired')
+    result=old.completed_plan(folder,root,archives,hashes,source,raw,inputs,post,canonical,latest,key,
+        account,owner,backend_raw,rows,topic,sub,stamp)
+    return result[0],result[1]
+
 OPS={('sts','get-caller-identity'),('s3api','head-object'),('events','describe-rule'),
     ('logs','describe-log-groups'),('kms','describe-key'),('cloudwatch','describe-alarms'),
     ('sns','get-topic-attributes'),('sns','list-subscriptions-by-topic'),('sns','get-subscription-attributes')}
@@ -254,9 +300,11 @@ def failed_archive(folder,root,source,inputs,post,canonical,latest,key,account,o
     return folder,manifest
 
 def main():
-    require(len(sys.argv)==9,'Usage: stage7-eventbridge-plan.py STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT')
+    fresh_mode=len(sys.argv)>1 and sys.argv[1]=='--fresh'
+    args=sys.argv[2:] if fresh_mode else sys.argv[1:]
+    require(len(args)==8,'Usage: stage7-eventbridge-plan.py [--fresh] STAGE6 BUDGET FINAL TEST RECEIPT RESTORATION NATIVE S3_CONTENT')
     root=Path.home()/'.local/share/project1-security';repo=Path(__file__).resolve().parents[2]
-    stage6,budget,final,test,receipt,restored,pattern,content=map(Path,sys.argv[1:])
+    stage6,budget,final,test,receipt,restored,pattern,content=map(Path,args)
     budget,bm,base,base_inputs,state,head,backend_raw,bucket,key,account,owner=m.read_final(stage6,budget,root)
     archives,proposal,rows,topic=review_archives(stage6,budget,final,test,receipt,restored,pattern,content,root,bm,account,owner)
     post=v.read_json(final,'state-after');canonical=v.read_json(final,'canonical-after')
@@ -269,7 +317,10 @@ def main():
     v.verify_subscription_attributes(v.read_json(final,'subscription'),sub,topic,inputs[m.EMAIL],account)
     source=candidate(proposal,account);raw=(json.dumps(source,indent=2)+'\n').encode()
     now=lambda:datetime.now(timezone.utc)
-    def check(*,start=False):return retry_cost_gate(RETRY_AUTHORIZATION,now(),start=start)
+    authorization=FRESH_AUTHORIZATION if fresh_mode else RETRY_AUTHORIZATION
+    gate=fresh_cost_gate if fresh_mode else retry_cost_gate
+    approval=FRESH_APPROVAL if fresh_mode else APPROVAL
+    def check(*,start=False):return gate(authorization,now(),start=start)
     gross,reserve=check(start=True)
     tf=repo/'automation/terraform/workload';backend=tf/'.terraform/terraform.tfstate'
     env={k:z for k,z in os.environ.items() if not k.startswith(('TF_','TERRAFORM_','CHECKPOINT_','AWS_ENDPOINT_URL'))}
@@ -296,15 +347,21 @@ def main():
     hashes=guard();require(sys.stdin.isatty(),'Use your interactive terminal')
     previous,pm=failed_archive(root/FAILED,root,source,inputs,post,canonical,latest,key,account,owner,backend_raw,archives,hashes)
     archives=(*archives,(previous,pm))
-    marker=root/RETRY_MARKER
-    require(not marker.exists() and not marker.is_symlink(),'Corrected plan already attempted; preserve evidence and obtain review')
+    if fresh_mode:
+        prior,prior_manifest=historical_plan(root/EXPIRED_PLAN,root,archives,hashes,source,raw,inputs,post,canonical,latest,key,
+            account,owner,backend_raw,rows,topic,sub,now())
+        archives=(*archives,(prior,prior_manifest))
+    marker=root/(FRESH_MARKER if fresh_mode else RETRY_MARKER)
+    require(not marker.exists() and not marker.is_symlink(),'This plan already attempted; preserve evidence and obtain review')
     print('Plan ONLY: six new proposals: dedicated KMS key/alias, seven-day encrypted log group, exact log write policy, disabled rule and one target. 74 unchanged.')
     print('No apply, rule activation, event publish, ECS deployment, notification or Project 2. Private candidate; tracked workload unchanged.')
     print('Up to ten direct scoped metadata reads, Terraform refresh/state pulls and temporary backend lock. No infrastructure writes.')
-    print('INR 2800 shared review:',gross,'plus reserve',reserve,'; expires',RETRY_AUTHORIZATION['review_deadline_utc'],'UTC. Estimate, not a hard cap.')
+    print('INR',authorization['limit_inr'],'shared review:',gross,'plus reserve',reserve,'; expires',authorization['review_deadline_utc'],'UTC. Estimate, not a hard cap.')
     print('Future apply requires separate approval: dedicated key approximately USD 1/month plus logging and usage.')
-    require(input('Type '+APPROVAL+' to approve plan only: ').strip()==APPROVAL,'Owner declined plan')
-    check(start=True);guard();os.umask(0o077)
+    require(input('Type '+approval+' to approve plan only: ').strip()==approval,'Owner declined plan')
+    check(start=True);guard()
+    if fresh_mode:load('stage7-eventbridge-apply').no_attempt(root)
+    os.umask(0o077)
     out=Path(tempfile.mkdtemp(prefix='stage7-eventbridge-plan-',dir=root));print('Private plan evidence directory:',out,flush=True)
     with marker.open('x') as f:
         f.write(out.name+'\n');f.flush();os.fsync(f.fileno())
@@ -313,7 +370,7 @@ def main():
     (out/'candidate-deployment-events.tf.json').write_bytes(raw)
     saved=out/'eventbridge.tfplan';calls=0
     report={'source_commit':git('rev-parse','HEAD'),'tracked_source_hashes':hashes,'candidate_sha256':p.digest(raw),
-        'backend_sha256':p.digest(backend_raw),'authorization':RETRY_AUTHORIZATION,
+        'backend_sha256':p.digest(backend_raw),'authorization':authorization,
         'archives':{f.name:p.digest((f/'checksums.txt').read_bytes()) for f,_ in archives},
         'plan_verified':False,'state_unchanged_verified':False,'apply_attempted':False,'rule_enabled':False,
         'event_published':False,'aws_mutations':False,'formal_acceptance':False}
