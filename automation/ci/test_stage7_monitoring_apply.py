@@ -6,14 +6,13 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from test_stage7_monitoring_plan import fixture,SRC,A,E
+from test_stage7_monitoring_plan import fixture,SRC,A,E,RAW
 from test_stage7_budget_apply import KEY,HEAD
 
 spec=importlib.util.spec_from_file_location('monitor_apply',Path(__file__).resolve().parents[1]/'verify/stage7-monitoring-apply.py')
 a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 m,p,w=a.m,a.p,a.w
 ROOT=Path(__file__).resolve().parents[2]
-RAW=(ROOT/m.SOURCE).read_bytes()
 OWNER={'Account':A,'Arn':'fixture-operator'}
 BACKEND=b'fixture-exact-backend'
 NEW_KEY_ID='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'

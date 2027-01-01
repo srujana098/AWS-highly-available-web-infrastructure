@@ -80,7 +80,7 @@
         "datapoints_to_alarm": 2,
         "evaluation_periods": 3,
         "treat_missing_data": "breaching",
-        "actions_enabled": false,
+        "actions_enabled": true,
         "alarm_actions": [
           "${aws_sns_topic.stage7_alerts.arn}"
         ],
@@ -107,7 +107,7 @@
         "datapoints_to_alarm": 3,
         "evaluation_periods": 3,
         "treat_missing_data": "missing",
-        "actions_enabled": false,
+        "actions_enabled": true,
         "alarm_actions": [
           "${aws_sns_topic.stage7_alerts.arn}"
         ],
@@ -134,7 +134,7 @@
         "datapoints_to_alarm": 2,
         "evaluation_periods": 3,
         "treat_missing_data": "notBreaching",
-        "actions_enabled": false,
+        "actions_enabled": true,
         "alarm_actions": [
           "${aws_sns_topic.stage7_alerts.arn}"
         ],

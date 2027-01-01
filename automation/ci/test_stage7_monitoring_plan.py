@@ -11,7 +11,13 @@ from test_stage7_monitoring import LB,TG,baseline
 spec=importlib.util.spec_from_file_location('monitor_plan',Path(__file__).resolve().parents[1]/'verify/stage7-monitoring-plan.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 ROOT=Path(__file__).resolve().parents[2]
-SRC=json.loads((ROOT/m.SOURCE).read_text())
+LIVE_RAW=(ROOT/m.SOURCE).read_bytes()
+# Historical create/confirm/activation plan fixtures remain the exact original
+# disabled source. The current reconciled source is only the approved 3 flags.
+RAW=LIVE_RAW.replace(b'"actions_enabled": true',b'"actions_enabled": false')
+if m.p.m.blob_sha(RAW)!=m.SOURCE_SHA or LIVE_RAW!=RAW.replace(b'"actions_enabled": false',b'"actions_enabled": true'):
+    raise ValueError('Active monitoring source differs from exact historical three-flag reconciliation')
+SRC=json.loads(RAW)
 
 def fixture():
     _,old=planned()
@@ -35,7 +41,9 @@ def fixture():
 
 class TestMonitoringPlan(unittest.TestCase):
     def test_exact_source_and_draft_metric_parity(self):
-        self.assertEqual(m.p.m.blob_sha((ROOT/m.SOURCE).read_bytes()),m.SOURCE_SHA)
+        self.assertEqual(m.p.m.blob_sha(RAW),m.SOURCE_SHA)
+        self.assertEqual(LIVE_RAW,RAW.replace(b'"actions_enabled": false',b'"actions_enabled": true'))
+        self.assertEqual(LIVE_RAW.count(b'"actions_enabled": true'),3)
         _,_,_,expected=fixture()
         draft=m.m.configuration(*baseline())['resource']
         for n,data in draft['aws_cloudwatch_metric_alarm'].items():
