@@ -1,6 +1,6 @@
 # Secure and Automated AWS Container Infrastructure — Project Tracker
 
-Last updated: 2026-12-30 (IST)
+Last updated: 2027-01-01 (IST)
 
 This tracker is the current proposed Fargate upgrade roadmap and supersedes the earlier eight-stage EC2-oriented roadmap in PLAN.md. The original project and main branch remain unchanged.
 
@@ -16,8 +16,8 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 | Formal audit reviews signed off | 60 implementation + 10 preflight (70 total of 100) |
 | Independent re-audit | 6/6 stage records reviewed; 60 historical categories mapped; 22/22 known evidence directories located; 18/18 distinct selected archive checks PASS; earlier verifier mismatches reconciled; residual scope/evidence limitations and project-specific gross usage reconciliation pending ([register](STAGE_0_TO_5_REAUDIT.md)) |
 | Recorded bug resolution | 36/36 formally closed within tested scope (BUG-036 current service/task tag remediation verified; natural-launch behavior explicitly deferred and NOT tested). 10 Stage 7 draft findings and earlier Checkov dispositions remain tracked; separate client timeout observation unclassified, Stage 8 follow-up. |
-| AWS upgrade expenditure | Latest owner screenshots Dec 24–29: tagged USD 9.28, account-wide USD 15.75 (credit excluded); overlapping service proxy USD 12.36, not exact project attribution. Historical ECS tag gap live-remediated; naturally launched replacement and final gross cost reconciliation pending. Last owner-entered conservative planning estimate INR 1,900; not an independently verified current bill. |
-| Budget | INR 2,000 total explicitly approved by owner on Dec 30 (includes already incurred charges). Workload gate requires conservative incurred estimate <= INR 1,950; ongoing usage and final gross cost not guaranteed. |
+| AWS upgrade expenditure | December owner Cost Explorer: account USD 38.84, Project 1 tagged USD 15.99, all untagged USD 3.50, credits excluded. Conservative Project 1 proxy INR 2,300 (not a bill); January Bills no data, delayed usage possible. |
+| Budget | Historical apply/delivery approvals retained. Owner agreed INR 2,800 for fresh alarm enablement PLAN ONLY (INR 2,300 conservative December proxy + INR 350 uncertainty + INR 150 shared reserve). No apply, alarm activation or Project 2. Review expires 2027-01-01 07:06:02 UTC. |
 
 ## Stage register
 
@@ -36,7 +36,7 @@ This tracker is the current proposed Fargate upgrade roadmap and supersedes the 
 
 ## Scope (31 active items — owner-confirmed)
 
-Current owner-approved lifetime budget INR 2,000, including earlier charges. Earlier INR 500/1,000/1,500 figures below are historical; do not interpret them as current limits.
+Historical INR 2,000 apply review remains unchanged; INR 2,200 delivery/plan review expired. Current INR 2,800 review is fresh alarm enablement plan-only, not a new lifetime apply authorization. See [open security closeout register](SECURITY_CLOSEOUT_REGISTER.md) for every Stage 6 handoff, current Checkov and CI regression.
 
 Terraform; Docker; ECR; ECS; Fargate; GitHub Actions; OIDC; ECS automatic rollback; ECR vulnerability scanning; ECR immutable tags; CloudWatch Container Insights; EventBridge; WAF; Terraform remote state with locking; ECR lifecycle policies; AWS Budgets; VPC; Application Load Balancer; ACM; IAM; CloudWatch; SNS; S3; CloudTrail; Application Auto Scaling; Trivy; Checkov; Gitleaks; Prowler; Hadolint; Zizmor.
 
@@ -1185,3 +1185,8 @@ python3 -IB automation/verify/stage7-monitoring-enable-plan.py \
 ```
 
 Enter `VERIFY-PROJECT1-MONITORING-ENABLE-PLAN` only at the read-only prompt. Preserve both archives; no apply is authorized.
+
+
+## 2027-01-01 IST — fresh alarm plan-only renewal and open security closeout
+
+Owner agreed after INR 2,800 allowance explanation and requested ASAP progress without skipping any finding. Previous interrupted saved plan expired; keep private evidence, never reuse it as a fresh plan. New bounded plan-only gate preserves historical apply/delivery/plan approval dictionaries and their archive gates, requires fresh identity, metadata, state and exact allowed drift checks, and expires 07:06:02 UTC. Three alarm action flags only; 71 no-ops; no apply or publishing. 12 focused and 482 total local Python tests PASS; actual owner run pending. [Security closeout register](SECURITY_CLOSEOUT_REGISTER.md) carries every transferred Stage 6 item, exact current Checkov delta and three source CI blockers (fmt, Gitleaks, Checkov). No finding suppressed, formal audit count remains 70/100, Project 2 untouched.

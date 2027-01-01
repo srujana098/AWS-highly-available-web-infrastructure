@@ -1,0 +1,61 @@
+# Project 1 security and deferred-work closeout register — 2027-01-01 IST
+
+This is an OPEN work queue, not a security acceptance or a request to add services. Stage 0–6 retain 70/100 formal audit signoffs within their accepted scope. No Stage 7 signoff, new AWS calls, resource change, release, or Project 2 action was performed for this document. Every unresolved item remains tracked until verified remediation, evidence-backed scoped disposition, or explicit owner acceptance (not a scanner PASS).
+
+## Stage 6 handoff (source: STAGE6_ACCEPTANCE_REVIEW.md)
+
+| Follow-up | Destination | Status and required proof |
+|---|---|---|
+| Accepted-flow logging | 7 | OPEN — compare Project 1 scoped logging needs, volume, retention and cost; choose and test suitable scope rather than turning on logging merely to satisfy a scan. |
+| S3 audit-log content | 7 | OPEN — both exact prefixes observed with 8 nonempty samples each; bounded private content validation must establish relevant event fields without disclosing raw logs. |
+| Runtime security monitoring | 7 | OPEN — compare feasible scoped runtime detections and cost; obtain separate authorization before any service activation. |
+| Two-bucket CloudTrail object events | 7 | OPEN — exact bucket-specific data selectors, encryption/delivery and bounded event proof; no account-wide collection. |
+| NACL | 8 | OPEN — scoped subnet/NACL and return-path analysis with positive/negative evidence. |
+| ECR vulnerability and image-layer secret scans | 8 | OPEN — approved deployed image digest, fresh scan evidence, no release just to scan. |
+| Scanner publisher signatures | 8 | OPEN — independently verify supported signatures or record verifiable unavailable evidence; retain pinned digests. |
+| Natural ECS launch tag propagation | 8 | OPEN — verify genuine new task identities and Project tag at next normal launch, not forced rollout. |
+| Isolated state restore | 8 | OPEN — restore private archived state to an isolated local target, never overwrite live state. |
+| Adversarial CI/CD and security tests | 8 | OPEN — controlled fixtures and negative tests, never attack external services. |
+| Availability/failover and client timeout | 8 | OPEN — repeat bounded availability/failover tests, classify earlier timeout and retest. |
+| Final Checkov and Prowler | 9 | OPEN — reconcile each finding individually, final scoped regression with evidence and limitations. |
+| Gross usage, residual risk, docs | 9 | OPEN — reconcile costs, findings, evidence and final interview/documentation handoff. |
+
+Two historical Prowler ALB-logging bucket FAIL rows remain explicitly owner-approved compatibility findings (SSE-S3 and service-principal-safe TLS policy); 61 selected PASS / 2 FAIL, not a full-account scan or all PASS. No blanket suppressions. The next-normal-launch tag case remains OPEN despite earlier current-tag remediation.
+
+## Current source Checkov gate, run 53002943344 / job 164113433096
+
+Compared against exact previously approved 10-row set on commit d5b3b1c677e8b4b50861187006e989ac9536467a. The fail-closed gate reported three missing historical findings and three new findings. The present source set has ten rows (7 historical + 3 new). This is a source-scanner observation, not evidence that all service behavior is compliant or the new Terraform JSON resources were scanned.
+
+| Check | Resource | Status and closeout evidence |
+|---|---|---|
+| CKV_AWS_145 | bootstrap/aws_s3_bucket.state | SOURCE FIX OBSERVED — state SSE-KMS previously live-verified; reconcile removed row and rerun gate. |
+| CKV_AWS_18 | bootstrap/aws_s3_bucket.state | SOURCE FIX OBSERVED — server access logging previously live-verified; content check remains OPEN. |
+| CKV_AWS_18 | workload/aws_s3_bucket.access_logs | SOURCE FIX OBSERVED — server access logging verified; content check remains OPEN. |
+| CKV_AWS_144 | bootstrap/aws_s3_bucket.state | OPEN — cross-region replication design, cost and restore requirements; implement only with separately approved scope or obtain documented risk acceptance. |
+| CKV_AWS_144 | workload/aws_s3_bucket.access_logs | OPEN — same review, separate resource. |
+| CKV_AWS_145 | workload/aws_s3_bucket.access_logs | Retained historical compatibility finding — prior owner-approved ALB SSE-S3 delivery design; retest controls, retain visible finding, do not introduce unsupported encryption. |
+| CKV_AWS_136 | workload/aws_ecr_repository.app | OPEN — review existing AES256 encryption versus KMS, replacement constraints, state and cost; no destructive mutation to clear a scanner. |
+| CKV_AWS_260 | workload/aws_vpc_security_group_ingress_rule.web["80"] | Historical HTTPS redirect design; verify HTTP redirect and HTTPS/TLS behavior at final review; retain exact disposition. |
+| CKV2_AWS_76 | workload/aws_lb.app | OPEN — review required WAF anonymous-IP protections, traffic impact and cost; test any proposed rules before apply. |
+| CKV_AWS_393 | workload/aws_iam_role.github_release | Historical exact-source immutable OIDC trust compatibility disposition; retain exact hash guard and independently verify effective trust/negative conditions. |
+| CKV2_AWS_62 | bootstrap/aws_s3_bucket.project1_s3_audit | NEW OPEN — review event use case, destination and recursion/notification scope; do not create unneeded consumer. |
+| CKV_AWS_144 | bootstrap/aws_s3_bucket.project1_s3_audit | NEW OPEN — review replication, retention and recovery/cost; no additional regions without approval. |
+| CKV_AWS_145 | bootstrap/aws_s3_bucket.project1_s3_audit | NEW OPEN — verify S3 server access-log destination encryption constraints and existing privacy controls; separate exact compatibility decision if necessary. |
+
+The original gate is intentionally unchanged. Update its exact reviewed set only after the remaining/new findings have individually supported dispositions, test coverage and owner approval where needed. Recheck scan coverage of active *.tf.json monitoring resources using an explicit, equivalent source representation if necessary.
+
+## Offline Stage 7 draft Checkov (different scan/coverage)
+
+Latest previously observed draft: 25 PASS / 10 findings, zero skipped/parsing errors. Four earlier draft findings no longer reported (SNS policy account condition, log retention, CloudTrail KMS, destination SSE-KMS); actual implemented configuration and functionality must be verified separately. Retained rows: CKV_AWS_319 for the three alarms (actions disabled pending exact activation plan, separate apply and CloudWatch delivery test); CKV_AWS_251 CloudTrail disabled; CKV_AWS_252 CloudTrail SNS; CKV_AWS_67 multi-region trail; CKV2_AWS_10 CloudWatch trail logs; CKV_AWS_144 trail bucket replication; CKV2_AWS_62 trail bucket events; CKV_AWS_18 trail bucket access logs. All remain tracked; do not add the two scan totals together as unique live issues.
+
+## Current CI regression
+
+Latest reviewed workflow at d5b3b1c, run 53002943344: source security blocked; image build, smoke, Trivy and Python guard tests succeeded; Hadolint and Zizmor succeeded.
+- Terraform fmt: exact formatting difference in bootstrap/project1-s3-audit.tf; historical blob-bound audit guards require compatibility review before changing archived source references. OPEN.
+- Gitleaks: two potential matches independently established to be public Git blob SHA-1 values, not credentials. One matches the exact historical state key Terraform source, the other matches the exact upstream Prowler 5.55.0 ECS readonly-access check source. OPEN gate: review exact two fingerprints and permit only those proven non-secret values if explicitly approved; no global exclusions or history rewrite.
+- Checkov: exact historical/new delta above. OPEN; no gate bypass.
+- No AWS release or apply from this review.
+
+## January plan-only chronology and cost
+
+December report (Credit excluded, grouped by Project): account estimate USD 38.84; Project 1 tag secure-container-infrastructure USD 15.99; all untagged USD 3.50. Conservative December Project 1 proxy = (15.99 + 3.50) × 100 planning INR/USD × 1.18 uncertainty multiplier = INR 2299.82, rounded up to 2300. The January Bills page shows no data and USD 0 estimated total, NOT proof of zero usage. Owner agreed to a revised plan-only INR 2800 allowance = INR 2300 + INR 350 billing uncertainty + shared INR 150 test reserve. This is not a hard AWS cap or a payment due; continued usage consumes credits and may arrive late. Free-plan banner observed, no paid upgrade authorized. No apply, alarm activation, publish, deployment, new budget, CloudTrail provisioning or Project 2 action authorized. Fresh bounded plan only; expired interrupted saved plan retained privately but never reused. Historical delivery and apply authorizations unchanged.

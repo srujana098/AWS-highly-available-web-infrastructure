@@ -201,4 +201,25 @@ class TestEnablePlan(unittest.TestCase):
         self.assertNotIn(('sns','publish'),e.d.OPERATIONS)
         self.assertNotIn(('cloudwatch','enable-alarm-actions'),e.d.OPERATIONS)
 
+
+    def test_renewed_cost_gate_is_fresh_plan_only(self):
+        gate=e.RENEWED_PLAN_AUTHORIZATION
+        reviewed=e.a.utc(gate['reviewed_at_utc'])
+        expires=e.a.utc(gate['review_deadline_utc'])
+        args=(gate['approved_apply_evidence'],gate['approved_live_evidence'],e.a.COST_AUTHORIZATION)
+        gross,reserve=e.renewed_deadline(gate,reviewed+timedelta(minutes=5),*args,plan=True)
+        self.assertEqual(str(gross+reserve),'2800')
+        for k,v in (('apply_authorized',True),('alarm_activation_authorized',True),
+                    ('project2_authorized',True),('publish_authorized',True),('replay_authorized',True),
+                    ('limit_inr',2801),('billing_uncertainty_inr',0),('january_bill_status','ZERO'),
+                    ('project1_tagged_december_usd','0')):
+            with self.subTest(k=k),self.assertRaises(ValueError):
+                e.renewed_deadline({**gate,k:v},reviewed,*args)
+        for when in (reviewed-timedelta(seconds=1),expires+timedelta(seconds=1)):
+            with self.assertRaises(ValueError):e.renewed_deadline(gate,when,*args)
+        with self.assertRaises(ValueError):e.renewed_deadline(gate,expires-timedelta(minutes=9),*args,plan=True)
+        with self.assertRaises(ValueError):e.renewed_deadline(gate,reviewed,'other',*args[1:])
+        with self.assertRaises(ValueError):e.renewed_deadline(gate,reviewed,*args[:2],{})
+        with self.assertRaises(ValueError):e.deadline(e.PLAN_AUTHORIZATION,reviewed,*args)
+
 if __name__=='__main__':unittest.main()

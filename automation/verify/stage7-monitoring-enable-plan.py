@@ -5,6 +5,7 @@ false-to-true edits; Terraform refreshes and saves a plan without applying it.
 """
 from copy import deepcopy
 from datetime import datetime, timezone
+from decimal import Decimal
 import importlib.util
 import json
 import os
@@ -46,6 +47,49 @@ def deadline(gate,now,applied,live,cost,*,plan=False):
     if plan:
         require((a.utc(gate['review_deadline_utc'])-now).total_seconds()>=600,
             'Less than ten minutes remain in shared cost review window; no plan')
+    return gross,reserve
+
+
+# New owner-approved January plan-only review. Historical delivery and interrupted
+# plan authorizations above remain immutable; this does not renew them.
+RENEWED_PLAN_AUTHORIZATION={
+    'owner_approved':True,'scope':'fresh-three-project1-alarm-actions-plan-only',
+    'limit_inr':2800,'project1_tagged_december_usd':'15.99','all_untagged_december_usd':'3.50',
+    'planning_inr_per_usd':'100','currency_tax_uncertainty_multiplier':'1.18',
+    'conservative_december_inr':2300,'billing_uncertainty_inr':350,'combined_test_reserve_inr':150,
+    'january_bill_status':'NO_DATA_NOT_ZERO_USAGE',
+    'approved_apply_evidence':'stage7-monitoring-apply-032k0vu9',
+    'approved_live_evidence':'stage7-monitoring-live-review-897qu_c8',
+    'delivery_evidence':'stage7-monitoring-delivery-test-5d1agk08',
+    'receipt_evidence':'stage7-monitoring-delivery-receipt-iywq_xez',
+    'reviewed_at_utc':'2027-01-01T06:06:02+00:00',
+    'review_deadline_utc':'2027-01-01T07:06:02+00:00',
+    'apply_authorized':False,'alarm_activation_authorized':False,'project2_authorized':False,
+    'publish_authorized':False,'replay_authorized':False,
+}
+
+
+def renewed_deadline(gate,now,applied,live,cost,*,plan=False):
+    require(gate==RENEWED_PLAN_AUTHORIZATION
+        and applied==gate['approved_apply_evidence'] and live==gate['approved_live_evidence']
+        and cost==a.COST_AUTHORIZATION
+        and all(gate[k] is False for k in ('apply_authorized','alarm_activation_authorized',
+            'project2_authorized','publish_authorized','replay_authorized')),
+        'Fresh plan-only authorization or exact prior evidence differs')
+    decimal=Decimal
+    gross=decimal(gate['conservative_december_inr'])+decimal(gate['billing_uncertainty_inr'])
+    reserve=decimal(gate['combined_test_reserve_inr'])
+    require(decimal(gate['conservative_december_inr'])>=
+        (decimal(gate['project1_tagged_december_usd'])+decimal(gate['all_untagged_december_usd']))*
+        decimal(gate['planning_inr_per_usd'])*decimal(gate['currency_tax_uncertainty_multiplier'])
+        and gross+reserve<=decimal(gate['limit_inr']) and reserve>=150
+        and gate['january_bill_status']=='NO_DATA_NOT_ZERO_USAGE',
+        'Renewed plan-only cost estimate or reserve differs')
+    reviewed,expires=a.utc(gate['reviewed_at_utc']),a.utc(gate['review_deadline_utc'])
+    require(reviewed<=now<=expires and 0<(expires-reviewed).total_seconds()<=3600,
+        'Fresh plan-only cost window expired or invalid; obtain renewed cost review before AWS reads')
+    if plan:
+        require((expires-now).total_seconds()>=600,'Less than ten minutes remain; no fresh plan')
     return gross,reserve
 
 
@@ -284,8 +328,10 @@ def main():
         backend_raw,key,account,owner,source_raw)
     live,lm,archived_sub=d.verify_live_archive(Path(sys.argv[4]),root,applied,post,latest,account,owner,key,inputs[m.EMAIL])
     delivery,dm,receipt,rm=archive_delivery(Path(sys.argv[5]),Path(sys.argv[6]),root,applied,live,post,latest,key,account,owner,inputs,archived_sub,cost)
-    gate=PLAN_AUTHORIZATION
-    def check(*,plan=False):return deadline(gate,now(),applied.name,live.name,cost,plan=plan)
+    # Do not revive an expired saved-plan replay or alter the historical approval.
+    gate=PLAN_AUTHORIZATION if replay else RENEWED_PLAN_AUTHORIZATION
+    cost_check=deadline if replay else renewed_deadline
+    def check(*,plan=False):return cost_check(gate,now(),applied.name,live.name,cost,plan=plan)
     gross,reserve=check(plan=not replay)
     rows=w.state_rows(post);topic=rows['aws_sns_topic.stage7_alerts']['arn'];kid=rows['aws_kms_key.stage7_alerts']['key_id']
     env={k:x for k,x in os.environ.items() if not k.startswith(('TF_','TERRAFORM_','CHECKPOINT_','AWS_ENDPOINT_URL'))}
@@ -327,7 +373,7 @@ def main():
         print('Private candidate, tracked workload stays disabled. No apply, activation, notification, deployment or Project 2.')
         print('Up to nine exact metadata reads; Terraform refresh, two state pulls and temporary backend lock. No infrastructure writes.')
         approval=APPROVAL
-    print('Shared INR 2200 review: gross',gross,'plus combined reserve',reserve,'(not a new reserve). Requests and running workload may be metered.')
+    print('Plan-only INR',gate['limit_inr'],'review: conservative gross plus uncertainty',gross,'plus combined reserve',reserve,'. Requests and running workload may be metered.')
     print('Review expires',gate['review_deadline_utc'],'UTC. Estimate, not a hard cap.')
     require(input('Type '+approval+' to approve plan-only verification: ').strip()==approval,'Owner declined plan-only verification')
     check(plan=not replay);guard()

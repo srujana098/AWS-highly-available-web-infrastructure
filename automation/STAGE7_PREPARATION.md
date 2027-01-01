@@ -431,3 +431,8 @@ python3 -IB automation/verify/stage7-monitoring-enable-plan.py \
 ```
 
 Enter `VERIFY-PROJECT1-MONITORING-ENABLE-PLAN` only at the read-only prompt. Preserve both archives; no apply is authorized.
+
+
+## 2027-01-01 IST — fresh plan-only cost renewal
+
+Prior saved alarm plan is stale and must not be reused. Owner agreed INR 2,800 revised fresh plan-only allowance following the December screenshot and no-data January bill explanation. Conservative account-attributed proxy INR 2,300, billing uncertainty INR 350, shared test reserve INR 150. No new apply scope or authorization, no activation, no resend, no Project 2. Historical cost/evidence gates remain unchanged. New fresh-plan review 06:06:02–07:06:02 UTC; at least ten minutes required before the plan. Use the six historical evidence arguments, without the interrupted plan folder. Exact prior reviewed metadata drift is allowed only with existing state and live policy/confirmation proof; subsequent unknown changes remain blocked. Twelve focused and 482 total local Python tests PASS; live plan not yet run. See [security closeout register](SECURITY_CLOSEOUT_REGISTER.md) for carried items and open CI findings.
