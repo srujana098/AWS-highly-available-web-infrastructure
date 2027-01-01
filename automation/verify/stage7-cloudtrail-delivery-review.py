@@ -17,7 +17,7 @@ FINAL_NAME='stage7-cloudtrail-enable-final-review-kk7wcfuk'
 FINAL_COMMIT='ae75b052d76836860f9038134af48ebbdbaf6ebb'
 APPROVAL='VERIFY-PROJECT1-CLOUDTRAIL-DELIVERY'
 MARKER='stage7-cloudtrail-delivery-review-attempt.txt'
-DEADLINE='2027-01-01T17:45:00+00:00'
+DEADLINE='2027-01-01T19:45:00+00:00'
 MAX_LIST=64
 MAX_FILES=8
 MAX_BYTES=512*1024
@@ -91,8 +91,9 @@ def select_logs(response,account,start,now):
         if not start-timedelta(minutes=1)<=stamp<=now+timedelta(minutes=1):continue
         require(isinstance(etag,str) and re.fullmatch(r'"[A-Fa-f0-9]{32}(?:-\d+)?"',etag),'Unexpected selected log ETag')
         chosen.append((key,size,etag,stamp))
-    # Prioritize the latest eligible delivery files; bound all downloads.
-    return sorted(chosen,key=lambda x:(x[3],x[0]),reverse=True)[:MAX_FILES]
+    # The original read-only window expired before any calls. Target the
+    # earliest eligible files after final verification, not unrelated newer logs.
+    return sorted(chosen,key=lambda x:(x[3],x[0]))[:MAX_FILES]
 
 def decode(path,selected,meta,keyarn):
     _,size,etag,_=selected

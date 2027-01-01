@@ -47,6 +47,9 @@ class DeliveryTests(unittest.TestCase):
         row={'Key':key,'Size':321,'ETag':'"'+'a'*32+'"','StorageClass':'STANDARD'}
         result={'Prefix':prefix,'IsTruncated':False,'KeyCount':1,'Contents':[row]}
         self.assertEqual(x.select_logs(result,account,start,now)[0][:3],(key,321,row['ETag']))
+        newer=key.replace('T1650Z','T1655Z')
+        mixed={**result,'KeyCount':2,'Contents':[{**row,'Key':newer},row]}
+        self.assertEqual([z[0] for z in x.select_logs(mixed,account,start,now)],[key,newer])
         self.assertEqual(x.select_logs({**result,'Contents':[{**row,'Size':x.MAX_BYTES+1}]},account,start,now),[])
         with self.assertRaises(ValueError):x.select_logs({**result,'IsTruncated':True},account,start,now)
         self.assertEqual(x.select_logs({**result,'Contents':[{**row,'Key':prefix+'not-a-log'}]},account,start,now),[])
