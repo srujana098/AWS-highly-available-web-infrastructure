@@ -79,3 +79,24 @@ Exact GitHub Actions run 53184392747 at 739b5d7: 618 Python guards, Hadolint, ne
 The original pinned Checkov directory scan has no demonstrated coverage of the three tracked Stage 7 .tf.json configs, so a separate pinned offline network-disabled CI scan now makes a temporary scanner-only ordinary HCL projection of exactly their 25 managed resources (alongside unchanged bootstrap/workload HCL). No state, AWS credentials, provider calls or source rewrites. Summary reports all findings by safe check/address/path and no-check addresses; gate deliberately blocks until the actual current finding inventory is reviewed, rather than carrying over earlier disabled-draft exceptions. 621 local Python tests PASS; projected Checkov and reformatted Terraform fmt not yet verified in CI.
 
 Stage 7 formal 0/10; overall 70/100. Do not infer all scanner checks passed or sign off remaining limitations before disposition and owner acceptance.
+
+
+## 2027-01-02 IST — fmt PASS and exact current Checkov findings
+
+GitHub Actions run 53185320296 at af831af7: pinned Terraform fmt PASS (exact indentation fix verified), 621 Python guards PASS, Hadolint/negative fixture, Zizmor and image smoke/Trivy PASS. Gitleaks still reports two verified public-source fingerprints and original Checkov still reports the exact 10 unresolved/previously approved rows. New independent projected source scan reports 232 passed checks, 17 findings, zero skips/parsing errors, 15 of 25 Stage 7 JSON-managed resources with checks, 10 with no reported checks. Both scans fail closed pending exact owner dispositions.
+
+| Findings | Disposition proposed, not approved here |
+|---|---|
+| Existing seven originally approved rows | Preserve exact existing approvals; no broader exclusions |
+| State CKV_AWS_145, state/access-log source CKV_AWS_18 (no longer reported) | Match prior actual state KMS encryption and both source server-access-log configurations/delivery, plus actual CloudTrail delivery; retain history |
+| Bootstrap audit sink CKV_AWS_145 | SSE-S3 compatibility; AWS explicitly requires S3-managed keys for S3 server-access-log destination buckets (https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-server-access-logging.html). Verified scoped encryption and delivery; not KMS. |
+| Bootstrap audit sink CKV2_AWS_62 and CKV_AWS_144 | No event-consumer notification or cross-region replica; remaining functional/DR limitation, no added service or replication usage |
+| CloudTrail audit sink CKV2_AWS_62, CKV_AWS_144 and CKV_AWS_18 | No downstream notification, replica or additional destination-bucket access logging; deliberately scoped separate audit sink, not full audit-of-audit or cross-region DR. Existing distinct CloudTrail and server-access-log sources have verified sample delivery. |
+| CloudTrail CKV2_AWS_10, CKV_AWS_252, CKV_AWS_67 | No separate CloudWatch Logs forwarding, SNS log-delivery notification, or all-region trail: explicit S3-only, exact two-bucket, us-east-1 scope; no claim these broader checks pass. |
+| EventBridge log group CKV_AWS_338 | Seven-day encrypted deployment-failure log retention versus scanner's 365 days; review retention limitation and future cost if longer retention required. |
+
+Ten no-check addresses independently covered by already verified specific live/configuration evidence, not Checkov PASS: dashboard; EventBridge rule, target, resource policy; three scoped KMS aliases; CloudTrail sink encryption and versioning; confirmed SNS subscription. Require exact coverage/finding inventory and source integrity before any future CI exception gate.
+
+Prepared an offline recheck of exact completed regression journal, original attempt marker, 27 Stage 7 archive manifests and all files, 71 Stage 6 baseline checksums and scope, chronological delivery/regression summaries and exact six-line bootstrap formatting-only difference from 739b5d7. This reads private existing evidence and Git only; no state download, AWS API, Terraform, deployment, writes to evidence or formal acceptance. 623 local Python tests PASS. Owner private offline run still pending. No new cost allowance or owner exception acceptance assumed.
+
+Stage 7 formal acceptance remains 0/10; overall 70/100. Accepted-flow coverage, dedicated runtime detection, budget email and actual billing/headroom limitations require explicit owner decision.
