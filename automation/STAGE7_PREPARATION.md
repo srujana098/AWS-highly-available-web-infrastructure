@@ -1,6 +1,6 @@
 # Stage 7 — Monitoring, events, audit and budgets
 
-**Current status (2027-01-01 IST):** Budget and monitoring implemented; exact 74-noop proof, CloudWatch-origin email and natural metric restoration verified, all three operational alarms OK. S3 content sample, recovered six-create EventBridge plan and exact apply PASS; 80 managed, rule disabled; source reconciliation PASS; bounded live review prepared; EventBridge live configuration, delivery, activation, CloudTrail, transferred logging/runtime controls, CI, costs and full formal acceptance pending (0/10 Stage 7; 70/100 overall).
+**Current status (2027-01-01 IST):** Budget and monitoring implemented; exact 74-noop proof, CloudWatch-origin email and natural metric restoration verified, all three operational alarms OK. S3 content sample, recovered six-create EventBridge plan and exact apply PASS; 80 managed, rule disabled; source reconciliation PASS; bounded read-only live review approved, not yet run; EventBridge live configuration, delivery, activation, CloudTrail, transferred logging/runtime controls, CI, costs and full formal acceptance pending (0/10 Stage 7; 70/100 overall).
 
 ## Historical offline preparation (completed before Stage 6 acceptance)
 
@@ -536,4 +536,8 @@ Reconstructed the portable candidate from the same literal design and Terraform 
 ## 2027-01-01 IST — owner source reconciliation PASS; bounded live review prepared
 
 Owner terminal at 10aa3f3 confirmed exact byte-for-byte source reconciliation and historical apply manifest/state: 80 managed, zero AWS/Terraform calls. Rule remains disabled. Prepared a separately gated one-attempt read-only review of the exact rule/one target, dedicated alias/key/rotation/policy, encrypted seven-day log group and resource-scoped policy, exact protected state and pinned Terraform 80-managed-noop refresh. At most 10 direct metadata reads (including protected state head before/after), state pulls, provider refresh and temporary lock; no apply, activation, publish, deployment or Project 2. Source and all archive checks are replayed offline before AWS access. No actual provider/metadata calls or no-op claim yet. Separate owner cost approval is intentionally unset until received; same INR 4,000 shared proxy allowance and original 12:52:59 UTC review deadline if approved, ten minutes minimum before plan. 539 offline Python tests PASS (31 focused EventBridge); all prior CI/security/cost/deployment verification findings and formal acceptance remain open. Formal 70/100.
+
+## 2027-01-01 IST — separate EventBridge live review owner approval
+
+Owner explicitly approved one read-only EventBridge live configuration and provider no-op review. Same INR 4,000 allowance (INR 3,850 account-wide proxy plus uncertainty, INR 150 shared reserve), not an additional allowance or actual project bill; 12:20:58–12:52:59 UTC (17:50:58–18:22:59 IST), minimum ten minutes before starting. Ten exact metadata reads, state pulls, provider refresh and temporary lock, strict 80 no-ops and state version unchanged. No apply, activation, event publication, release, deployment, or Project 2. Prior successful apply marker and exact reconciled source retained. 540 local Python tests PASS, including an actual exact owner-scope gate fixture; live verification remains pending. Stage 7 0/10 and overall 70/100 formal.
 

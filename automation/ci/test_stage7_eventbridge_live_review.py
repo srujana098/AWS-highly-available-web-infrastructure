@@ -26,6 +26,13 @@ def gate_fixture():
     return gate,now
 
 class EventLiveTests(unittest.TestCase):
+    def test_actual_owner_approved_read_only_scope(self):
+        gate=r.REVIEW_AUTHORIZATION;now=r.a.a.utc(gate['approved_at_utc'])
+        self.assertEqual(r.cost_gate(gate,now,start=True),(3850,150))
+        self.assertEqual(gate['apply_evidence'],r.r.APPLY_NAME)
+        self.assertEqual(gate['max_direct_reads'],10)
+        self.assertFalse(gate['apply_authorized'])
+
     def test_exact_read_only_gate(self):
         gate,now=gate_fixture()
         with patch.object(r,'REVIEW_AUTHORIZATION',None):

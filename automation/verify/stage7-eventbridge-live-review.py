@@ -17,7 +17,18 @@ RECONCILE_COMMIT='10aa3f3b7630dbcf6712f84b48b944e742da5787'
 APPROVAL='VERIFY-PROJECT1-EVENTBRIDGE-LIVE'
 MARKER='stage7-eventbridge-live-review-attempt.txt'
 MAX_READS=10
-REVIEW_AUTHORIZATION=None  # Separate owner authorization is required.
+# Explicit owner approval for this read-only review; reuse the same cost
+# allowance/deadline. No new reserve, mutation or release is authorized.
+REVIEW_AUTHORIZATION={
+    'owner_approved':True,'scope':'one-read-only-project1-eventbridge-live-and-noop',
+    'apply_evidence':r.APPLY_NAME,'reconcile_commit':RECONCILE_COMMIT,
+    'limit_inr':4000,'apply_cost_review':a.FRESH_APPLY_AUTHORIZATION,
+    'max_direct_reads':MAX_READS,'managed_noops':80,
+    'approved_at_utc':'2027-01-01T12:20:58+00:00',
+    'review_deadline_utc':'2027-01-01T12:52:59+00:00',
+    'apply_authorized':False,'activate_rule':False,'publish_event':False,
+    'deploy_application':False,'project2':False,
+}
 OPS={('sts','get-caller-identity'),('s3api','head-object'),('events','describe-rule'),
     ('events','list-targets-by-rule'),('kms','describe-key'),('kms','get-key-rotation-status'),
     ('kms','get-key-policy'),('logs','describe-log-groups'),('logs','describe-resource-policies')}
