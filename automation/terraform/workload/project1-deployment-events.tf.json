@@ -1,0 +1,73 @@
+{
+  "resource": {
+    "aws_kms_key": {
+      "stage7_deployment_events": {
+        "description": "Project1 deployment event log encryption",
+        "enable_key_rotation": true,
+        "deletion_window_in_days": 7,
+        "key_usage": "ENCRYPT_DECRYPT",
+        "customer_master_key_spec": "SYMMETRIC_DEFAULT",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"EnableAccountIAM\",\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::${var.expected_account_id}:root\"},\"Action\":\"kms:*\",\"Resource\":\"*\"},{\"Sid\":\"CloudWatchLogs\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"logs.us-east-1.amazonaws.com\"},\"Action\":[\"kms:Encrypt\",\"kms:Decrypt\",\"kms:ReEncrypt*\",\"kms:GenerateDataKey*\",\"kms:DescribeKey\"],\"Resource\":\"*\",\"Condition\":{\"ArnEquals\":{\"kms:EncryptionContext:aws:logs:arn\":\"arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/events/project1-deployment-failures\"}}}]}",
+        "lifecycle": {
+          "prevent_destroy": true
+        },
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        }
+      }
+    },
+    "aws_kms_alias": {
+      "stage7_deployment_events": {
+        "name": "alias/project1-deployment-events",
+        "target_key_id": "${aws_kms_key.stage7_deployment_events.key_id}"
+      }
+    },
+    "aws_cloudwatch_log_group": {
+      "stage7_deployment_events": {
+        "name": "/aws/events/project1-deployment-failures",
+        "retention_in_days": 7,
+        "kms_key_id": "${aws_kms_key.stage7_deployment_events.arn}",
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        }
+      }
+    },
+    "aws_cloudwatch_log_resource_policy": {
+      "stage7_deployment_events": {
+        "resource_arn": "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/events/project1-deployment-failures",
+        "policy_document": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"Project1DeploymentEventWrite\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":[\"events.amazonaws.com\",\"delivery.logs.amazonaws.com\"]},\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Resource\":\"arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/events/project1-deployment-failures:*\"}]}",
+        "depends_on": [
+          "aws_cloudwatch_log_group.stage7_deployment_events"
+        ]
+      }
+    },
+    "aws_cloudwatch_event_rule": {
+      "stage7_deployment_events": {
+        "name": "project1-deployment-failed",
+        "description": "Project1 ECS deployment failure events",
+        "event_bus_name": "default",
+        "state": "DISABLED",
+        "event_pattern": "{\"source\":[\"aws.ecs\"],\"detail-type\":[\"ECS Deployment State Change\"],\"account\":[\"${var.expected_account_id}\"],\"region\":[\"us-east-1\"],\"resources\":[\"arn:aws:ecs:us-east-1:${var.expected_account_id}:service/project1-container-cluster/project1-secure-apache\"],\"detail\":{\"eventName\":[\"SERVICE_DEPLOYMENT_FAILED\"]}}",
+        "tags": {
+          "Project": "secure-container-infrastructure",
+          "ManagedBy": "Terraform"
+        }
+      }
+    },
+    "aws_cloudwatch_event_target": {
+      "stage7_deployment_events": {
+        "rule": "project1-deployment-failed",
+        "event_bus_name": "default",
+        "target_id": "project1-deployment-failure-logs",
+        "arn": "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/events/project1-deployment-failures",
+        "depends_on": [
+          "aws_cloudwatch_event_rule.stage7_deployment_events",
+          "aws_cloudwatch_log_group.stage7_deployment_events",
+          "aws_cloudwatch_log_resource_policy.stage7_deployment_events"
+        ]
+      }
+    }
+  }
+}
