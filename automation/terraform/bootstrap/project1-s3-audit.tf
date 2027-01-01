@@ -73,12 +73,12 @@ resource "aws_s3_bucket_policy" "project1_s3_audit" {
           ArnEquals    = { "aws:SourceArn" = "arn:aws:s3:::${pair.bucket}" }
           StringEquals = { "aws:SourceAccount" = var.expected_account_id }
         }
-      }], [{
-      Effect    = "Deny"
-      Principal = "*"
-      Action    = "s3:*"
-      Resource  = [local.project1_audit_arn, "${local.project1_audit_arn}/*"]
-      Condition = { Bool = { "aws:SecureTransport" = "false", "aws:PrincipalIsAWSService" = "false" } }
+        }], [{
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [local.project1_audit_arn, "${local.project1_audit_arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false", "aws:PrincipalIsAWSService" = "false" } }
     }])
   })
   depends_on = [aws_s3_bucket_public_access_block.project1_s3_audit, aws_s3_bucket_ownership_controls.project1_s3_audit]

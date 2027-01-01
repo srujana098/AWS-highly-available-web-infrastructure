@@ -133,6 +133,24 @@ jobs:
             > "$RUNNER_TEMP/checkov.json" || rc=$?
           python3 automation/ci/checkov_gate.py "$RUNNER_TEMP/checkov.json" "$rc"
 
+      - name: Checkov current Stage 7 JSON source projection
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          umask 077
+          scan="$(mktemp -d "$RUNNER_TEMP/project1-stage7-checkov-XXXXXXXX")"
+          report="$(mktemp "$RUNNER_TEMP/project1-stage7-report-XXXXXXXX")"
+          trap 'rm -rf "$scan"; rm -f "$report"' EXIT
+          python3 -IB automation/ci/stage7_source_scan.py project "$scan"
+          rc=0
+          docker run --rm --network none \
+            -v "$scan:/scan:ro" \
+            --entrypoint checkov \
+            bridgecrew/checkov@sha256:760dcad40676ef6f792317bbbbb4cc2558b423c81e2189cc4cbbfbb513d75030 \
+            --skip-download --download-external-modules false \
+            --framework terraform --directory /scan --output json \
+            > "$report" || rc=$?
+          python3 -IB automation/ci/stage7_source_scan.py report "$report" "$rc"
+
   image-security:
     name: Build, smoke test and image vulnerability scan
     runs-on: ubuntu-24.04
