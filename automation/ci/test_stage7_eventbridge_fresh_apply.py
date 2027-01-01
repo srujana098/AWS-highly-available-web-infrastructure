@@ -45,6 +45,14 @@ def fresh_fixture(root):
     return fresh,j,newargs
 
 class FreshApplyTests(unittest.TestCase):
+    def test_actual_owner_approved_exact_plan(self):
+        gate=r.FRESH_APPLY_AUTHORIZATION
+        now=r.a.utc(gate['approved_at_utc'])
+        self.assertEqual(r.fresh_apply_cost_gate(gate,now,start=True),(3850,150))
+        self.assertEqual(gate['plan_evidence'],r.FRESH_PLAN_NAME)
+        self.assertEqual(gate['plan_observed_at_utc'],r.FRESH_PLAN_OBSERVED)
+        self.assertIsNone(r.APPLY_AUTHORIZATION)
+
     def test_new_cost_authorization_separate_and_exact(self):
         gate,now=gate_fixture()
         with patch.object(r,'FRESH_APPLY_AUTHORIZATION',None):

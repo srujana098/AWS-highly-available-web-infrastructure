@@ -24,7 +24,20 @@ FRESH_PLAN_NAME='stage7-eventbridge-plan-d2c72xif'
 FRESH_PLAN_COMMIT='ed0361781a81b50fa45c2937678ac168d43864af'
 FRESH_PLAN_OBSERVED='2027-01-01T11:18:06.362753+00:00'
 FRESH_APPLY_APPROVAL='APPLY-FRESH-PROJECT1-EVENTBRIDGE'
-FRESH_APPLY_AUTHORIZATION=None  # Separate renewed cost and owner approval required.
+# Owner separately approved the exact six-create apply on Jan 1, under
+# the same INR 4,000 allowance (not an additional reserve). This authorization
+# cannot extend the saved plan's original 60-minute freshness limit.
+FRESH_APPLY_AUTHORIZATION={
+    'owner_approved':True,'scope':'one-exact-fresh-project1-disabled-eventbridge-saved-plan-apply',
+    'plan_evidence':FRESH_PLAN_NAME,'plan_commit':FRESH_PLAN_COMMIT,
+    'plan_observed_at_utc':FRESH_PLAN_OBSERVED,'limit_inr':4000,'plan_cost_review':g.FRESH_AUTHORIZATION,
+    'account_december_proxy_inr':3500,'uncertainty_inr':350,'shared_reserve_inr':150,
+    'creates':6,'unchanged':74,'max_direct_reads':MAX_READS,
+    'approved_at_utc':'2027-01-01T11:52:59+00:00',
+    'review_deadline_utc':'2027-01-01T12:52:59+00:00',
+    'activate_rule':False,'publish_event':False,'deploy_application':False,
+    'project2':False,'update_delete_replace':False,
+}
 
 def fresh_apply_cost_gate(gate,now,*,start=False):
     require(FRESH_APPLY_AUTHORIZATION is not None and gate==FRESH_APPLY_AUTHORIZATION,
