@@ -96,6 +96,13 @@ def successful_delivery(root):
     return folder,j,ctx,retry,rm,stamp+timedelta(seconds=1)
 
 class EnablePlanTests(unittest.TestCase):
+    def test_actual_owner_plan_only_authorization(self):
+        gate=r.AUTHORIZATION;now=r.a.a.utc(gate['approved_at_utc'])
+        self.assertEqual(r.cost_gate(gate,now,start=True),(3850,150))
+        deadline=r.a.a.utc(gate['review_deadline_utc'])
+        self.assertEqual(deadline-now,timedelta(hours=1))
+        with self.assertRaises(ValueError):r.cost_gate(gate,deadline+timedelta(seconds=1))
+
     def test_one_plan_only_gate_and_expiry(self):
         gate,now=gate_fixture()
         with patch.object(r,'AUTHORIZATION',None):

@@ -19,7 +19,15 @@ APPROVAL='PLAN-PROJECT1-EVENTBRIDGE-ENABLE'
 RULE_ADDRESS='aws_cloudwatch_event_rule.'+g.NAME
 MAX_READS=5
 PARALLELISM=4
-AUTHORIZATION=None  # Independent owner plan-only approval required.
+AUTHORIZATION={
+    'owner_approved':True,'scope':'one-project1-eventbridge-enable-plan-only','limit_inr':4000,
+    'delivery_evidence':DELIVERY_NAME,'delivery_commit':DELIVERY_COMMIT,'prior_review':z.AUTHORIZATION,
+    'max_direct_reads':MAX_READS,'parallelism':PARALLELISM,'updates':1,'noops':79,
+    'approved_at_utc':'2027-01-01T13:41:51+00:00',
+    'review_deadline_utc':'2027-01-01T14:41:51+00:00',
+    'apply_authorized':False,'activate_rule':False,'publish_event':False,
+    'deploy_application':False,'project2':False,
+}
 
 def cost_gate(gate,now,*,start=False):
     require(AUTHORIZATION is not None and gate==AUTHORIZATION and gate['owner_approved'] is True
