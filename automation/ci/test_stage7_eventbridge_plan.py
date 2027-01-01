@@ -4,11 +4,13 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
+import tempfile
 from unittest.mock import patch
 
 from test_stage7_monitoring_enable_final_review import post_fixture
 from test_stage7_monitoring_enable_plan import ATTRS,SUB
 from test_stage7_monitoring_plan import A
+from test_stage7_monitoring_apply import OWNER,HEAD,KEY,BACKEND,write,manifest
 
 spec=importlib.util.spec_from_file_location('eventplan',Path(__file__).resolve().parents[1]/'verify/stage7-eventbridge-plan.py')
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
@@ -78,6 +80,43 @@ class EventPlan(unittest.TestCase):
         args[3]['resource']['aws_cloudwatch_log_resource_policy'][r.NAME]['policy_name']='incorrect-account-policy'
         with self.assertRaisesRegex(ValueError,'resource-scoped'):
             r.verify_plan(*args,A,SUB,ATTRS)
+
+    def test_exact_failed_archive_with_errored_saved_plan(self):
+        _,post,_,canonical,_,inputs=post_fixture()
+        source=r.candidate(proposal(),A)
+        original=copy.deepcopy(source)
+        policy=original['resource']['aws_cloudwatch_log_resource_policy'][r.NAME]
+        original['resource']['aws_cloudwatch_log_resource_policy'][r.NAME]={'policy_name':'project1-deployment-event-log-write',**policy}
+        raw=(json.dumps(original,indent=2)+'\n').encode()
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);folder=root/r.FAILED;folder.mkdir()
+            labels=('version','workspace','validate','identity','state-head-before','state-before','state-show',
+                'rule-absence','group-absence','alias-absence','alarms','topic','subscriptions','subscription','plan')
+            for label in labels:
+                for suffix in ('.stdout','.stderr'):(folder/(label+suffix)).write_text('')
+            (folder/'terraform-cli.tfrc').write_text('disable_checkpoint = true\n')
+            (folder/'candidate-deployment-events.tf.json').write_bytes(raw)
+            (folder/'eventbridge.tfplan').write_bytes(b'opaque synthetic errored plan, never used')
+            (folder/'plan.stderr').write_text(('Error: Invalid combination of arguments\n'
+                'aws_cloudwatch_log_resource_policy.stage7_deployment_events\n'
+                'only one of `policy_name,resource_arn` can be specified\n')*2)
+            write(folder,'approved-workload.tfvars.json',inputs)
+            write(folder,'state-before.stdout',post);write(folder,'state-show.stdout',canonical)
+            write(folder,'state-head-before.stdout',HEAD);write(folder,'identity.stdout',OWNER)
+            j={'source_commit':r.FAILED_COMMIT,'authorization':r.AUTHORIZATION,'aws_reads':9,
+                'candidate_sha256':r.p.digest(raw),'tracked_source_hashes':{},'backend_sha256':r.p.digest(BACKEND),
+                'archives':{},'observed_at_utc':r.AUTHORIZATION['review_deadline_utc'],
+                **{k:False for k in ('plan_verified','state_unchanged_verified','apply_attempted','rule_enabled',
+                    'event_published','aws_mutations','formal_acceptance')}}
+            write(folder,'results.json',j);manifest(folder)
+            args=(folder,root,source,inputs,post,canonical,HEAD,KEY,A,OWNER,BACKEND,(),{})
+            _,checks=r.failed_archive(*args)
+            self.assertEqual(checks['eventbridge.tfplan'],r.p.digest((folder/'eventbridge.tfplan').read_bytes()))
+            # Merely being present in a checksum manifest does not make a failed plan usable.
+            write(folder,'results.json',{**j,'plan_verified':True});manifest(folder)
+            with self.assertRaises(ValueError):r.failed_archive(*args)
+            write(folder,'results.json',j);(folder/'eventbridge.tfplan').unlink();manifest(folder)
+            with self.assertRaisesRegex(ValueError,'inventory differs'):r.failed_archive(*args)
 
     def test_retry_needs_new_authorization(self):
         now=r.a.utc(r.AUTHORIZATION['review_deadline_utc'])

@@ -203,7 +203,10 @@ def failed_archive(folder,root,source,inputs,post,canonical,latest,key,account,o
     manifest=p.m.native.complete_manifest(folder)
     labels=('version','workspace','validate','identity','state-head-before','state-before','state-show',
         'rule-absence','group-absence','alias-absence','alarms','topic','subscriptions','subscription','plan')
-    require(set(manifest)=={'results.json','approved-workload.tfvars.json','terraform-cli.tfrc','candidate-deployment-events.tf.json'}
+    # Terraform can write an errored -out file even when plan returns a
+    # failure. Preserve and checksum that exact file as failed evidence;
+    # never decode, copy, reuse or apply it. The new plan uses a new folder.
+    require(set(manifest)=={'results.json','approved-workload.tfvars.json','terraform-cli.tfrc','candidate-deployment-events.tf.json','eventbridge.tfplan'}
         |{k+s for k in labels for s in ('.stdout','.stderr')},'Failed plan archive inventory differs')
     j=json.loads((folder/'results.json').read_text())
     original=deepcopy(source)
