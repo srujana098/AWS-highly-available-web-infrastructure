@@ -197,6 +197,28 @@ def review_archives(stage6,budget,final,test,receipt,restored,pattern,content,ro
     s3.cost_gate(s3.AUTHORIZATION,a.utc(c['observed_at_utc']))
     return ((budget,bm),*zip((final,test,receipt),manifests),(restored,rm),(pattern,nm),(content,cm)),proposal,rows,topic
 
+def verify_failed_diagnostic(stderr):
+    # Terraform emits the address twice per diagnostic: the "with" line
+    # and the source-location line. Match diagnostic blocks, not raw counts.
+    blocks=re.split(r'(?m)^[ \t]*Error:[ \t]*',stderr)
+    require(len(blocks)==3 and not blocks[0].strip(),'Not the exact two provider errors')
+    seen=set()
+    address='aws_cloudwatch_log_resource_policy.'+NAME
+    for block in blocks[1:]:
+        lines=block.strip().splitlines()
+        require(lines and lines[0].strip()=='Invalid combination of arguments'
+            and sum(line.strip()=='with '+address+',' for line in lines)==1
+            and sum(bool(re.fullmatch(r'on '+re.escape(FILE)+r' line \d+, in resource\.'+re.escape(address)+':',line.strip())) for line in lines)==1,
+            'Unexpected provider error or resource location')
+        normalized=' '.join(block.split())
+        attrs=[attribute for attribute in ('policy_name','resource_arn') if
+            ('"'+attribute+'": only one of `policy_name,resource_arn` can be specified, but `policy_name,resource_arn` were specified.') in normalized]
+        require(len(attrs)==1 and attrs[0] not in seen
+            and sum(bool(re.match(r'\s*\d+:\s*"'+re.escape(attrs[0])+r'":',line)) for line in lines)==1,
+            'Unexpected or repeated conflicting argument diagnostic')
+        seen.add(attrs[0])
+    require(seen=={'policy_name','resource_arn'},'Both conflicting attributes must be identified')
+
 def failed_archive(folder,root,source,inputs,post,canonical,latest,key,account,owner,backend_raw,archives,hashes):
     folder=p.m.scope.checked_folder(folder,root,'stage7-eventbridge-plan-')
     require(folder.name==FAILED,'Exact failed provider-conflict plan required')
@@ -223,11 +245,7 @@ def failed_archive(folder,root,source,inputs,post,canonical,latest,key,account,o
         and json.loads((folder/'approved-workload.tfvars.json').read_text())==inputs,
         'Exact failed plan journal differs')
     cost_gate(AUTHORIZATION,a.utc(j['observed_at_utc']))
-    stderr=(folder/'plan.stderr').read_text()
-    require(stderr.count('Error: Invalid combination of arguments')==2
-        and stderr.count('only one of `policy_name,resource_arn` can be specified')==2
-        and stderr.count('aws_cloudwatch_log_resource_policy.stage7_deployment_events')==2,
-        'Not the exact provider mutual-exclusivity diagnostic')
+    verify_failed_diagnostic((folder/'plan.stderr').read_text())
     p.verify_state_same(post,v.read_json(folder,'state-before'))
     p.verify_head(latest,v.read_json(folder,'state-head-before'),key)
     require(v.read_json(folder,'state-show')==canonical

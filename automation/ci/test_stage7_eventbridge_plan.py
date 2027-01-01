@@ -40,6 +40,18 @@ def fixture():
             'change':{'before':None,'after':after,'after_unknown':unknown,'actions':['create']}})
     return plan,canonical,inputs,source
 
+def conflict_diagnostic():
+    address='aws_cloudwatch_log_resource_policy.'+r.NAME
+    return '\n'.join(
+        f'Error: Invalid combination of arguments\n\n'
+        f'  with {address},\n'
+        f'  on {r.FILE} line {i}, in resource.{address}:\n'
+        f'  {i}:         "{attr}": "{value}",\n\n'
+        f'"{attr}": only one of `policy_name,resource_arn` can be specified, but\n'
+        f'`policy_name,resource_arn` were specified.\n'
+        for i,attr,value in [(39,'policy_name','project1-deployment-event-log-write'),
+            (40,'resource_arn',proposal()['event_log_target_arn'])])
+
 class EventPlan(unittest.TestCase):
     def test_private_candidate_scope(self):
         src=r.candidate(proposal(),A);expected=r.expected_fields(src,A)
@@ -97,9 +109,7 @@ class EventPlan(unittest.TestCase):
             (folder/'terraform-cli.tfrc').write_text('disable_checkpoint = true\n')
             (folder/'candidate-deployment-events.tf.json').write_bytes(raw)
             (folder/'eventbridge.tfplan').write_bytes(b'opaque synthetic errored plan, never used')
-            (folder/'plan.stderr').write_text(('Error: Invalid combination of arguments\n'
-                'aws_cloudwatch_log_resource_policy.stage7_deployment_events\n'
-                'only one of `policy_name,resource_arn` can be specified\n')*2)
+            (folder/'plan.stderr').write_text(conflict_diagnostic())
             write(folder,'approved-workload.tfvars.json',inputs)
             write(folder,'state-before.stdout',post);write(folder,'state-show.stdout',canonical)
             write(folder,'state-head-before.stdout',HEAD);write(folder,'identity.stdout',OWNER)
@@ -117,6 +127,16 @@ class EventPlan(unittest.TestCase):
             with self.assertRaises(ValueError):r.failed_archive(*args)
             write(folder,'results.json',j);(folder/'eventbridge.tfplan').unlink();manifest(folder)
             with self.assertRaisesRegex(ValueError,'inventory differs'):r.failed_archive(*args)
+
+    def test_realistic_wrapped_provider_conflict(self):
+        stderr=conflict_diagnostic()
+        self.assertEqual(stderr.count('aws_cloudwatch_log_resource_policy.'+r.NAME),4)
+        r.verify_failed_diagnostic(stderr)
+        for bad in (stderr+'\nError: unrelated failure\n',
+            stderr.replace('with aws_cloudwatch_log_resource_policy.'+r.NAME,'with aws_cloudwatch_log_resource_policy.other',1),
+            stderr.replace('only one of','unexpected',1),
+            stderr.replace('"resource_arn": only one of','"policy_name": only one of',1)):
+            with self.assertRaises(ValueError):r.verify_failed_diagnostic(bad)
 
     def test_retry_needs_new_authorization(self):
         now=r.a.utc(r.AUTHORIZATION['review_deadline_utc'])
