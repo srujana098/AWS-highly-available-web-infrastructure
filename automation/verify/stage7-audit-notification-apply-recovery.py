@@ -183,7 +183,7 @@ def main():
                 and terraform("workspace",["workspace","show"]).strip()==b"default","Pinned tools or workspace differs")
             candidate_guard()
             fd=os.open(root/MARKER,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-            with os.fdopen(fd,"w") as f:f.write(out.name+"\n");f.flush();os.fsync(f.fileno())
+            with os.fdopen(fd,"w") as lock:lock.write(out.name+"\n");lock.flush();os.fsync(lock.fileno())
             identity=aws("identity","sts","get-caller-identity")
             require(identity["Account"]==account and identity["Arn"]==ctx["owner"]["Arn"],"Operator differs")
             current=head("state-head-before");p.verify_head(current,current,ctx["key"])

@@ -22,6 +22,11 @@ def fixture():
     return before,after,show,old,canon
 
 class AuditRecovery(unittest.TestCase):
+    def test_main_does_not_shadow_imported_module(self):
+        self.assertIn("f",m.main.__code__.co_names)
+        self.assertNotIn("f",m.main.__code__.co_varnames)
+        self.assertNotIn("f",m.main.__code__.co_cellvars)
+
     def test_exact_normalization_preserves_original(self):
         x=fixture();old=deepcopy(x[-1])
         actual=m.verify_post(*x,ACCOUNT,BUCKET)
