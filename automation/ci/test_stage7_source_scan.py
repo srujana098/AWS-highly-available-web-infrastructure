@@ -7,7 +7,7 @@ import stage7_source_scan as x
 class ProjectionTests(unittest.TestCase):
     def test_source_inventory_and_projection(self):
         configs,addrs=x.inventory(x.ROOT)
-        self.assertEqual(len(addrs),28)
+        self.assertEqual(len(addrs),31)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             x.project(x.ROOT,root)
@@ -17,6 +17,7 @@ class ProjectionTests(unittest.TestCase):
                     kind,name=addr.split(".")
                     self.assertIn(f'resource "{kind}" "{name}"',data)
                 self.assertEqual((x.ROOT/"workload"/n).read_bytes(),raw)
+            self.assertIn("queue {",(root/"workload/project1-cloudtrail-object-audit.tf").read_text())
             self.assertIn("enable_logging = true",(root/"workload/project1-cloudtrail-object-audit.tf").read_text())
             self.assertIn('state = "ENABLED"',(root/"workload/project1-deployment-events.tf").read_text())
             self.assertIn("actions_enabled = true",(root/"workload/project1-monitoring.tf").read_text())

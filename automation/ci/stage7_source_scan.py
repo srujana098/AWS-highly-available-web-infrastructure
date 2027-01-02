@@ -14,12 +14,12 @@ ROOT = Path(__file__).resolve().parents[1] / "terraform"
 FILES = {
     "project1-monitoring.tf.json": 9,
     "project1-deployment-events.tf.json": 6,
-    "project1-cloudtrail-object-audit.tf.json": 13,
+    "project1-cloudtrail-object-audit.tf.json": 16,
 }
 BLOCKS = {
     "validation", "lifecycle", "rule", "apply_server_side_encryption_by_default",
     "versioning_configuration", "filter", "expiration", "noncurrent_version_expiration",
-    "abort_incomplete_multipart_upload", "advanced_event_selector", "field_selector",
+    "abort_incomplete_multipart_upload", "advanced_event_selector", "field_selector", "queue",
 }
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 ADDRESS = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*")

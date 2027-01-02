@@ -32,7 +32,7 @@ class TestRecovery(unittest.TestCase):
         expected=json.loads(m.m.candidate_source(raw))
         expected["resource"]["aws_cloudtrail"]["stage7_object_audit"]["include_global_service_events"]=True
         self.assertEqual(json.loads(m.candidate_source(raw)),expected)
-        self.assertEqual((m.HERE.parent/"terraform/workload"/m.m.FILE).read_bytes(),runpy.run_path(str(m.HERE/"stage7-cloudtrail-cloudwatch-plan.py"))["candidate_source"](m.candidate_source(raw)))
+        self.assertEqual((m.HERE.parent/"terraform/workload"/m.m.FILE).read_bytes(),runpy.run_path(str(m.HERE/"stage7-audit-notification-plan.py"))["candidate_source"](runpy.run_path(str(m.HERE/"stage7-cloudtrail-cloudwatch-plan.py"))["candidate_source"](m.candidate_source(raw))))
     def test_partial_exact_key_only(self):
         ctx,state,partial,_=scenario()
         self.assertEqual(len(m.verify_partial(state,partial,ctx)),94)

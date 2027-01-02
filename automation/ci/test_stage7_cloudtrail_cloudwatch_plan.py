@@ -1,4 +1,5 @@
 from copy import deepcopy
+import runpy
 import importlib.util
 import json
 from pathlib import Path
@@ -40,7 +41,7 @@ def fixture():
 class TrailCloudWatch(unittest.TestCase):
     def test_source_exact_edit(self):
         tf=m.HERE.parent/"terraform/workload";raw=m.ac.q.candidate_source(historical_source());old=json.loads(raw);new=json.loads(m.candidate_source(raw))
-        self.assertEqual((tf/m.FILE).read_bytes(),m.candidate_source(raw))
+        self.assertEqual((tf/m.FILE).read_bytes(),runpy.run_path(str(m.HERE/"stage7-audit-notification-plan.py"))["candidate_source"](m.candidate_source(raw)))
         added=set(new["resource"])-set(old["resource"])
         self.assertEqual(added,{"aws_cloudwatch_log_group","aws_iam_role","aws_iam_role_policy"})
         for k in added:new["resource"].pop(k)

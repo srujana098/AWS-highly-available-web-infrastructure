@@ -213,6 +213,45 @@
           "aws_cloudwatch_log_group.stage7_cloudtrail"
         ]
       }
+    },
+    "aws_sqs_queue": {
+      "stage7_audit_notifications": {
+        "name": "project1-audit-object-notifications",
+        "sqs_managed_sse_enabled": true,
+        "fifo_queue": false,
+        "message_retention_seconds": 345600,
+        "visibility_timeout_seconds": 30,
+        "receive_wait_time_seconds": 0
+      }
+    },
+    "aws_sqs_queue_policy": {
+      "stage7_audit_notifications": {
+        "queue_url": "https://sqs.us-east-1.amazonaws.com/${var.expected_account_id}/project1-audit-object-notifications",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"ExactAuditBucket\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"sqs:SendMessage\",\"Resource\":\"arn:aws:sqs:us-east-1:${var.expected_account_id}:project1-audit-object-notifications\",\"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":\"arn:aws:s3:::${local.stage7_cloudtrail_delivery_bucket}\"},\"StringEquals\":{\"aws:SourceAccount\":\"${var.expected_account_id}\"}}},{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"sqs:*\",\"Resource\":\"arn:aws:sqs:us-east-1:${var.expected_account_id}:project1-audit-object-notifications\",\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\",\"aws:PrincipalIsAWSService\":\"false\"}}}]}",
+        "depends_on": [
+          "aws_sqs_queue.stage7_audit_notifications"
+        ]
+      }
+    },
+    "aws_s3_bucket_notification": {
+      "stage7_cloudtrail": {
+        "bucket": "${local.stage7_cloudtrail_delivery_bucket}",
+        "eventbridge": false,
+        "queue": [
+          {
+            "id": "project1-audit-object-created",
+            "queue_arn": "arn:aws:sqs:us-east-1:${var.expected_account_id}:project1-audit-object-notifications",
+            "events": [
+              "s3:ObjectCreated:*"
+            ],
+            "filter_prefix": "AWSLogs/${var.expected_account_id}/"
+          }
+        ],
+        "depends_on": [
+          "aws_sqs_queue_policy.stage7_audit_notifications",
+          "aws_s3_bucket.stage7_cloudtrail"
+        ]
+      }
     }
   }
 }

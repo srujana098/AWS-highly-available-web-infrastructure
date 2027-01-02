@@ -1,9 +1,11 @@
 from copy import deepcopy
 import importlib.util
 import json
+import runpy
 from pathlib import Path
 import unittest
 from test_stage7_cloudtrail_cloudwatch_final_review import fixture,ACCOUNT
+from test_stage7_cloudtrail_multiregion_plan import historical_source
 
 spec=importlib.util.spec_from_file_location("audit_notification",Path(__file__).resolve().parents[1]/"verify/stage7-audit-notification-plan.py")
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -26,7 +28,8 @@ def scenario():
 
 class AuditNotification(unittest.TestCase):
     def test_exact_candidate(self):
-        raw=(m.HERE.parent/"terraform/workload"/m.FILE).read_bytes()
+        raw=m.f.q.candidate_source(runpy.run_path(str(m.HERE/"stage7-cloudtrail-multiregion-corrected-plan.py"))["candidate_source"](historical_source()))
+        self.assertEqual((m.HERE.parent/"terraform/workload"/m.FILE).read_bytes(),m.candidate_source(raw))
         old=json.loads(raw);new=json.loads(m.candidate_source(raw))
         added=set(new["resource"])-set(old["resource"])
         self.assertEqual(added,{"aws_sqs_queue","aws_sqs_queue_policy","aws_s3_bucket_notification"})
