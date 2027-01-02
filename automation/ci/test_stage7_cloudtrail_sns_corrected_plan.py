@@ -64,6 +64,26 @@ class SNSCorrected(unittest.TestCase):
                               (s.TOPIC,"kms_master_key_id","wrong"),(m.q.QUEUE,"policy","{}")):
             state,partial,ctx=partial_fixture();m.g.values(partial["values"],101)[addr][key]=val
             with self.assertRaises(ValueError,msg=addr+key):m.verify_partial(state,partial,ctx)
+    def test_reported_topic_defaults_only(self):
+        state,partial,ctx=partial_fixture()
+        topic=m.g.values(partial["values"],101)[s.TOPIC]
+        ch=m.g.rows(ctx["sns_show"],103)[s.TOPIC]["change"]
+        self.assertEqual(len(m.EMPTY_TOPIC_TEXT|m.ZERO_TOPIC_RATES),18)
+        for field in m.EMPTY_TOPIC_TEXT|m.ZERO_TOPIC_RATES:
+            ch["after"][field]=None;topic[field]="" if field in m.EMPTY_TOPIC_TEXT else 0
+            ch.get("after_unknown",{}).pop(field,None)
+        self.assertEqual(len(m.verify_partial(state,partial,ctx)),101)
+        for field in m.EMPTY_TOPIC_TEXT|m.ZERO_TOPIC_RATES:
+            original=topic[field]
+            topic[field]="unexpected" if field in m.EMPTY_TOPIC_TEXT else 1
+            with self.assertRaises(ValueError,msg=field):m.verify_partial(state,partial,ctx)
+            topic[field]=original
+    def test_optional_defaults_do_not_accept_permissions_or_boolean_rate(self):
+        self.assertFalse(m.topic_optional_default("kms_master_key_id",None,""))
+        self.assertFalse(m.topic_optional_default("sqs_success_feedback_sample_rate",None,False))
+        self.assertFalse(m.topic_optional_default("sqs_success_feedback_role_arn","a",""))
+        self.assertFalse(m.topic_optional_default("http_failure_feedback_role_arn",None,"arn:changed"))
+        self.assertFalse(m.topic_optional_default("lambda_success_feedback_sample_rate",None,10))
     def test_owner_default(self):
         m.owner_default(json.dumps(default_policy()),ACCOUNT)
         for field,value in (("Condition",{}),("Action",["sns:*"]),("Resource","*"),("Principal",{"AWS":"arn:aws:iam::000000000000:root"})):
