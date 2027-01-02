@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import traceback
 
 HERE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location("accept_final_recovery",HERE/"stage7-accept-flow-final-recovery.py")
@@ -21,6 +22,12 @@ KEY="aws_kms_key.stage7_cloudtrail"
 MARKER="stage7-cloudtrail-multiregion-plan-attempt.txt"
 APPROVAL="PLAN-PROJECT1-CLOUDTRAIL-MULTIREGION"
 MAX_READS=7
+INTERRUPTED="stage7-cloudtrail-multiregion-plan-n7r7is64"
+INTERRUPTED_COMMIT="f3bab6f5641189fcfb23141e9172a3b3d69b4447"
+RECOVERY_MARKER="stage7-cloudtrail-multiregion-plan-recovery-attempt.txt"
+RECOVERY_PREFIX="stage7-cloudtrail-multiregion-plan-recovery-"
+RECOVERY_APPROVAL="RECOVER-PROJECT1-CLOUDTRAIL-MULTIREGION-PLAN"
+INTERRUPTED_LABELS=("version","workspace","validate","identity","state-head-before","state-before","trail","trail-status","trail-selectors","key-policy")
 FINAL_LABELS=("version","workspace","show-archived","identity","state-head-before","state-current","flows","log","state-head-after")
 CONTEXT="kms:EncryptionContext:aws:cloudtrail:arn"
 
@@ -127,11 +134,42 @@ def completed_final(folder,root,repo,original_retention,original_key,now):
 def verify_live(trail,status,selectors,key,ctx):
     actual=ctx["applied_actual"];tr=actual[TRAIL];km=actual[KEY]
     require(status.get("IsLogging") is True,"Live CloudTrail logging not enabled")
-    r.ca.verify_live_trail(trail,{**status,"IsLogging":False},ctx,actual["aws_s3_bucket.access_logs"]["bucket"],km["arn"],tr["arn"])
+    r.ca.verify_live_trail(trail,{**status,"IsLogging":False},selectors,ctx,actual["aws_s3_bucket.access_logs"]["bucket"],km["arn"],tr["arn"])
     r.f.v.verify_policy(key["Policy"],km["policy"])
 
+def interrupted_plan(folder,root,ctx,candidate,now):
+    folder=p.m.scope.checked_folder(folder,root,"stage7-cloudtrail-multiregion-plan-")
+    marker=root/MARKER;mf=p.m.native.complete_manifest(folder)
+    require(folder.name==INTERRUPTED and marker.is_file() and not marker.is_symlink() and marker.read_text().strip()==INTERRUPTED
+        and set(mf)=={"terraform-cli.tfrc","approved-workload.tfvars.json","candidate-cloudtrail.tf.json","results.json"}
+            |{label+s for label in INTERRUPTED_LABELS for s in (".stdout",".stderr")},
+        "Exact interrupted pre-plan evidence required; no previous saved plan")
+    j=json.loads((folder/"results.json").read_text());read=lambda label:json.loads((folder/(label+".stdout")).read_text())
+    require(j["source_commit"]==INTERRUPTED_COMMIT and j["owner_approved"] is True
+        and all(j[k] is False for k in ("plan_verified","state_unchanged_verified","apply_attempted","aws_mutations","formal_acceptance"))
+        and (j["aws_reads"],j["state_pulls"])==(6,1)
+        and j["final_evidence"]==ctx["final_folder"].name and j["final_manifest_sha256"]==ctx["final_manifest_sha256"]
+        and j["tracked_source_hashes"]==ctx["hashes"] and j["backend_sha256"]==ctx["final_journal"]["backend_sha256"]
+        and j["candidate_sha256"]==p.digest(candidate)==mf["candidate-cloudtrail.tf.json"]
+        and (folder/"candidate-cloudtrail.tf.json").read_bytes()==candidate
+        and json.loads((folder/"approved-workload.tfvars.json").read_text())==ctx["inputs"]
+        and (folder/"terraform-cli.tfrc").read_text()=="disable_checkpoint = true\n","Original pre-plan journal or candidate differs")
+    approved=r.ep.utc(j["approved_at_utc"]);stamp=r.ep.utc(j["observed_at_utc"])
+    require(r.ep.utc(ctx["final_journal"]["observed_at_utc"])<=approved<=stamp<=now,"Original pre-plan chronology differs")
+    d.time_gate(approved,approved);d.time_gate(stamp,approved)
+    version=read("version");identity=read("identity");valid=read("validate")
+    require(version["terraform_version"]==ctx["version"]["terraform_version"] and version["provider_selections"]==ctx["version"]["provider_selections"]
+        and (folder/"workspace.stdout").read_bytes().strip()==b"default" and valid.get("valid") is True
+        and valid.get("error_count")==valid.get("warning_count")==0
+        and identity["Account"]==ctx["owner"]["Account"] and identity["Arn"]==ctx["owner"]["Arn"],"Original tools or operator differs")
+    p.verify_head(ctx["head"],read("state-head-before"),ctx["key"])
+    p.verify_state_same(ctx["state"],read("state-before"))
+    verify_live(read("trail"),read("trail-status"),read("trail-selectors"),read("key-policy"),ctx)
+    return folder,mf,p.digest((folder/"checksums.txt").read_bytes())
+
 def main():
-    require(len(sys.argv)==2,"Pass exact completed final ACCEPT recovery folder")
+    is_recovery=len(sys.argv)==4 and sys.argv[2]=="--recover"
+    require(len(sys.argv)==2 or is_recovery,"Pass exact completed final ACCEPT folder; optional --recover and exact interrupted plan folder")
     root=Path.home()/".local/share/project1-security";repo=HERE.parents[1];tf=repo/"automation/terraform/workload"
     now=lambda:datetime.now(timezone.utc);d.time_gate(now());c.verify_source(repo,retention_reconciled=True,accept_reconciled=True)
     env={k:v for k,v in os.environ.items() if not k.startswith(("TF_","TERRAFORM_","CHECKPOINT_","AWS_ENDPOINT_URL"))}
@@ -148,9 +186,14 @@ def main():
     backend=tf/".terraform/terraform.tfstate";backend_raw=backend.read_bytes()
     require(p.digest(backend_raw)==ctx["final_journal"]["backend_sha256"],"Backend checksum differs")
     candidate=candidate_source((tf/FILE).read_bytes())
+    prior=interrupted_plan(Path(sys.argv[3]),root,ctx,candidate,now()) if is_recovery else None
+    marker_name=RECOVERY_MARKER if prior else MARKER
+    prefix=RECOVERY_PREFIX if prior else "stage7-cloudtrail-multiregion-plan-"
+    approval=RECOVERY_APPROVAL if prior else APPROVAL
+    max_reads=3 if prior else MAX_READS
     def no_attempt():
-        marker=root/MARKER
-        require(not marker.exists() and not marker.is_symlink() and not list(root.glob("stage7-cloudtrail-multiregion-plan-*")),
+        marker=root/marker_name
+        require(not marker.exists() and not marker.is_symlink() and not list(root.glob(prefix+"*")),
             "Prior or uncertain plan; preserve evidence")
     def guard():
         c.verify_source(repo,retention_reconciled=True,accept_reconciled=True)
@@ -166,15 +209,19 @@ def main():
             and (not (tf/".terraform/environment").exists() or (tf/".terraform/environment").read_text().strip()=="default")
             and all(p.m.native.complete_manifest(ctx[k+"_folder"])==ctx[k+"_manifest"] for k in ("final","archived_review","recovery","interrupted","plan")),
             "Source/backend or evidence differs")
+        if prior:
+            require(p.m.native.complete_manifest(prior[0])==prior[1]
+                and p.digest((prior[0]/"checksums.txt").read_bytes())==prior[2],"Interrupted evidence differs")
     no_attempt();guard();require(sys.stdin.isatty(),"Use interactive terminal")
     print("ACCEPT delivery proof and 94 existing no-ops verified.")
     print("Plan ONLY: existing CloudTrail becomes multi-region; exact home trail ARN and same account/name retained in key policy.")
     print("Keep logging active, exact two S3 object selectors, no management events, no organization trail, no new regions enabled.")
     print("2 updates, 92 unchanged expected. No new resources, apply or deployment. Future event and KMS/S3 costs may vary.")
-    print("Same INR 4000 estimate, not a cap. Seven exact direct reads, two state pulls and pinned preview/temporary lock.")
-    require(input("Type "+APPROVAL+" to approve plan only: ").strip()==APPROVAL,"Owner declined")
+    if prior:print("Original six read archive verified; no previous plan was created. One continuation with three new direct reads.")
+    print("Same INR 4000 estimate, not a cap.",max_reads,"exact direct reads, two state pulls and pinned preview/temporary lock.")
+    require(input("Type "+approval+" to approve plan only: ").strip()==approval,"Owner declined")
     approved=now();d.time_gate(approved,approved);guard();no_attempt()
-    os.umask(0o077);out=Path(tempfile.mkdtemp(prefix="stage7-cloudtrail-multiregion-plan-",dir=root))
+    os.umask(0o077);out=Path(tempfile.mkdtemp(prefix=prefix,dir=root))
     print("Private multi-region plan evidence directory:",out,flush=True)
     cli=out/"terraform-cli.tfrc";cli.write_text("disable_checkpoint = true\n");env["TF_CLI_CONFIG_FILE"]=str(cli)
     vf=out/"approved-workload.tfvars.json";vf.write_text(json.dumps(ctx["inputs"],indent=2)+"\n")
@@ -183,13 +230,14 @@ def main():
         "final_evidence":ctx["final_folder"].name,"final_manifest_sha256":ctx["final_manifest_sha256"],
         "tracked_source_hashes":hashes,"backend_sha256":p.digest(backend_raw),"candidate_sha256":p.digest(candidate),
         "plan_verified":False,"state_unchanged_verified":False,"apply_attempted":False,"aws_mutations":False,"formal_acceptance":False}
+    if prior:report.update(interrupted_plan=prior[0].name,interrupted_manifest_sha256=prior[2],archived_aws_reads=6)
     def call(label,args,timeout=120,code=0):
         d.time_gate(now(),approved);x=subprocess.run(args,cwd=repo,env=env,capture_output=True,timeout=timeout)
         (out/(label+".stdout")).write_bytes(x.stdout);(out/(label+".stderr")).write_bytes(x.stderr)
         require(x.returncode==code,label+" failed or unexpected result; preserve evidence");return x.stdout
     def aws(label,service,op,*args):
         nonlocal reads
-        reads+=1;require(reads<=MAX_READS and (service,op) in {("sts","get-caller-identity"),("s3api","head-object"),
+        reads+=1;require(reads<=max_reads and (service,op) in {("sts","get-caller-identity"),("s3api","head-object"),
             ("cloudtrail","get-trail"),("cloudtrail","get-trail-status"),("cloudtrail","get-event-selectors"),("kms","get-key-policy")},
             "Unexpected metadata read")
         return json.loads(call(label,["aws",service,op,*args,"--region",p.REGION,"--output","json","--no-cli-pager","--no-paginate",
@@ -222,23 +270,24 @@ def main():
             valid=json.loads(terraform("validate",["validate","-json"]))
             require(valid.get("valid") is True and valid.get("error_count")==valid.get("warning_count")==0,"Candidate validation failed")
             candidate_guard();enough_time()
-            fd=os.open(root/MARKER,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            fd=os.open(root/marker_name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
             with os.fdopen(fd,"w") as lock:lock.write(out.name+"\n");lock.flush();os.fsync(lock.fileno())
             identity=aws("identity","sts","get-caller-identity")
             require(identity["Account"]==account and identity["Arn"]==ctx["owner"]["Arn"],"Operator differs")
             p.verify_head(ctx["head"],head("state-head-before"),ctx["key"])
             before=json.loads(terraform("state-before",["state","pull"]));p.verify_state_same(ctx["state"],before)
             arn=actual[TRAIL]["arn"]
-            verify_live(aws("trail","cloudtrail","get-trail","--name",arn),
-                aws("trail-status","cloudtrail","get-trail-status","--name",arn),
-                aws("trail-selectors","cloudtrail","get-event-selectors","--trail-name",arn),
-                aws("key-policy","kms","get-key-policy","--key-id",actual[KEY]["arn"],"--policy-name","default"),ctx)
+            if not prior:
+                verify_live(aws("trail","cloudtrail","get-trail","--name",arn),
+                    aws("trail-status","cloudtrail","get-trail-status","--name",arn),
+                    aws("trail-selectors","cloudtrail","get-event-selectors","--trail-name",arn),
+                    aws("key-policy","kms","get-key-policy","--key-id",actual[KEY]["arn"],"--policy-name","default"),ctx)
             candidate_guard();enough_time()
             terraform("plan",args,420,2)
             show=json.loads(terraform("show",["show","-json",str(saved)]));counts=verify_plan(show,ctx["final_show"],account)
             p.verify_state_same(before,json.loads(terraform("state-after",["state","pull"])))
             p.verify_head(ctx["head"],head("state-head-after"),ctx["key"])
-            candidate_guard();d.time_gate(now(),approved);require((reads,pulls)==(MAX_READS,2),"Unexpected read count")
+            candidate_guard();d.time_gate(now(),approved);require((reads,pulls)==(max_reads,2),"Unexpected read count")
             report.update(plan_verified=True,state_unchanged_verified=True,plan_sha256=p.digest(saved.read_bytes()),
                 state_lineage=before["lineage"],state_serial=before["serial"],**counts)
             print("STAGE 7 CLOUDTRAIL MULTI-REGION PLAN PASS: two exact updates, 92 unchanged, zero creates/deletes/replacements.")
@@ -249,4 +298,6 @@ def main():
 if __name__=="__main__":
     try:main()
     except (ValueError,KeyError,TypeError,IndexError,OSError,subprocess.SubprocessError) as exc:
-        print("STOP:",str(exc) if type(exc) is ValueError else type(exc).__name__,"; no apply; preserve private evidence.",file=sys.stderr);sys.exit(1)
+        location=traceback.extract_tb(exc.__traceback__)[-1]
+        reason=str(exc) if type(exc) is ValueError else type(exc).__name__+" at "+Path(location.filename).name+":"+str(location.lineno)
+        print("STOP:",reason,"; no apply; preserve private evidence.",file=sys.stderr);sys.exit(1)

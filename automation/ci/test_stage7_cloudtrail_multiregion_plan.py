@@ -64,4 +64,19 @@ class TestMulti(unittest.TestCase):
         self.assertEqual(stmt["Condition"]["StringLike"][m.CONTEXT],
             "arn:aws:cloudtrail:*:"+ACCOUNT+":trail/project1-object-audit")
 
+    def test_actual_live_selector_and_policy_verifier(self):
+        old,_=fixture();base=m.g.values(old["planned_values"],94)
+        bucket="project1-state-example";log="project1-access-example";arn=base[m.TRAIL]["arn"]
+        ctx={"bucket":bucket,"applied_actual":{**base,"aws_s3_bucket.access_logs":{"bucket":log}}}
+        trail={"Trail":{"TrailARN":arn,"Name":"project1-object-audit","HomeRegion":"us-east-1",
+            "S3BucketName":m.r.ca.cp.names(bucket),"KmsKeyId":base[m.KEY]["arn"],"LogFileValidationEnabled":True,
+            "IsMultiRegionTrail":False,"IncludeGlobalServiceEvents":False,"IsOrganizationTrail":False,
+            "HasCustomEventSelectors":True,"HasInsightSelectors":False}}
+        selectors={"TrailARN":arn,"AdvancedEventSelectors":[m.r.ca.p.m.scope.selector("arn:aws:s3:::"+bucket,"arn:aws:s3:::"+log)]}
+        key={"Policy":base[m.KEY]["policy"]}
+        m.verify_live(trail,{"IsLogging":True},selectors,key,ctx)
+        bad=deepcopy(selectors);bad["AdvancedEventSelectors"][0]["FieldSelectors"][0]["Equals"]=["Management"]
+        with self.assertRaises(ValueError):m.verify_live(trail,{"IsLogging":True},bad,key,ctx)
+        with self.assertRaises(ValueError):m.verify_live(trail,{"IsLogging":True},selectors,{"Policy":"{}"},ctx)
+
 if __name__=="__main__":unittest.main()
