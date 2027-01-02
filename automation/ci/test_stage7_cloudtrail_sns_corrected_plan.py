@@ -12,7 +12,7 @@ ARN=s.topic_arn(ACCOUNT)
 
 def default_policy():
     return {"Version":"2012-10-17","Id":"__default_policy_ID","Statement":[{"Sid":"__default_statement_ID",
-        "Effect":"Allow","Principal":{"AWS":"*"},"Action":sorted(m.DEFAULT_ACTIONS-{"sns:receive"}),"Resource":ARN,
+        "Effect":"Allow","Principal":{"AWS":"*"},"Action":sorted(m.DEFAULT_ACTIONS),"Resource":ARN,
         "Condition":{"StringEquals":{"AWS:SourceOwner":ACCOUNT}}}]}
 
 def partial_fixture():
@@ -89,6 +89,25 @@ class SNSCorrected(unittest.TestCase):
         for field,value in (("Condition",{}),("Action",["sns:*"]),("Resource","*"),("Principal",{"AWS":"arn:aws:iam::000000000000:root"})):
             policy=default_policy();policy["Statement"][0][field]=value
             with self.assertRaises(ValueError,msg=field):m.owner_default(json.dumps(policy),ACCOUNT)
+    def test_exact_observed_legacy_default_policy(self):
+        state,partial,ctx=partial_fixture()
+        policy=default_policy();policy["Version"]="2008-10-17"
+        policy["Statement"][0]["Action"]=["SNS:GetTopicAttributes","SNS:SetTopicAttributes","SNS:AddPermission",
+            "SNS:RemovePermission","SNS:DeleteTopic","SNS:Subscribe","SNS:ListSubscriptionsByTopic","SNS:Publish"]
+        topic=m.g.values(partial["values"],101)[s.TOPIC];topic["policy"]=json.dumps(policy)
+        ch=m.g.rows(ctx["sns_show"],103)[s.TOPIC]["change"]
+        for field in m.EMPTY_TOPIC_TEXT|m.ZERO_TOPIC_RATES:
+            ch["after"][field]=None;topic[field]="" if field in m.EMPTY_TOPIC_TEXT else 0
+            ch.get("after_unknown",{}).pop(field,None)
+        self.assertEqual(len(m.verify_partial(state,partial,ctx)),101)
+        for field,value in (("Version","1999-01-01"),("Id","other")):
+            bad=deepcopy(policy);bad[field]=value
+            with self.assertRaises(ValueError):m.owner_default(json.dumps(bad),ACCOUNT)
+        for key,value in (("Action",["sns:Publish"]),("Action",policy["Statement"][0]["Action"]+["sns:Receive"]),
+                          ("Condition",{"StringEquals":{"AWS:SourceOwner":"000000000000"}}),
+                          ("Sid","other"),("Resource","*")):
+            bad=deepcopy(policy);bad["Statement"][0][key]=value
+            with self.assertRaises(ValueError,msg=key):m.owner_default(json.dumps(bad),ACCOUNT)
     def test_exact_corrected_plan(self):
         new,ctx,partial=corrected_fixture()
         result=m.verify_corrected_plan(new,ctx,partial)
