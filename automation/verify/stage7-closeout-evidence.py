@@ -114,15 +114,22 @@ def verify_chain(root,folder,now):
     base.inspect(plan,summary)
     return count+n
 
-def verify_source(repo):
+def verify_source(repo, *, retention_reconciled=False):
     def git(*args):
         result=subprocess.run(["git",*args],cwd=repo,capture_output=True,timeout=30)
         require(result.returncode==0,"Git source check failed")
         return result.stdout
     require(git("branch","--show-current").strip()==b"feature/terraform-docker-automation"
             and not git("status","--porcelain").strip(),"Branch/working tree differs")
-    require(git("diff","--name-only",REGRESSION_COMMIT,"HEAD","--","automation/terraform").decode().splitlines()==[BOOT],
-            "Only reviewed bootstrap formatting change permitted since live regression")
+    retention="automation/terraform/workload/project1-deployment-events.tf.json"
+    expected=[BOOT,retention] if retention_reconciled else [BOOT]
+    require(git("diff","--name-only",REGRESSION_COMMIT,"HEAD","--","automation/terraform").decode().splitlines()==expected,
+            "Only reviewed bootstrap formatting and explicitly reconciled retention permitted")
+    if retention_reconciled:
+        previous=git("show",REGRESSION_COMMIT+":"+retention)
+        require(previous.count(b'"retention_in_days": 7,')==1
+                and (repo/retention).read_bytes()==previous.replace(b'"retention_in_days": 7,',b'"retention_in_days": 365,'),
+                "Only exact verified 7-to-365-day retention reconciliation permitted")
     old=git("show",REGRESSION_COMMIT+":"+BOOT)
     new=(repo/BOOT).read_bytes()
     require(r.p.m.blob_sha(old)==OLD and r.p.m.blob_sha(new)==FORMATTED,

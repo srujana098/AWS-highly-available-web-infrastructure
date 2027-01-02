@@ -56,11 +56,14 @@ class ReconcileTests(unittest.TestCase):
     def test_tracked_candidate_is_exact_portable_bytes(self):
         raw=(json.dumps(r.g.candidate(proposal(),A),indent=2)+'\n').encode()
         tracked=Path(__file__).resolve().parents[1]/'terraform/workload'/r.g.FILE
-        r.verify_tracked_source(raw,tracked.read_bytes(),activation_reconciled=True)
+        reconciled=tracked.read_bytes()
+        self.assertEqual(reconciled.count(b'"retention_in_days": 365,'),1)
+        historical=reconciled.replace(b'"retention_in_days": 365,',b'"retention_in_days": 7,')
+        r.verify_tracked_source(raw,historical,activation_reconciled=True)
         self.assertNotIn(A.encode(),raw)
         check={'candidate-deployment-events.tf.json':r.p.digest(raw)}
         j={'candidate_sha256':r.p.digest(raw)}
-        r.exact_source(raw,tracked.read_bytes().replace(b'"state": "ENABLED"',b'"state": "DISABLED"'),j,check)
+        r.exact_source(raw,historical.replace(b'"state": "ENABLED"',b'"state": "DISABLED"'),j,check)
         with self.assertRaises(ValueError):r.exact_source(raw,raw+b' ',j,check)
 
     def test_successful_archive_and_marker(self):

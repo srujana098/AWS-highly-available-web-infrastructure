@@ -54,7 +54,9 @@ def recovered_fixture(root):
 class ActivationFinalTests(unittest.TestCase):
     def test_only_exact_single_flag_source_change(self):
         _,_,_,source=fixture();raw=(json.dumps(source,indent=2)+'\n').encode();candidate=r.ep.candidate_source(raw)
-        current=(Path(__file__).resolve().parents[1]/'terraform/workload'/r.g.FILE).read_bytes()
+        reconciled=(Path(__file__).resolve().parents[1]/'terraform/workload'/r.g.FILE).read_bytes()
+        self.assertEqual(reconciled.count(b'"retention_in_days": 365,'),1)
+        current=reconciled.replace(b'"retention_in_days": 365,',b'"retention_in_days": 7,')
         self.assertEqual(current,candidate)
         r.ep.r.verify_tracked_source(raw,current,activation_reconciled=True)
         r.ep.r.verify_tracked_source(raw,raw)

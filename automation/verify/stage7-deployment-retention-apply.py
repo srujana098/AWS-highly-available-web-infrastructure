@@ -27,7 +27,7 @@ def fresh(folder,j,show,now,*,start=False):
             "Saved plan older than 60 minutes or invalid; no apply")
     if start:require((min(times)+timedelta(hours=1)-now).total_seconds()>=600,"Less than ten minutes of plan freshness remain; no apply")
 
-def completed_plan(folder,root,repo,now,*,check_age=True):
+def completed_plan(folder,root,repo,now,*,check_age=True,original_source=None):
     count=c.verify_chain(root,root/c.REGRESSION,now)
     recovery,jhash=e.verify_recovery(root,root/e.RECOVERY,count,now)
     folder=p.m.scope.checked_folder(folder,root,"stage7-deployment-retention-plan-")
@@ -40,7 +40,7 @@ def completed_plan(folder,root,repo,now,*,check_age=True):
     final=root/c.FINAL;load=lambda f:json.loads((final/f).read_text())
     read=lambda label:json.loads((folder/(label+".stdout")).read_text())
     hashes=j["tracked_source_hashes"];tf=repo/"automation/terraform/workload"
-    candidate=e.candidate_source((tf/e.FILE).read_bytes())
+    candidate=e.candidate_source((tf/e.FILE).read_bytes() if original_source is None else original_source)
     saved=folder/"deployment-retention.tfplan";show=read("show")
     require(j["source_commit"]==PLAN_COMMIT and j["owner_approved"] is True and j["plan_verified"] is True
         and j["state_unchanged_verified"] is True and all(j[k] is False for k in

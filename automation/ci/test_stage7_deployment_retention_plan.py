@@ -23,8 +23,10 @@ def fixture():
 
 class TestRetention(unittest.TestCase):
     def test_source(self):
-        raw=(m.HERE.parent/"terraform/workload"/m.FILE).read_bytes()
-        self.assertEqual(m.candidate_source(raw),raw.replace(b'"retention_in_days": 7,',b'"retention_in_days": 365,'))
+        current=(m.HERE.parent/"terraform/workload"/m.FILE).read_bytes()
+        self.assertEqual(current.count(b'"retention_in_days": 365,'),1)
+        raw=current.replace(b'"retention_in_days": 365,',b'"retention_in_days": 7,')
+        self.assertEqual(m.candidate_source(raw),current)
         with self.assertRaises(ValueError):m.candidate_source(m.candidate_source(raw))
     def test_exact_plan(self):
         old,new=fixture()
