@@ -41,8 +41,8 @@ def verify_post(before,after,show,canonical_before,canonical_after,account):
     a.verify_post(before,after,show,canonical_before,reviewed,account)
     return g.values(canonical_after["values"],94)
 
-def interrupted(folder,root,repo,original_retention_source,now):
-    ctx=a.completed_plan(root/a.PLAN,root,repo,original_retention_source,now,check_age=False)
+def interrupted(folder,root,repo,original_retention_source,now,*,original_key_source=None):
+    ctx=a.completed_plan(root/a.PLAN,root,repo,original_retention_source,now,check_age=False,original_key_source=original_key_source)
     folder=p.m.scope.checked_folder(folder,root,"stage7-accept-flow-apply-")
     marker=root/a.MARKER;mf=p.m.native.complete_manifest(folder)
     require(folder.name==ORIGINAL and marker.is_file() and not marker.is_symlink() and marker.read_text().strip()==ORIGINAL

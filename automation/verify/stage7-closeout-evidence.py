@@ -114,7 +114,7 @@ def verify_chain(root,folder,now):
     base.inspect(plan,summary)
     return count+n
 
-def verify_source(repo, *, retention_reconciled=False):
+def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False):
     def git(*args):
         result=subprocess.run(["git",*args],cwd=repo,capture_output=True,timeout=30)
         require(result.returncode==0,"Git source check failed")
@@ -122,9 +122,18 @@ def verify_source(repo, *, retention_reconciled=False):
     require(git("branch","--show-current").strip()==b"feature/terraform-docker-automation"
             and not git("status","--porcelain").strip(),"Branch/working tree differs")
     retention="automation/terraform/workload/project1-deployment-events.tf.json"
-    expected=[BOOT,retention] if retention_reconciled else [BOOT]
+    flow="automation/terraform/workload/flow-logs-accept.tf"
+    key="automation/terraform/workload/log-encryption.tf"
+    require(not accept_reconciled or retention_reconciled,"ACCEPT reconciliation requires prior retention reconciliation")
+    expected=sorted([BOOT]+([retention] if retention_reconciled else [])+([flow,key] if accept_reconciled else []))
     require(git("diff","--name-only",REGRESSION_COMMIT,"HEAD","--","automation/terraform").decode().splitlines()==expected,
-            "Only reviewed bootstrap formatting and explicitly reconciled retention permitted")
+            "Only exact explicitly reconciled source changes permitted")
+    if accept_reconciled:
+        old_key=git("show",REGRESSION_COMMIT+":"+key)
+        line=b'              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/vpc/project1-rejected",\n'
+        require(old_key.count(line)==1 and (repo/key).read_bytes()==old_key.replace(line,line+line.replace(b"project1-rejected",b"project1-accepted"))
+            and r.p.digest((repo/flow).read_bytes())=="9150fe2adf4bd27b5bae730fe0ddb09e9c3158e30a6400c03f115b457bd6d819",
+            "Exact verified ACCEPT flow and narrow KMS context source required")
     if retention_reconciled:
         previous=git("show",REGRESSION_COMMIT+":"+retention)
         require(previous.count(b'"retention_in_days": 7,')==1

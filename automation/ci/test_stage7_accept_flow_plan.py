@@ -41,8 +41,11 @@ def fixture():
     return old,new
 class TestAcceptFlow(unittest.TestCase):
     def test_exact_key_source(self):
-        original=(m.HERE.parent/"terraform/workload"/m.KEYFILE).read_bytes();candidate=m.candidate_key(original)
-        self.assertIn(b"/vpc/project1-accepted",candidate)
+        tf=m.HERE.parent/"terraform/workload";reconciled=(tf/m.KEYFILE).read_bytes()
+        line=b'              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/vpc/project1-accepted",\n'
+        self.assertEqual(reconciled.count(line),1)
+        original=reconciled.replace(line,b"");candidate=m.candidate_key(original)
+        self.assertEqual(candidate,reconciled);self.assertEqual((tf/m.FILE).read_bytes(),m.CANDIDATE)
         with self.assertRaises(ValueError):m.candidate_key(candidate)
     def test_plan(self):
         old,new=fixture();self.assertEqual(m.verify_plan(new,old,ACCOUNT)["create_count"],4)
