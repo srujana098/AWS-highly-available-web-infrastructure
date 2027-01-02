@@ -17,6 +17,13 @@ FINAL="stage7-cloudtrail-cloudwatch-final-review-apta49vi"
 FINAL_COMMIT="cece4fbfa17a01fc18188d2adaa9c4e7033348ed"
 MARKER="stage7-audit-notification-plan-attempt.txt"
 APPROVAL="PLAN-PROJECT1-AUDIT-NOTIFICATIONS"
+INTERRUPTED="stage7-audit-notification-plan-gx4f_wtd"
+INTERRUPTED_COMMIT="7c219ffd3fb0fb86a9c41b9fe152c71bb2a6e243"
+RECOVERY_MARKER="stage7-audit-notification-plan-recovery-attempt.txt"
+RECOVERY_PREFIX="stage7-audit-notification-plan-recovery-"
+RECOVERY_APPROVAL="RECOVER-PROJECT1-AUDIT-NOTIFICATIONS-PLAN"
+INTERRUPTED_LABELS=("version","workspace","validate","identity","state-head-before","state-before",
+    "trail","trail-status","trail-selectors","notification-absence")
 FILE=q.FILE
 KEYFILE=q.KEYFILE
 QUEUE="aws_sqs_queue.stage7_audit_notifications"
@@ -142,8 +149,56 @@ def verify_plan(show,baseline,account,bucket):
         and target["filter_prefix"]==prefix(account) and not target.get("filter_suffix"),"Exact bucket notification differs")
     return {"create_count":3,"update_count":0,"existing_noops":97,"delete_count":0,"replacement_count":0}
 
+def notification_absence(raw):
+    # AWS CLI JSON output legitimately emits no text for an empty response.
+    # Only use this decoder AFTER a verified successful exact GetBucketNotificationConfiguration call.
+    require(isinstance(raw,bytes),"Unexpected notification response type")
+    result={} if not raw.strip() else json.loads(raw)
+    require(result=={},"Existing notification configuration would be overwritten")
+    return result
+
+def interrupted_plan(folder,root,ctx,candidate,now):
+    folder=p.m.scope.checked_folder(folder,root,"stage7-audit-notification-plan-")
+    marker=root/MARKER;mf=p.m.native.complete_manifest(folder)
+    require(folder.name==INTERRUPTED and marker.is_file() and not marker.is_symlink() and marker.read_text().strip()==INTERRUPTED
+        and set(mf)=={"terraform-cli.tfrc","approved-workload.tfvars.json","candidate-notifications.tf.json","results.json"}
+            |{label+s for label in INTERRUPTED_LABELS for s in (".stdout",".stderr")},
+        "Exact interrupted pre-plan archive required; no prior saved plan")
+    j=json.loads((folder/"results.json").read_text());read=lambda label:json.loads((folder/(label+".stdout")).read_text())
+    require(j["source_commit"]==INTERRUPTED_COMMIT and j["owner_approved"] is True
+        and all(j[k] is False for k in ("plan_verified","state_unchanged_verified","apply_attempted","aws_mutations","formal_acceptance","actual_cloudwatch_delivery_verified"))
+        and j["prior_post_change_s3_delivery_verified"] is True and (j["aws_reads"],j["state_pulls"])==(6,1)
+        and j["cw_final_evidence"]==FINAL and j["cw_final_manifest_sha256"]==ctx["cw_final_manifest_sha256"]
+        and j["tracked_source_hashes"]==ctx["hashes"] and j["backend_sha256"]==ctx["cw_final_journal"]["backend_sha256"]
+        and j["candidate_sha256"]==p.digest(candidate)==mf["candidate-notifications.tf.json"]
+        and (folder/"candidate-notifications.tf.json").read_bytes()==candidate
+        and json.loads((folder/"approved-workload.tfvars.json").read_text())==ctx["inputs"]
+        and (folder/"terraform-cli.tfrc").read_text()=="disable_checkpoint = true\n"
+        and (folder/"notification-absence.stdout").read_bytes()==b""
+        and (folder/"notification-absence.stderr").read_bytes()==b"",
+        "Interrupted journal, candidate or exact blank response differs")
+    approved=r.ep.utc(j["approved_at_utc"]);stamp=r.ep.utc(j["observed_at_utc"])
+    require(r.ep.utc(ctx["cw_final_journal"]["observed_at_utc"])<=approved<=stamp<=now,"Interrupted chronology differs")
+    d.time_gate(approved,approved);d.time_gate(stamp,approved)
+    version=read("version");identity=read("identity");valid=read("validate")
+    require(version["terraform_version"]==ctx["version"]["terraform_version"] and version["provider_selections"]==ctx["version"]["provider_selections"]
+        and (folder/"workspace.stdout").read_bytes().strip()==b"default" and valid.get("valid") is True
+        and valid.get("error_count")==valid.get("warning_count")==0
+        and identity["Account"]==ctx["owner"]["Account"] and identity["Arn"]==ctx["owner"]["Arn"],
+        "Interrupted tool or operator evidence differs")
+    p.verify_head(ctx["head"],read("state-head-before"),ctx["key"])
+    p.verify_state_same(ctx["state"],read("state-before"))
+    f.ac.verify_trail(read("trail"),read("trail-status"),read("trail-selectors"),
+        json.loads((ctx["cw_final_folder"]/"trail-key.stdout").read_text()),ctx,ctx["actual"],enabled=True)
+    return folder,mf,p.digest((folder/"checksums.txt").read_bytes())
+
 def main():
-    require(len(sys.argv)==2,"Pass exact completed CloudTrail CloudWatch final review")
+    require(len(sys.argv)==2 or (len(sys.argv)==4 and sys.argv[2]=="--recover"),
+        "Pass exact completed CloudTrail CloudWatch final review and optional exact --recover archive")
+    recovering=len(sys.argv)==4
+    marker_name=RECOVERY_MARKER if recovering else MARKER
+    approval=RECOVERY_APPROVAL if recovering else APPROVAL
+    max_reads=6 if recovering else MAX_READS
     root=Path.home()/".local/share/project1-security";repo=HERE.parents[1];tf=repo/"automation/terraform/workload"
     now=lambda:datetime.now(timezone.utc);d.time_gate(now());c.verify_source(repo,retention_reconciled=True,accept_reconciled=True,multiregion_reconciled=True,cloudwatch_reconciled=True)
     env={k:v for k,v in os.environ.items() if not k.startswith(("TF_","TERRAFORM_","CHECKPOINT_","AWS_ENDPOINT_URL"))}
@@ -164,10 +219,15 @@ def main():
     candidate=candidate_source((tf/FILE).read_bytes());bucket=actual["aws_s3_bucket.stage7_cloudtrail"]["bucket"]
     backend=tf/".terraform/terraform.tfstate";backend_raw=backend.read_bytes()
     require(p.digest(backend_raw)==ctx["cw_final_journal"]["backend_sha256"],"Protected backend checksum differs")
+    interrupted=interrupted_plan(Path(sys.argv[3]),root,ctx,candidate,now()) if recovering else None
     def no_attempt():
-        marker=root/MARKER
-        require(not marker.exists() and not marker.is_symlink() and not list(root.glob("stage7-audit-notification-plan-*")),
-            "Prior or uncertain preview; preserve evidence")
+        marker=root/marker_name
+        require(not marker.exists() and not marker.is_symlink(),"Prior or uncertain preview/recovery; preserve evidence")
+        if recovering:
+            require({x.name for x in root.glob("stage7-audit-notification-plan-*")}=={INTERRUPTED,MARKER},
+                "Unexpected notification attempt; preserve all evidence")
+        else:
+            require(not list(root.glob("stage7-audit-notification-plan-*")),"Prior or uncertain preview; preserve evidence")
     def guard():
         c.verify_source(repo,retention_reconciled=True,accept_reconciled=True,multiregion_reconciled=True,cloudwatch_reconciled=True)
         tracked={Path(x).name for x in git("ls-files","--",rel+"/").decode().splitlines()
@@ -184,16 +244,23 @@ def main():
                 for k in ("final","archived_review","recovery","interrupted","plan","multiregion_plan","multiregion_interrupted",
                     "failed_apply","corrected_interrupted","corrected_plan","apply","multi_final","cw_plan","cw_apply","cw_final")),
             "Source/provider/backend or exact archive differs")
+        if interrupted:
+            require(p.m.native.complete_manifest(interrupted[0])==interrupted[1]
+                and (root/MARKER).is_file() and not (root/MARKER).is_symlink()
+                and (root/MARKER).read_text().strip()==INTERRUPTED,
+                "Original interrupted archive/marker changed")
     no_attempt();guard();require(sys.stdin.isatty(),"Use interactive terminal")
     print("CloudTrail CloudWatch configuration and 97 no-ops verified. S3 delivery passed; CloudWatch event proof still OPEN.")
     print("Plan ONLY: one encrypted SQS queue (4-day message retention), exact S3-only queue policy, one audit bucket notification.")
     print("Existing 97 resources unchanged; no new key, email, SNS trail change, apply, deployment or Project 2.")
     print("S3 object-created messages only under the account audit prefix. No message consumption or deletion.")
     print("Future SQS requests may cost more. Same INR 4000 estimate, not a cap; no additional costs approved by preview.")
-    print("9 direct reads including one bounded CloudWatch sample, two state pulls and pinned preview/temporary lock.")
-    require(input("Type "+APPROVAL+" to approve plan only: ").strip()==APPROVAL,"Owner declined")
+    if recovering:
+        print("Original six reads archived; no previous plan created. Exact empty notification response decoder fixed.")
+    print(str(max_reads)+" new direct reads including one bounded CloudWatch sample, two state pulls and pinned preview/temporary lock.")
+    require(input("Type "+approval+" to approve plan only: ").strip()==approval,"Owner declined")
     approved=now();d.time_gate(approved,approved);guard();no_attempt()
-    os.umask(0o077);out=Path(tempfile.mkdtemp(prefix="stage7-audit-notification-plan-",dir=root))
+    os.umask(0o077);out=Path(tempfile.mkdtemp(prefix=RECOVERY_PREFIX if recovering else "stage7-audit-notification-plan-",dir=root))
     print("Private audit notification plan evidence directory:",out,flush=True)
     cli=out/"terraform-cli.tfrc";cli.write_text("disable_checkpoint = true\n");env["TF_CLI_CONFIG_FILE"]=str(cli)
     vf=out/"approved-workload.tfvars.json";vf.write_text(json.dumps(ctx["inputs"],indent=2)+"\n")
@@ -205,6 +272,8 @@ def main():
         "candidate_sha256":p.digest(candidate),
         "plan_verified":False,"state_unchanged_verified":False,"apply_attempted":False,"aws_mutations":False,
         "prior_post_change_s3_delivery_verified":True,"actual_cloudwatch_delivery_verified":False,"formal_acceptance":False}
+    if interrupted:
+        report.update(interrupted_plan=INTERRUPTED,interrupted_plan_manifest_sha256=interrupted[2],archived_aws_reads=6)
     def call(label,args,timeout=120,code=0,missing_queue=False):
         d.time_gate(now(),approved);x=subprocess.run(args,cwd=repo,env=env,capture_output=True,timeout=timeout)
         (out/(label+".stdout")).write_bytes(x.stdout);(out/(label+".stderr")).write_bytes(x.stderr)
@@ -213,11 +282,15 @@ def main():
         return x.stdout
     def aws(label,service,op,*args,missing=False):
         nonlocal reads
-        reads+=1;require(reads<=MAX_READS and (service,op) in {("sts","get-caller-identity"),("s3api","head-object"),("cloudtrail","get-trail"),("cloudtrail","get-trail-status"),("cloudtrail","get-event-selectors"),("s3api","get-bucket-notification-configuration"),("sqs","get-queue-url")},
+        reads+=1;require(reads<=max_reads and (service,op) in {("sts","get-caller-identity"),("s3api","head-object"),("cloudtrail","get-trail"),("cloudtrail","get-trail-status"),("cloudtrail","get-event-selectors"),("s3api","get-bucket-notification-configuration"),("sqs","get-queue-url")},
             "Unexpected direct metadata read")
         raw=call(label,["aws",service,op,*args,"--region",p.REGION,"--output","json","--no-cli-pager","--no-paginate",
             "--color","off","--cli-connect-timeout","10","--cli-read-timeout","20"],60,missing_queue=missing)
-        return None if missing else json.loads(raw)
+        if missing:return None
+        if (service,op)==("s3api","get-bucket-notification-configuration"):
+            require((out/(label+".stderr")).read_bytes()==b"","Unexpected notification metadata warning/error")
+            return notification_absence(raw)
+        return json.loads(raw)
     def head(label):
         return aws(label,"s3api","head-object","--bucket",ctx["bucket"],"--key",p.STATE_PATH,"--expected-bucket-owner",account)
     def enough_time():
@@ -247,17 +320,20 @@ def main():
             valid=json.loads(terraform("validate",["validate","-json"]))
             require(valid.get("valid") is True and valid.get("error_count")==valid.get("warning_count")==0,"Candidate validation failed")
             candidate_guard();enough_time()
-            fd=os.open(root/MARKER,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            fd=os.open(root/marker_name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
             with os.fdopen(fd,"w") as lock:lock.write(out.name+"\n");lock.flush();os.fsync(lock.fileno())
             identity=aws("identity","sts","get-caller-identity")
             require(identity["Account"]==account and identity["Arn"]==ctx["owner"]["Arn"],"Operator differs")
             p.verify_head(ctx["head"],head("state-head-before"),ctx["key"]);before=json.loads(terraform("state-before",["state","pull"]))
             p.verify_state_same(ctx["state"],before)
-            arn=actual[q.TRAIL]["arn"];trail=aws("trail","cloudtrail","get-trail","--name",arn)
-            status=aws("trail-status","cloudtrail","get-trail-status","--name",arn)
-            selectors=aws("trail-selectors","cloudtrail","get-event-selectors","--trail-name",arn)
-            # Prior final already verified exact key; plan refresh also checks that value.
-            f.ac.verify_trail(trail,status,selectors,json.loads((ctx["cw_final_folder"]/"trail-key.stdout").read_text()),ctx,actual,enabled=True)
+            if not recovering:
+                arn=actual[q.TRAIL]["arn"];trail=aws("trail","cloudtrail","get-trail","--name",arn)
+                status=aws("trail-status","cloudtrail","get-trail-status","--name",arn)
+                selectors=aws("trail-selectors","cloudtrail","get-event-selectors","--trail-name",arn)
+                # Prior final already verified exact key; provider refresh also checks that value.
+                f.ac.verify_trail(trail,status,selectors,json.loads((ctx["cw_final_folder"]/"trail-key.stdout").read_text()),ctx,actual,enabled=True)
+            # Recovery verified archived trail reads and fresh protected state;
+            # normal pinned provider refresh below must show zero existing changes.
             absence=aws("notification-absence","s3api","get-bucket-notification-configuration","--bucket",bucket,"--expected-bucket-owner",account)
             require(absence=={},"Existing notification configuration would be overwritten")
             aws("queue-absence","sqs","get-queue-url","--queue-name",NAME,"--queue-owner-aws-account-id",account,missing=True)
@@ -280,7 +356,7 @@ def main():
             show=json.loads(terraform("show",["show","-json",str(saved)]));counts=verify_plan(show,ctx["cw_final_show"],account,bucket)
             p.verify_state_same(before,json.loads(terraform("state-after",["state","pull"])))
             p.verify_head(ctx["head"],head("state-head-after"),ctx["key"])
-            candidate_guard();d.time_gate(now(),approved);require((reads,pulls)==(MAX_READS,2),"Unexpected read count")
+            candidate_guard();d.time_gate(now(),approved);require((reads,pulls)==(max_reads,2),"Unexpected read count")
             report.update(plan_verified=True,state_unchanged_verified=True,plan_sha256=p.digest(saved.read_bytes()),
                 state_lineage=before["lineage"],state_serial=before["serial"],**counts)
             print("STAGE 7 AUDIT NOTIFICATION PLAN PASS: 3 creates, 97 unchanged; zero updates/deletes/replacements.")

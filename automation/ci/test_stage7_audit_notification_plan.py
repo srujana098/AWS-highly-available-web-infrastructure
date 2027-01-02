@@ -45,6 +45,12 @@ class AuditNotification(unittest.TestCase):
             with self.assertRaises(ValueError,msg=addr+field):m.verify_plan(new,old,ACCOUNT,BUCKET)
         old,new=scenario();m.g.rows(new,100)["fake.r3"]["change"]["actions"]=["update"]
         with self.assertRaises(ValueError):m.verify_plan(new,old,ACCOUNT,BUCKET)
+    def test_empty_notification_response(self):
+        for raw in (b"",b"\n",b"{}",b"  {}\n"):
+            self.assertEqual(m.notification_absence(raw),{})
+        for raw in (b"null",b"[]",b'{"QueueConfigurations":[{"Id":"existing"}]}',
+                    b'{"EventBridgeConfiguration":{}}',b"not-json",b'{"Error":"denied"}'):
+            with self.assertRaises(ValueError,msg=repr(raw)):m.notification_absence(raw)
     def test_policy_scope(self):
         pol=m.policy(ACCOUNT,BUCKET)["Statement"][0]
         self.assertEqual(pol["Principal"],{"Service":"s3.amazonaws.com"})
