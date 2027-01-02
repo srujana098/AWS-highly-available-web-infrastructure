@@ -178,7 +178,39 @@
           "aws_s3_bucket_policy.stage7_cloudtrail",
           "aws_s3_bucket_server_side_encryption_configuration.stage7_cloudtrail",
           "aws_s3_bucket_lifecycle_configuration.stage7_cloudtrail",
-          "aws_s3_bucket_versioning.stage7_cloudtrail"
+          "aws_s3_bucket_versioning.stage7_cloudtrail",
+          "aws_cloudwatch_log_group.stage7_cloudtrail",
+          "aws_iam_role_policy.stage7_cloudtrail_cloudwatch"
+        ],
+        "cloud_watch_logs_group_arn": "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/cloudtrail/project1-object-audit:*",
+        "cloud_watch_logs_role_arn": "arn:aws:iam::${var.expected_account_id}:role/project1-cloudtrail-cloudwatch"
+      }
+    },
+    "aws_cloudwatch_log_group": {
+      "stage7_cloudtrail": {
+        "name": "/aws/cloudtrail/project1-object-audit",
+        "retention_in_days": 365,
+        "kms_key_id": "${aws_kms_key.logs.arn}",
+        "log_group_class": "STANDARD",
+        "depends_on": [
+          "aws_kms_key.logs"
+        ]
+      }
+    },
+    "aws_iam_role": {
+      "stage7_cloudtrail_cloudwatch": {
+        "name": "project1-cloudtrail-cloudwatch",
+        "path": "/",
+        "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"cloudtrail.amazonaws.com\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"aws:SourceAccount\":\"${var.expected_account_id}\",\"aws:SourceArn\":\"arn:aws:cloudtrail:us-east-1:${var.expected_account_id}:trail/project1-object-audit\"}}}]}"
+      }
+    },
+    "aws_iam_role_policy": {
+      "stage7_cloudtrail_cloudwatch": {
+        "name": "project1-cloudtrail-log-delivery",
+        "role": "${aws_iam_role.stage7_cloudtrail_cloudwatch.name}",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Resource\":\"arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/cloudtrail/project1-object-audit:log-stream:${var.expected_account_id}_CloudTrail_*\"}]}",
+        "depends_on": [
+          "aws_cloudwatch_log_group.stage7_cloudtrail"
         ]
       }
     }

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / "terraform"
 FILES = {
     "project1-monitoring.tf.json": 9,
     "project1-deployment-events.tf.json": 6,
-    "project1-cloudtrail-object-audit.tf.json": 10,
+    "project1-cloudtrail-object-audit.tf.json": 13,
 }
 BLOCKS = {
     "validation", "lifecycle", "rule", "apply_server_side_encryption_by_default",
@@ -115,7 +115,9 @@ def project(root, dest):
         # Only scanner-only copies have .tf rather than .tf.json extension.
         new = dest/"workload"/name.removesuffix(".json")
         require(not new.exists(), "Projection path collision")
-        data = render(config,addrs)
+        # The approved JSON CloudTrail log group uses the existing HCL log key.
+        require((root/"workload/log-encryption.tf").read_text().count('resource "aws_kms_key" "logs" {')==1, "Exact external log key required")
+        data = render(config,addrs|{"aws_kms_key.logs"})
         new.write_bytes(data)
         print("Projection:",name,"resources",len(resource_addrs), "source SHA256",hashlib.sha256(raw).hexdigest(),
               "projection SHA256",hashlib.sha256(data).hexdigest())

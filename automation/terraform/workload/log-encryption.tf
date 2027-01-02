@@ -25,6 +25,7 @@ resource "aws_kms_key" "logs" {
               "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/ecs/project1-secure-apache",
               "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/vpc/project1-rejected",
               "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/vpc/project1-accepted",
+              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/cloudtrail/project1-object-audit",
               "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:aws-waf-logs-project1"
             ]
           }

@@ -114,7 +114,7 @@ def verify_chain(root,folder,now):
     base.inspect(plan,summary)
     return count+n
 
-def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False, multiregion_reconciled=False):
+def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False, multiregion_reconciled=False, cloudwatch_reconciled=False):
     def git(*args):
         result=subprocess.run(["git",*args],cwd=repo,capture_output=True,timeout=30)
         require(result.returncode==0,"Git source check failed")
@@ -127,9 +127,10 @@ def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False, 
     require(not accept_reconciled or retention_reconciled,"ACCEPT reconciliation requires prior retention reconciliation")
     trail="automation/terraform/workload/project1-cloudtrail-object-audit.tf.json"
     require(not multiregion_reconciled or accept_reconciled,"Multi-region requires all prior reconciliations")
+    require(not cloudwatch_reconciled or multiregion_reconciled,"CloudWatch reconciliation requires prior multi-region reconciliation")
     if multiregion_reconciled:
         require(r.p.digest(git("show",REGRESSION_COMMIT+":"+trail))=="5f065bbca3bd4b2d95ed343b7eeb93b11c4a17197198c4cc5c59bb5fc3751d29"
-            and r.p.digest((repo/trail).read_bytes())=="5add12b9e7c92030ac2c09ec013df078c4a7ccfb6b1cade9fc0b166ab8627270",
+            and r.p.digest((repo/trail).read_bytes())==("bce795fc6b61522c116929d78b77c369cc22bb8859118193b217e27395f72528" if cloudwatch_reconciled else "5add12b9e7c92030ac2c09ec013df078c4a7ccfb6b1cade9fc0b166ab8627270"),
             "Exact applied multi-region CloudTrail source required")
     expected=sorted([BOOT]+([retention] if retention_reconciled else [])+([flow,key] if accept_reconciled else [])+([trail] if multiregion_reconciled else []))
     require(git("diff","--name-only",REGRESSION_COMMIT,"HEAD","--","automation/terraform").decode().splitlines()==expected,
@@ -137,7 +138,11 @@ def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False, 
     if accept_reconciled:
         old_key=git("show",REGRESSION_COMMIT+":"+key)
         line=b'              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/vpc/project1-rejected",\n'
-        require(old_key.count(line)==1 and (repo/key).read_bytes()==old_key.replace(line,line+line.replace(b"project1-rejected",b"project1-accepted"))
+        accepted=old_key.replace(line,line+line.replace(b"project1-rejected",b"project1-accepted"))
+        accept_line=line.replace(b"project1-rejected",b"project1-accepted")
+        expected_key=accepted.replace(accept_line,accept_line+accept_line.replace(b"/vpc/project1-accepted",b"/aws/cloudtrail/project1-object-audit")) if cloudwatch_reconciled else accepted
+        require(old_key.count(line)==1 and (repo/key).read_bytes()==expected_key
+            and (not cloudwatch_reconciled or r.p.digest(expected_key)=="57d3c2164baddbfc6b5206c0e0a36cd022ef8ca107364f7ec4868d0231e54b68")
             and r.p.digest((repo/flow).read_bytes())=="9150fe2adf4bd27b5bae730fe0ddb09e9c3158e30a6400c03f115b457bd6d819",
             "Exact verified ACCEPT flow and narrow KMS context source required")
     if retention_reconciled:

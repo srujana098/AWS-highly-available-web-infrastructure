@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import unittest
 from test_stage7_cloudtrail_multiregion_final_review import fixture as multi_fixture
+from test_stage7_cloudtrail_multiregion_plan import historical_source
 from test_stage7_accept_flow_final_review import ACCOUNT
 spec=importlib.util.spec_from_file_location("trail_logs",Path(__file__).resolve().parents[1]/"verify/stage7-cloudtrail-cloudwatch-plan.py")
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -38,7 +39,8 @@ def fixture():
 
 class TrailCloudWatch(unittest.TestCase):
     def test_source_exact_edit(self):
-        tf=m.HERE.parent/"terraform/workload";raw=(tf/m.FILE).read_bytes();old=json.loads(raw);new=json.loads(m.candidate_source(raw))
+        tf=m.HERE.parent/"terraform/workload";raw=m.ac.q.candidate_source(historical_source());old=json.loads(raw);new=json.loads(m.candidate_source(raw))
+        self.assertEqual((tf/m.FILE).read_bytes(),m.candidate_source(raw))
         added=set(new["resource"])-set(old["resource"])
         self.assertEqual(added,{"aws_cloudwatch_log_group","aws_iam_role","aws_iam_role_policy"})
         for k in added:new["resource"].pop(k)
@@ -47,7 +49,9 @@ class TrailCloudWatch(unittest.TestCase):
         self.assertEqual(trail.pop("cloud_watch_logs_role_arn"),m.arns(m.ACCOUNT_VAR)[1])
         self.assertEqual(trail["depends_on"][-2:],[m.LOG,m.INLINE]);trail["depends_on"]=trail["depends_on"][:-2]
         self.assertEqual(old,new)
-        kraw=(tf/m.KEYFILE).read_bytes();changed=m.candidate_key(kraw)
+        current=(tf/m.KEYFILE).read_bytes();line=b'              "arn:aws:logs:us-east-1:${var.expected_account_id}:log-group:/aws/cloudtrail/project1-object-audit",\n'
+        self.assertEqual(current.count(line),1);kraw=current.replace(line,b"");changed=m.candidate_key(kraw)
+        self.assertEqual(current,changed)
         self.assertEqual(changed.count(m.GROUP.encode()),1)
         self.assertIn(m.GROUP.encode(),changed)
         with self.assertRaises(ValueError):m.candidate_key(changed)
