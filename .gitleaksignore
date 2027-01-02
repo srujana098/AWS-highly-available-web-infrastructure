@@ -1,1 +1,3 @@
 9e993c188af3a58e30d1bf99202137d88e3100a4:automation/verify/stage6-prowler-adapter.py:generic-api-key:16
+e922369d88c19019c57b9f8bacac6092a92e2da3:automation/verify/stage6-s3-state-key-plan.py:generic-api-key:23
+ec3d2a831fb87427e1ab0f67e6795fedfb08f7ec:automation/verify/stage6-prowler-ecs-projection.py:generic-api-key:30

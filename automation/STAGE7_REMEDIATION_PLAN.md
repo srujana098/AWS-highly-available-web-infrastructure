@@ -1,0 +1,35 @@
+# Stage 7 remediation — January 2, 2027 IST
+
+Owner rejected conditional Stage 7 closure: fix all remaining listed Stage 7 limitations before formal acceptance. No new exception, skipped finding, broader AWS mutation, new cost allowance, or Project 2 change is implied. Existing Stage 6 conditional dispositions remain tracked and must not be represented as clean scans. Stage 7 formal acceptance remains 0/10 and overall 70/100.
+
+## Verified baseline
+
+Latest historical regression: 90 managed workload resources, two approved-image healthy tasks in two AZs, scaling, three enabled OK alarms, WAF, REJECT flow logging, HTTPS. EventBridge is enabled, exact synthetic delivery verified; no induced real ECS deployment failure. CloudTrail logging enabled; three encrypted files with nine unique real data events matched both approved bucket scopes. Protected state version unchanged at regression. Current state and current billing not yet reverified.
+
+## Required remediation order
+
+| Work | Required outcome / guard |
+|---|---|
+| CI history | Exact two newly established public Git object IDs (not secrets), plus original public source checksum, are the only Gitleaks fingerprint exceptions. Full history scanner remains active. Checkov and Prowler not weakened. |
+| Fresh billing | One bounded Cost Explorer group-by-Project query for Jan 1 UTC excluding credits/refunds, live exact budget and four configured subscribers, regional detector metadata and cluster scope. Preserve only sanitized totals/statuses. Current billing is asynchronous, incomplete/estimated; actual email receipt requires owner evidence, not an SNS-only test. Never spend deliberately to force a threshold. |
+| Deployment-event logs | Retention 365 days (CKV_AWS_338), exact existing encrypted log group; preserve existing log delivery. |
+| VPC logging | Add exact ACCEPT coverage alongside existing REJECT flow log; verify delivery, storage/retention and cost before declaring both covered. |
+| CloudTrail | Add multi-region scope (CKV_AWS_67), encrypted CloudWatch log integration (CKV2_AWS_10), SNS delivery notification (CKV_AWS_252), exact sink notification (CKV2_AWS_62), access logging (CKV_AWS_18) and approved cross-region replication (CKV_AWS_144). Preserve two exact data-event source scopes without broad management-event activation, unrelated bucket selectors or audit loops. Check encrypted real delivery and no-op. |
+| Bootstrap audit sink | CKV2_AWS_62 notifications, CKV_AWS_144 replication and CKV_AWS_145 encryption. Native S3 server-access-log destination requires compatible SSE-S3; switching it blindly to SSE-KMS risks breaking current delivery. Evaluate KMS-capable CloudWatch Logs S3 access log delivery and migration, with proof of new delivery before altering the old native sink. No destructive change or old log deletion. |
+| Runtime detection | GuardDuty foundational detector observes regional account activity; selective ECS Fargate monitoring requires explicit scope, cost review and exact Project 1 tag/configuration (no account-wide automated agent enrollment). Application deployment/replacement requires separately approved controlled rollout and sidecar-aware health checks; do not assume existing tasks gain an agent. |
+| Final | Verify scanner deltas, no unexpected resource changes, actual delivery/health, budget scope and owner receipt; retest Stage 6 outstanding conditional audit findings and document their disposition separately. Do not assert 100% or formal Stage 7 closure before evidence. |
+
+All plan/apply changes will use exact saved-plan approval, pinned provider, protected state, separate source reconciliation and final no-op. New recurring or cross-region costs require explicit review and consent. No new paid resources or AWS writes in this preparation. Deadline desired EOD January 2 IST; delayed AWS billing or log delivery can prevent evidence-based acceptance regardless of urgency.
+
+AWS references for design constraints:
+- https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-server-access-logging.html
+- https://docs.aws.amazon.com/guardduty/latest/ug/runtime-monitoring-ecs-fargate.html
+- https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ce-what-is.html
+- https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/
+- https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html
+
+## Current prepared step
+
+`stage7-remediation-discovery.py` first verifies the full offline historical archive chain and exact Terraform source baseline. Only after fresh interactive approval, checks exact state HEAD before/after, exact original operator, budget configuration/subscribers, ECS cluster tags, regional GuardDuty detector metadata and one Cost Explorer request. No account identifiers, unrelated tag groups, raw billing or email data persisted. No Terraform operations, state downloads, new service, deployment, AWS writes, or acceptance. One permanent attempt marker. The prior 4,000 INR estimate remains an estimate, not hard cap or confirmed actual spend; one CE read at listed USD 0.01 rate. January 2 IST read-only approval expires at midnight or one hour after approval, whichever occurs first.
+
+629 Python unit tests passed locally (including six new focused tests); actual CI, private offline archive and AWS discovery pending.

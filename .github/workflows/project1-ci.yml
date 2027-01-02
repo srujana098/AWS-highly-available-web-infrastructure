@@ -11,6 +11,8 @@ name: Project 1 secure CI
       - 'automation/app/**'
       - 'automation/terraform/**'
       - 'automation/ci/**'
+      - 'automation/verify/**'
+      - '.gitleaksignore'
       - 'automation/release/**'
       - '.github/workflows/**'
   pull_request:
@@ -19,6 +21,8 @@ name: Project 1 secure CI
       - 'automation/app/**'
       - 'automation/terraform/**'
       - 'automation/ci/**'
+      - 'automation/verify/**'
+      - '.gitleaksignore'
       - 'automation/release/**'
       - '.github/workflows/**'
 
@@ -80,8 +84,8 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           umask 077
-          # Permit only the one reviewed public source-checksum fingerprint.
-          test "$(cat .gitleaksignore)" = '9e993c188af3a58e30d1bf99202137d88e3100a4:automation/verify/stage6-prowler-adapter.py:generic-api-key:16'
+          # Verify the exact three documented public-source fingerprints before scanning all history.
+          python3 -IB automation/ci/gitleaks_public_hash_gate.py
           report="$(mktemp "$RUNNER_TEMP/gitleaks-report-XXXXXXXX")"
           trap 'rm -f "$report"' EXIT
           rc=0
