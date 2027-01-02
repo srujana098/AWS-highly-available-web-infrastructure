@@ -50,4 +50,20 @@ class TestRecovery(unittest.TestCase):
             if problem=="identity":trail["before"]["arn"]="other"
             if problem=="drift":bad["resource_drift"]=[{"address":"unexpected"}]
             with self.assertRaises(ValueError,msg=problem):m.verify_corrected_plan(bad,ctx,partial)
+    def test_reported_state_flag_only_with_exact_refresh(self):
+        ctx,state,partial,show=scenario()
+        addr=m.m.TRAIL
+        value=m.g.values(partial["values"],94)[addr]
+        value["is_multi_region_trail"]=True
+        with self.assertRaises(ValueError):m.verify_partial(state,partial,ctx)
+        self.assertEqual(len(m.verify_partial(state,partial,ctx,allow_reported_trail_flag=True)),94)
+        row=m.g.rows(show,94)[addr]["change"]
+        show["resource_drift"]=[{"mode":"managed","address":addr,"change":{"actions":["update"],
+            "before":deepcopy(value),"after":deepcopy(row["before"])}}]
+        self.assertEqual(m.verify_corrected_plan(show,ctx,partial)["reviewed_metadata_mirrors"],[addr])
+        bad=deepcopy(partial);m.g.values(bad["values"],94)[addr]["enable_logging"]=False
+        with self.assertRaises(ValueError):m.verify_partial(state,bad,ctx,allow_reported_trail_flag=True)
+        bad=deepcopy(show);bad["resource_drift"][0]["change"]["after"]["include_global_service_events"]=True
+        with self.assertRaises(ValueError):m.verify_corrected_plan(bad,ctx,partial)
+
 if __name__=="__main__":unittest.main()

@@ -21,6 +21,12 @@ APPROVAL="PLAN-PROJECT1-MULTIREGION-REQUIRED-GLOBAL-FLAG"
 LABELS=("version","workspace","canonical-before","show-approved","identity","state-head-before","state-before",
         "trail-before","trail-status-before","trail-selectors-before","key-policy-before","apply")
 MAX_READS=8
+INTERRUPTED="stage7-cloudtrail-multiregion-corrected-plan-6nsmgtdh"
+INTERRUPTED_COMMIT="504694409a16a7e26f0264906978e26eb5133cee"
+RECOVERY_MARKER="stage7-cloudtrail-multiregion-corrected-plan-recovery-attempt.txt"
+RECOVERY_PREFIX="stage7-cloudtrail-multiregion-corrected-plan-recovery-"
+RECOVERY_APPROVAL="RECOVER-PROJECT1-MULTIREGION-STATE-FLAG-PLAN"
+INTERRUPTED_LABELS=("version","workspace","validate","identity","state-head-before","state-old-version","state-before","canonical-partial")
 ERROR=b"InvalidParameterCombinationException: Multi-Region trail must include global service events."
 
 def candidate_source(raw):
@@ -71,7 +77,7 @@ def failed_apply(folder,root,ctx,now):
     m.verify_live(read("trail-before"),read("trail-status-before"),read("trail-selectors-before"),read("key-policy-before"),ctx)
     return folder,mf,j
 
-def verify_partial(state,canon,ctx):
+def verify_partial(state,canon,ctx,*,allow_reported_trail_flag=False):
     before=ctx["state"];learned=ctx["multiregion_show"]
     require(state["lineage"]==before["lineage"] and state["serial"]>before["serial"],"Expected partial state advancement missing")
     original=g.values(ctx["canonical"]["values"],94);actual=g.values(canon["values"],94);rows=g.rows(learned,94)
@@ -84,9 +90,10 @@ def verify_partial(state,canon,ctx):
                 =={k:v for k,v in ch["after"].items() if k!="policy"},"Unexpected partial key state")
             r.f.v.verify_policy(new["policy"],ch["after"]["policy"])
         elif addr==m.TRAIL:
-            require(ch["actions"]==["update"] and new==old==ch["before"] and new["enable_logging"] is True
-                and new["is_multi_region_trail"] is False and new["include_global_service_events"] is False,
-                "Trail must remain enabled single-region before corrected plan")
+            expected=old if not allow_reported_trail_flag else {**old,"is_multi_region_trail":True}
+            require(ch["actions"]==["update"] and old==ch["before"] and old["is_multi_region_trail"] is False
+                and new==expected and new["enable_logging"] is True and new["include_global_service_events"] is False,
+                "Only exact reviewed trail state representation may differ")
         else:
             require(ch["actions"]==["no-op"] and new in (old,ch["before"]),"Another resource changed: "+addr)
     return actual
@@ -126,8 +133,45 @@ def verify_corrected_plan(show,ctx,partial_canon):
     return {"update_count":1,"existing_noops":93,"create_count":0,"delete_count":0,"replacement_count":0,
         "reviewed_metadata_mirrors":sorted(mirrors)}
 
+def interrupted_corrected_plan(prior,root,ctx,failed_folder,candidate,now):
+    prior=p.m.scope.checked_folder(prior,root,"stage7-cloudtrail-multiregion-corrected-plan-")
+    marker=root/MARKER;mf=p.m.native.complete_manifest(prior)
+    require(prior.name==INTERRUPTED and marker.is_file() and not marker.is_symlink() and marker.read_text().strip()==INTERRUPTED
+        and set(mf)=={"terraform-cli.tfrc","approved-workload.tfvars.json","candidate-cloudtrail.tf.json","results.json"}
+            |{label+s for label in INTERRUPTED_LABELS for s in (".stdout",".stderr")},
+        "Exact interrupted corrected plan archive required; no prior preview")
+    j=json.loads((prior/"results.json").read_text());read=lambda label:json.loads((prior/(label+".stdout")).read_text())
+    require(j["source_commit"]==INTERRUPTED_COMMIT and j["owner_approved"] is True
+        and all(j[k] is False for k in ("partial_state_verified","live_configuration_verified","plan_verified","state_unchanged_verified","apply_attempted","aws_mutations","formal_acceptance"))
+        and (j["aws_reads"],j["state_pulls"])==(3,1)
+        and j["failed_apply_evidence"]==failed_folder.name
+        and j["failed_apply_manifest_sha256"]==p.digest((failed_folder/"checksums.txt").read_bytes())
+        and j["plan_evidence"]==ctx["multiregion_plan_folder"].name
+        and j["plan_manifest_sha256"]==ctx["multiregion_plan_manifest_sha256"]
+        and j["tracked_source_hashes"]==ctx["hashes"] and j["backend_sha256"]==ctx["multiregion_plan_journal"]["backend_sha256"]
+        and j["candidate_sha256"]==p.digest(candidate)==mf["candidate-cloudtrail.tf.json"]
+        and (prior/"candidate-cloudtrail.tf.json").read_bytes()==candidate
+        and json.loads((prior/"approved-workload.tfvars.json").read_text())==ctx["inputs"]
+        and (prior/"terraform-cli.tfrc").read_text()=="disable_checkpoint = true\n","Exact interrupted corrected journal differs")
+    approved=r.ep.utc(j["approved_at_utc"]);stamp=r.ep.utc(j["observed_at_utc"])
+    failed_j=json.loads((failed_folder/"results.json").read_text())
+    require(r.ep.utc(failed_j["observed_at_utc"])<=approved<=stamp<=now,"Interrupted corrected chronology differs")
+    d.time_gate(approved,approved);d.time_gate(stamp,approved)
+    version=read("version");identity=read("identity");valid=read("validate")
+    require(version["terraform_version"]==ctx["version"]["terraform_version"] and version["provider_selections"]==ctx["version"]["provider_selections"]
+        and (prior/"workspace.stdout").read_bytes().strip()==b"default" and valid.get("valid") is True
+        and valid.get("error_count")==valid.get("warning_count")==0
+        and identity["Account"]==ctx["owner"]["Account"] and identity["Arn"]==ctx["owner"]["Arn"],"Interrupted tools or identity differs")
+    head=read("state-head-before");p.verify_head(head,head,ctx["key"])
+    require(head["VersionId"]!=ctx["head"]["VersionId"],"Partial state version missing")
+    p.verify_head(ctx["head"],read("state-old-version"),ctx["key"])
+    state=read("state-before");canon=read("canonical-partial")
+    verify_partial(state,canon,ctx,allow_reported_trail_flag=True)
+    return prior,mf,j,head,state,canon
+
 def main():
-    require(len(sys.argv)==2,"Pass exact previous failed multi-region apply folder")
+    recover=len(sys.argv)==4 and sys.argv[2]=="--recover"
+    require(len(sys.argv)==2 or recover,"Pass failed apply folder; optional --recover exact interrupted corrected plan folder")
     root=Path.home()/".local/share/project1-security";repo=HERE.parents[1];tf=repo/"automation/terraform/workload"
     now=lambda:datetime.now(timezone.utc);d.time_gate(now());c.verify_source(repo,retention_reconciled=True,accept_reconciled=True)
     env={k:v for k,v in os.environ.items() if not k.startswith(("TF_","TERRAFORM_","CHECKPOINT_","AWS_ENDPOINT_URL"))}
@@ -145,6 +189,10 @@ def main():
     raw=(tf/m.FILE).read_bytes();candidate=candidate_source(raw)
     backend=tf/".terraform/terraform.tfstate";backend_raw=backend.read_bytes()
     require(p.digest(backend_raw)==ctx["multiregion_plan_journal"]["backend_sha256"],"Protected backend checksum differs")
+    prior=interrupted_corrected_plan(Path(sys.argv[3]),root,ctx,folder,candidate,now()) if recover else None
+    marker_name=RECOVERY_MARKER if prior else MARKER
+    prefix=RECOVERY_PREFIX if prior else "stage7-cloudtrail-multiregion-corrected-plan-"
+    approval=RECOVERY_APPROVAL if prior else APPROVAL
     def guard():
         c.verify_source(repo,retention_reconciled=True,accept_reconciled=True)
         tracked={Path(x).name for x in git("ls-files","--",rel+"/").decode().splitlines()
@@ -161,9 +209,10 @@ def main():
             and all(p.m.native.complete_manifest(ctx[k+"_folder"])==ctx[k+"_manifest"]
                 for k in ("final","archived_review","recovery","interrupted","plan","multiregion_plan","multiregion_interrupted")),
             "Source/provider/backend or archived evidence differs")
+        if prior:require(p.m.native.complete_manifest(prior[0])==prior[1],"Interrupted corrected archive differs")
     def no_attempt():
-        marker=root/MARKER
-        require(not marker.exists() and not marker.is_symlink() and not list(root.glob("stage7-cloudtrail-multiregion-corrected-plan-*")),
+        marker=root/marker_name
+        require(not marker.exists() and not marker.is_symlink() and not list(root.glob(prefix+"*")),
             "Prior or uncertain corrected plan; preserve evidence")
     no_attempt();guard();require(sys.stdin.isatty(),"Use interactive terminal")
     print("Original apply partly completed: exact KMS context update returned success; AWS rejected trail update requiring global-service flag.")
@@ -172,9 +221,10 @@ def main():
     print("Expected one trail update, 93 unchanged, zero creations/deletions/replacements. No apply, new event test or deployment.")
     print("Eight metadata reads, two state pulls, one pinned preview/temporary lock; same INR 4000 estimate, not a cap.")
     print("Separate later approval required for actual changed settings and any future charges; original failed apply will never be repeated.")
-    require(input("Type "+APPROVAL+" to approve partial recovery and corrected PLAN ONLY: ").strip()==APPROVAL,"Owner declined")
+    if prior:print("Prior interrupted state shows exact region flag true despite AWS rejected update. Require fresh direct live single-region proof and exact refresh correction.")
+    require(input("Type "+approval+" to approve partial recovery and corrected PLAN ONLY: ").strip()==approval,"Owner declined")
     approved=now();d.time_gate(approved,approved);guard();no_attempt()
-    os.umask(0o077);out=Path(tempfile.mkdtemp(prefix="stage7-cloudtrail-multiregion-corrected-plan-",dir=root))
+    os.umask(0o077);out=Path(tempfile.mkdtemp(prefix=prefix,dir=root))
     print("Private corrected multi-region plan evidence directory:",out,flush=True)
     cli=out/"terraform-cli.tfrc";cli.write_text("disable_checkpoint = true\n");env["TF_CLI_CONFIG_FILE"]=str(cli)
     vf=out/"approved-workload.tfvars.json";vf.write_text(json.dumps(ctx["inputs"],indent=2)+"\n")
@@ -185,6 +235,8 @@ def main():
         "tracked_source_hashes":hashes,"backend_sha256":p.digest(backend_raw),"candidate_sha256":p.digest(candidate),
         "partial_state_verified":False,"live_configuration_verified":False,"plan_verified":False,
         "state_unchanged_verified":False,"apply_attempted":False,"aws_mutations":False,"formal_acceptance":False}
+    if prior:report.update(interrupted_corrected_plan=prior[0].name,
+        interrupted_corrected_manifest_sha256=p.digest((prior[0]/"checksums.txt").read_bytes()),reported_state_region_flag=True)
     def call(label,args,timeout=120,code=0):
         d.time_gate(now(),approved);x=subprocess.run(args,cwd=repo,env=env,capture_output=True,timeout=timeout)
         (out/(label+".stdout")).write_bytes(x.stdout);(out/(label+".stderr")).write_bytes(x.stderr)
@@ -222,7 +274,7 @@ def main():
             valid=json.loads(terraform("validate",["validate","-json"]))
             require(valid.get("valid") is True and valid.get("error_count")==valid.get("warning_count")==0,"Candidate validation failed")
             candidate_guard();enough_time()
-            fd=os.open(root/MARKER,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            fd=os.open(root/marker_name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
             with os.fdopen(fd,"w") as lock:lock.write(out.name+"\n");lock.flush();os.fsync(lock.fileno())
             identity=aws("identity","sts","get-caller-identity")
             require(identity["Account"]==account and identity["Arn"]==ctx["owner"]["Arn"],"Operator differs")
@@ -231,7 +283,11 @@ def main():
             p.verify_head(ctx["head"],head("state-old-version","--version-id",ctx["head"]["VersionId"]),ctx["key"])
             before=json.loads(terraform("state-before",["state","pull"]))
             canon=json.loads(terraform("canonical-partial",["show","-json",str(out/"state-before.stdout")]))
-            observed=verify_partial(before,canon,ctx);report["partial_state_verified"]=True
+            if prior:
+                p.verify_head(prior[3],current,ctx["key"]);p.verify_state_same(prior[4],before)
+                require(canon==prior[5],"Prior observed exact partial state differs")
+            observed=verify_partial(before,canon,ctx,allow_reported_trail_flag=bool(prior))
+            report["partial_state_verified"]=True
             arn=actual[m.TRAIL]["arn"]
             m.verify_live(aws("trail","cloudtrail","get-trail","--name",arn),
                 aws("trail-status","cloudtrail","get-trail-status","--name",arn),
@@ -239,7 +295,8 @@ def main():
                 aws("key-policy","kms","get-key-policy","--key-id",actual[m.KEY]["arn"],"--policy-name","default"),
                 {**ctx,"applied_actual":observed})
             report["live_configuration_verified"]=True
-            print("PARTIAL APPLY RECOVERY PASS: key policy updated exactly; trail still ENABLED single-region; 94 identities retained.",flush=True)
+            print("PARTIAL APPLY RECOVERY PASS: key policy updated exactly; live trail still ENABLED single-region; 94 identities retained.",flush=True)
+            if prior:print("Reviewed exact state-only region flag mismatch: current state true, fresh live false. No manual state edit.",flush=True)
             candidate_guard();enough_time()
             terraform("plan",args,420,2)
             show=json.loads(terraform("show",["show","-json",str(saved)]));counts=verify_corrected_plan(show,ctx,canon)
