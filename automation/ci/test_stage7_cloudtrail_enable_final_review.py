@@ -1,3 +1,4 @@
+import runpy
 """Exact applied CloudTrail reconciliation, archived activation and read-only no-op tests."""
 from copy import deepcopy
 from datetime import timedelta
@@ -31,7 +32,7 @@ def post_fixture(*,persist_mirror=True):
 class FinalReviewTests(unittest.TestCase):
     def test_exact_enabled_source(self):
         repo=Path(__file__).resolve().parents[2];raw=(json.dumps(f.cp.candidate(),indent=2)+'\n').encode()
-        self.assertEqual((repo/f.REL).read_bytes(),f.ep.candidate_source(raw))
+        self.assertEqual((repo/f.REL).read_bytes(),runpy.run_path(str(Path(__file__).resolve().parents[1]/"verify/stage7-cloudtrail-multiregion-corrected-plan.py"))["candidate_source"](f.ep.candidate_source(raw)))
         self.assertEqual(f.ep.candidate_source(raw),raw.replace(b'"enable_logging": false',b'"enable_logging": true'))
 
     def test_final_noop_persisted_and_unpersisted_mirror(self):

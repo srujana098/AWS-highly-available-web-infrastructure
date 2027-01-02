@@ -3,7 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
-from test_stage7_cloudtrail_multiregion_plan import fixture
+from test_stage7_cloudtrail_multiregion_plan import fixture, historical_source
 
 spec=importlib.util.spec_from_file_location("corrected",Path(__file__).resolve().parents[1]/"verify/stage7-cloudtrail-multiregion-corrected-plan.py")
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -27,10 +27,11 @@ def scenario():
 
 class TestRecovery(unittest.TestCase):
     def test_corrected_source(self):
-        raw=(m.HERE.parent/"terraform/workload"/m.m.FILE).read_bytes()
+        raw=historical_source()
         expected=json.loads(m.m.candidate_source(raw))
         expected["resource"]["aws_cloudtrail"]["stage7_object_audit"]["include_global_service_events"]=True
         self.assertEqual(json.loads(m.candidate_source(raw)),expected)
+        self.assertEqual((m.HERE.parent/"terraform/workload"/m.m.FILE).read_bytes(),m.candidate_source(raw))
     def test_partial_exact_key_only(self):
         ctx,state,partial,_=scenario()
         self.assertEqual(len(m.verify_partial(state,partial,ctx)),94)

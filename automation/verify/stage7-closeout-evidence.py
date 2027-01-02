@@ -114,7 +114,7 @@ def verify_chain(root,folder,now):
     base.inspect(plan,summary)
     return count+n
 
-def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False):
+def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False, multiregion_reconciled=False):
     def git(*args):
         result=subprocess.run(["git",*args],cwd=repo,capture_output=True,timeout=30)
         require(result.returncode==0,"Git source check failed")
@@ -125,7 +125,13 @@ def verify_source(repo, *, retention_reconciled=False, accept_reconciled=False):
     flow="automation/terraform/workload/flow-logs-accept.tf"
     key="automation/terraform/workload/log-encryption.tf"
     require(not accept_reconciled or retention_reconciled,"ACCEPT reconciliation requires prior retention reconciliation")
-    expected=sorted([BOOT]+([retention] if retention_reconciled else [])+([flow,key] if accept_reconciled else []))
+    trail="automation/terraform/workload/project1-cloudtrail-object-audit.tf.json"
+    require(not multiregion_reconciled or accept_reconciled,"Multi-region requires all prior reconciliations")
+    if multiregion_reconciled:
+        require(r.p.digest(git("show",REGRESSION_COMMIT+":"+trail))=="5f065bbca3bd4b2d95ed343b7eeb93b11c4a17197198c4cc5c59bb5fc3751d29"
+            and r.p.digest((repo/trail).read_bytes())=="5add12b9e7c92030ac2c09ec013df078c4a7ccfb6b1cade9fc0b166ab8627270",
+            "Exact applied multi-region CloudTrail source required")
+    expected=sorted([BOOT]+([retention] if retention_reconciled else [])+([flow,key] if accept_reconciled else [])+([trail] if multiregion_reconciled else []))
     require(git("diff","--name-only",REGRESSION_COMMIT,"HEAD","--","automation/terraform").decode().splitlines()==expected,
             "Only exact explicitly reconciled source changes permitted")
     if accept_reconciled:

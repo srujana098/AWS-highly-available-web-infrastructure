@@ -25,7 +25,7 @@
         "lifecycle": {
           "prevent_destroy": true
         },
-        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"EnableAccountIAM\",\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::${var.expected_account_id}:root\"},\"Action\":\"kms:*\",\"Resource\":\"*\"},{\"Sid\":\"CloudTrailEncrypt\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"cloudtrail.amazonaws.com\"},\"Action\":\"kms:GenerateDataKey*\",\"Resource\":\"*\",\"Condition\":{\"StringEquals\":{\"aws:SourceArn\":\"arn:aws:cloudtrail:us-east-1:${var.expected_account_id}:trail/project1-object-audit\",\"kms:EncryptionContext:aws:cloudtrail:arn\":\"arn:aws:cloudtrail:us-east-1:${var.expected_account_id}:trail/project1-object-audit\"}}},{\"Sid\":\"CloudTrailDescribe\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"cloudtrail.amazonaws.com\"},\"Action\":\"kms:DescribeKey\",\"Resource\":\"*\",\"Condition\":{\"StringEquals\":{\"aws:SourceArn\":\"arn:aws:cloudtrail:us-east-1:${var.expected_account_id}:trail/project1-object-audit\"}}}]}",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"EnableAccountIAM\",\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"arn:aws:iam::${var.expected_account_id}:root\"},\"Action\":\"kms:*\",\"Resource\":\"*\"},{\"Sid\":\"CloudTrailEncrypt\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"cloudtrail.amazonaws.com\"},\"Action\":\"kms:GenerateDataKey*\",\"Resource\":\"*\",\"Condition\":{\"StringEquals\":{\"aws:SourceArn\":\"arn:aws:cloudtrail:us-east-1:${var.expected_account_id}:trail/project1-object-audit\"},\"StringLike\":{\"kms:EncryptionContext:aws:cloudtrail:arn\":\"arn:aws:cloudtrail:*:${var.expected_account_id}:trail/project1-object-audit\"}}},{\"Sid\":\"CloudTrailDescribe\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"cloudtrail.amazonaws.com\"},\"Action\":\"kms:DescribeKey\",\"Resource\":\"*\",\"Condition\":{\"StringEquals\":{\"aws:SourceArn\":\"arn:aws:cloudtrail:us-east-1:${var.expected_account_id}:trail/project1-object-audit\"}}}]}",
         "tags": {
           "Project": "secure-container-infrastructure",
           "ManagedBy": "Terraform"
@@ -140,8 +140,8 @@
         "s3_bucket_name": "${local.stage7_cloudtrail_delivery_bucket}",
         "enable_logging": true,
         "enable_log_file_validation": true,
-        "is_multi_region_trail": false,
-        "include_global_service_events": false,
+        "is_multi_region_trail": true,
+        "include_global_service_events": true,
         "is_organization_trail": false,
         "kms_key_id": "${aws_kms_key.stage7_cloudtrail.arn}",
         "tags": {

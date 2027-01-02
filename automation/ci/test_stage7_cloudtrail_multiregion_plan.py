@@ -7,10 +7,13 @@ from test_stage7_accept_flow_final_review import final_fixture,ACCOUNT
 spec=importlib.util.spec_from_file_location("multi",Path(__file__).resolve().parents[1]/"verify/stage7-cloudtrail-multiregion-plan.py")
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
+def historical_source():
+    return (json.dumps(m.r.ca.cp.candidate(),indent=2)+'\n').encode().replace(b'"enable_logging": false',b'"enable_logging": true')
+
 def fixture():
     old,_=final_fixture()
     arn="arn:aws:cloudtrail:us-east-1:"+ACCOUNT+":trail/project1-object-audit"
-    raw=json.loads((m.HERE.parent/"terraform/workload"/m.FILE).read_bytes())
+    raw=json.loads(historical_source())
     policy=raw["resource"]["aws_kms_key"]["stage7_cloudtrail"]["policy"].replace("${var.expected_account_id}",ACCOUNT)
     vals={m.TRAIL:{"arn":arn,"is_multi_region_trail":False,"enable_logging":True,"include_global_service_events":False,
               "is_organization_trail":False,"advanced_event_selector":[{"name":"exact"}]},
@@ -33,7 +36,7 @@ def fixture():
 
 class TestMulti(unittest.TestCase):
     def test_source_changes_only_exact_policy_and_flag(self):
-        raw=(m.HERE.parent/"terraform/workload"/m.FILE).read_bytes()
+        raw=historical_source()
         out=m.candidate_source(raw);old=json.loads(raw);new=json.loads(out)
         old["resource"]["aws_cloudtrail"]["stage7_object_audit"]["is_multi_region_trail"]=True
         key=old["resource"]["aws_kms_key"]["stage7_cloudtrail"]
